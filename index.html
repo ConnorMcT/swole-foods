@@ -17,7 +17,7 @@
 <style>
 :root{color-scheme:dark;--bg:#06283a;--bg2:#0b3a52;--ink:#eaf7f6;--mut:#9cc3c9;--acc:#ff6b4a}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden}
+html,body{margin:0;height:100%;height:var(--sfH,100%);background:var(--bg);color:var(--ink);overflow:hidden}
 body{display:flex;flex-direction:column}
 header{position:relative;flex:none;align-items:stretch;height:calc(env(safe-area-inset-top) + 56px);padding:calc(env(safe-area-inset-top) + 6px) 12px 6px;background:var(--bg);display:flex;justify-content:center;z-index:2;border-bottom:1px solid rgba(234,247,246,.1)}
 .sw{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg2);border-radius:14px;padding:4px;width:100%;max-width:520px}
@@ -37,6 +37,11 @@ iframe{display:block;position:relative;flex:1 1 auto;min-height:0;width:100%;bor
 iframe[hidden]{display:none}
 @media(max-width:440px){.sw button{font-size:16.5px;gap:5px}.sw button svg{display:none}}
 </style>
+<script>
+/* iOS 26 Home Screen apps on recent iPhones lay the page out short by the status-bar height, leaving a band under the tabs. In standalone mode, size the page to the real screen. */
+(function(){function f(){var sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone,h=innerHeight,sh=Math.abs(screen.width-innerWidth)<2?screen.height:(Math.abs(screen.height-innerWidth)<2?screen.width:0);
+ if(sa&&sh>h&&sh-h<140)h=sh;document.documentElement.style.setProperty('--sfH',h+'px')}f();addEventListener('resize',f);addEventListener('orientationchange',function(){setTimeout(f,300)})})();
+</script>
 </head>
 <body>
 <header><div class="sw" role="group" aria-label="Swole Foods">
@@ -54,6 +59,7 @@ iframe[hidden]{display:none}
 <input id="kin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-..." aria-label="API key">
 <p id="kmsg" role="status"></p>
 <div class="dact"><button class="pri" id="ksave">Save and test</button><button class="sec" id="kdel">Remove key</button><button class="sec" id="kclose">Close</button></div>
+<p style="margin-top:4px;font-size:12px;opacity:.7">Build Dec 12 · 4 (layout fix)</p>
 <p style="margin-top:12px">Without a key you can still type calories in yourself.</p></dialog>
 <iframe id="workouts" src="train.html?pwa=1" title="Workouts"></iframe>
 <iframe id="dinners" src="kitchen.html?pwa=1" title="Dinners" hidden></iframe>
