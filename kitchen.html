@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<script>
+/* Workout Book bridge: inside the shell's frames, reach the page's capabilities through the shell. */
+(function(){if(window.claude&&window.claude.use)return;if(window.parent===window)return;
+var n=0,wait={};
+addEventListener('message',function(e){if(e.source!==window.parent)return;var d=e.data;if(!d||!d.wbr||!wait[d.id])return;var w=wait[d.id];delete wait[d.id];if(d.err)w[1](d.err);else w[0](d.result)});
+function call(name,method,args){return new Promise(function(ok,no){var id=++n;wait[id]=[ok,no];window.parent.postMessage({wbq:1,id:id,name:name,method:method,args:args},'*')})}
+window.claude={use:function(name){return call(name,'__has',[]).then(function(has){if(!has)return null;
+  if(name==='sample'){var f=function(){return call('sample',null,[].slice.call(arguments))};f.json=function(){return call('sample','json',[].slice.call(arguments))};f.limits=function(){return call('sample','limits',[])};return f}
+  if(name==='downloads')return {save:function(o){return call('downloads','save',[o])}};
+  return null},function(){return null})}};
+})();
+</script>
+
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prep Kitchen</title>
+<meta name="claude:search" content="A phone-first weekly dinner planner for Sunday batch cooking: 24 high-protein meal-prep recipes with ingredients in grams, macros and a vitamin and mineral grid for each portion. Builds a shopping list and a timed Sunday prep plan, and turns the week into a game with Nutrient Bingo, a Clean 5 dinner streak, XP, chef ranks and badges. Data stays in the viewer's browser. Similar to a meal-prep app or gamified nutrition tracker.">
+<meta name="theme-color" content="#06283a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#06283a;--bg2:#0b3a52;--bg3:#11506e;--ink:#eaf7f6;--mut:#9cc3c9;--acc:#ff6b4a;--gold:#ffd36b;--veg:#8fe08a;--line:rgba(234,247,246,.14)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;font-weight:700}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+textarea{min-height:120px;resize:vertical;line-height:1.4}
+a{color:#3cc8e8}
+#app{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 92px)}
+header.top{display:grid;gap:10px;padding:6px 0 16px}
+.tierrow{display:flex;align-items:center;gap:12px}
+.tier{width:56px;height:56px;flex:none}
+.tierrow h1{font-size:34px}
+.sub{color:var(--mut);font-size:14px}
+.streak{margin-inline-start:auto;text-align:center;font:800 30px/1 "Barlow Condensed";color:var(--acc)}
+.streak small{display:block;font:500 12px Barlow;color:var(--mut)}
+.gear{width:44px;border-radius:50%;background:var(--bg2);display:grid;place-items:center;flex:none}
+.bar{height:10px;border-radius:6px;background:var(--bg2);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#ffb08a);border-radius:6px;transition:width .5s}
+.xpline{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.weeknav{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px;gap:8px}
+.weeknav h2{font-size:26px;text-align:center}
+.weeknav button{width:44px;font-size:22px;border-radius:10px;background:var(--bg2);flex:none}
+.hero{position:relative;border-radius:20px;background:var(--bg2);overflow:hidden;display:block;width:100%;text-align:start;padding:0}
+.hero .art{height:150px;display:block;width:100%}
+.hero .in{padding:12px 16px 16px;display:grid;gap:6px}
+.hero h2{font-size:30px}
+.tag{font:700 13px Barlow;color:var(--c)}
+.macros{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.macros strong{color:var(--ink);font:700 20px "Barlow Condensed"}
+.empty{border:2px dashed var(--line);border-radius:20px;padding:20px 16px;display:grid;gap:10px;text-align:center}
+.empty h2{font-size:28px}
+.stages{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.stage{background:var(--bg2);border-radius:16px;padding:12px;text-align:start;display:grid;gap:4px;align-content:start;min-height:96px;position:relative}
+.stage b{font:700 20px "Barlow Condensed"}
+.stage span{font-size:13px;color:var(--mut)}
+.stage.done{background:var(--bg3)}
+.stage.done::after{content:"✓";position:absolute;top:8px;right:10px;width:26px;height:26px;border-radius:50%;background:var(--veg);color:var(--bg);display:grid;place-items:center;font-weight:800;font-size:15px}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:12px}
+.day{border-radius:14px;background:var(--bg2);padding:8px 2px;display:grid;justify-items:center;gap:2px;font-size:12.5px;color:var(--mut);min-height:84px;align-content:center}
+.day b{font:700 17px "Barlow Condensed";color:var(--ink)}
+.day svg{width:28px;height:28px}
+.day.ate{background:var(--veg);color:#0b3a1f}.day.ate b{color:#0b3a1f}
+.day.free{background:transparent;border:1.5px dashed var(--line)}
+.day.today{box-shadow:inset 0 0 0 2px var(--gold)}
+.clean{margin-top:12px;border-radius:16px;padding:12px 16px;background:var(--bg2);display:flex;gap:12px;align-items:center}
+.clean .n{font:800 30px "Barlow Condensed";color:var(--acc);flex:none}
+.remind{margin-top:12px;border-radius:14px;padding:10px 14px;background:#3a2f12;font-size:14.5px;display:flex;gap:10px;align-items:center}
+.remind svg{flex:none;width:28px;height:28px;color:var(--gold)}
+.sec{font-size:24px;margin:22px 0 10px;display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.sec .note{font:500 14px Barlow}
+.bingo{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cell{position:relative;aspect-ratio:1;border-radius:14px;background:var(--bg2);display:grid;place-items:center;text-align:center;padding:4px;font:700 15px/1.05 "Barlow Condensed";overflow:hidden}
+.cell .ring{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
+.cell span{position:relative;z-index:1}
+.cell small{display:block;font:500 11.5px Barlow;color:var(--mut);margin-top:2px}
+.cell.on{background:var(--gold);color:#3a2a00}.cell.on small{color:#5a4410}
+.cell.line{box-shadow:0 0 0 2px #fff0b8}
+.cell.miss{opacity:.45}
+.today{margin-top:4px}
+.totals{background:var(--bg2);border-radius:16px;padding:12px 14px;display:grid;gap:8px}
+.meal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;font-size:15px}
+.meal .note{grid-column:1/-1}
+.seg{display:inline-flex;background:var(--bg);border-radius:10px;padding:3px;gap:3px}
+.seg button{min-height:36px;padding:2px 12px;border-radius:8px;font-size:14px;font-weight:600;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sumrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sumrow div{display:grid;gap:4px}
+.sumrow strong{font:800 26px/1 "Barlow Condensed"}.sumrow strong span{font:500 14px Barlow;color:var(--mut)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{border-radius:12px;padding:10px 16px;background:var(--acc);color:#2a0d05;font-weight:700}
+.btn.ghost{background:var(--bg2);color:var(--ink)}
+.btn.gold{background:var(--gold);color:#3a2a00}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:14px}
+.btn:disabled{opacity:.5}
+.spin{font:800 26px "Barlow Condensed";min-height:56px}
+nav.tabs{position:fixed;inset:auto 0 0 0;background:rgba(6,40,58,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:4px 2px calc(env(safe-area-inset-bottom) + 4px);z-index:5}
+nav.tabs button{display:grid;justify-items:center;gap:2px;font-size:11.5px;color:var(--mut);padding:6px 0}
+nav.tabs svg{width:24px;height:24px}
+nav.tabs button[aria-current=true]{color:var(--acc)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
+.chip{flex:none;border-radius:999px;padding:6px 14px;min-height:40px;background:var(--bg2);font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.card{position:relative;text-align:start;border-radius:16px;background:var(--bg2);display:flex;flex-direction:column;overflow:hidden;padding:0}
+.card .art{height:74px;width:100%;display:block}
+.card .in{padding:10px 12px 12px;display:grid;gap:4px;flex:1}
+.card h3{font-size:20px}
+.card .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);gap:6px}
+.dots{display:inline-flex;gap:2px;flex-wrap:wrap}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--gold)}
+.cur{position:absolute;top:8px;left:8px;background:var(--acc);color:#2a0d05;font:700 12px Barlow;padding:2px 8px;border-radius:999px}
+.sheetwrap{position:fixed;inset:0;background:rgba(0,10,16,.6);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);border-top:6px solid var(--c,var(--acc));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet h2{font-size:32px;margin:4px 0}
+.why{color:var(--mut);margin:4px 0 12px}
+.sheethead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.x{width:44px;border-radius:50%;background:var(--bg2);font-size:20px;flex:none}
+.note{font-size:13px;color:var(--mut)}
+.mtiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:10px 0}
+.mtiles div{background:var(--bg2);border-radius:12px;padding:8px 10px}
+.mtiles strong{display:block;font:800 24px/1.05 "Barlow Condensed"}.mtiles span{font-size:12.5px;color:var(--mut)}
+.mbars{display:grid;gap:7px}
+.mbars>div{display:grid;grid-template-columns:86px minmax(0,1fr) 48px;gap:8px;align-items:center;font-size:14px}
+.mbars .hb{height:12px;background:var(--bg2);border-radius:6px;overflow:hidden;position:relative}
+.mbars .hb i{display:block;height:100%;background:var(--mut);border-radius:6px}
+.mbars .hb i.ok{background:var(--gold)}
+.mbars .hb em{position:absolute;top:0;bottom:0;left:33.3%;width:2px;background:var(--ink);opacity:.5}
+.mbars b{text-align:end;font-weight:600}
+.ings{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.ings li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;background:var(--bg2);border-radius:10px;padding:8px 12px;font-size:15px}
+.ings li b{font-weight:700;white-space:nowrap}
+.ings li .note{grid-column:1/-1;margin-top:-2px}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.step{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:start;background:var(--bg2);border-radius:12px;padding:10px 12px}
+.step input{width:24px;height:24px;min-height:0;margin:2px 0 0;accent-color:var(--veg)}
+.step .t{font:700 15px "Barlow Condensed";color:var(--gold);white-space:nowrap}
+.step.done{opacity:.55}.step.done p{text-decoration:line-through}
+.step p{margin:0;font-size:15px}
+.step.auto{background:#103a33}
+.shop{list-style:none;padding:0;margin:0 0 6px;display:grid;gap:4px}
+.shop label{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--bg2);border-radius:10px;padding:8px 12px;min-height:48px;font-size:15px;cursor:pointer}
+.shop input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--veg)}
+.shop .g{font-weight:700;white-space:nowrap;text-align:end}
+.shop .g small{display:block;font-weight:500;color:var(--mut);font-size:12px}
+.shop .got{opacity:.5}.shop .got span:first-of-type{text-decoration:line-through}
+.aisle{font:700 15px Barlow;color:var(--mut);margin:14px 0 6px}
+.ladder{display:grid;gap:8px;margin:8px 0 20px}
+.rung{display:flex;align-items:center;gap:12px;background:var(--bg2);border-radius:14px;padding:10px 12px}
+.rung svg{width:42px;height:42px;flex:none}.rung.lock{opacity:.45}.rung div{flex:1}.rung h3{font-size:22px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.badge{background:var(--bg2);border-radius:14px;padding:12px;text-align:center;display:grid;justify-items:center;gap:4px}
+.badge svg{width:52px;height:52px}.badge h3{font-size:18px}.badge p{margin:0;font-size:12.5px;color:var(--mut);line-height:1.3}
+.badge.lock svg{filter:grayscale(1);opacity:.35}.badge.lock h3{color:var(--mut)}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.tiles div{background:var(--bg2);border-radius:14px;padding:10px 12px}
+.tiles strong{display:block;font:800 26px/1.05 "Barlow Condensed"}.tiles span{font-size:13px;color:var(--mut)}
+.hist{display:grid;gap:6px}.hist>div{display:grid;grid-template-columns:86px minmax(0,1fr) 28px;gap:8px;align-items:center;font-size:14px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--acc);color:#2a0d05;font-weight:700;padding:10px 18px;border-radius:999px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:up .25s ease-out;max-width:90vw;text-align:center}
+.save{font-size:12px;color:var(--mut);text-align:center;margin-top:18px}
+details{background:var(--bg2);border-radius:14px;padding:10px 14px;margin-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.term{display:inline;min-height:0;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:help}
+.pop{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 76px);max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 8px 12px 16px;z-index:40;display:flex;gap:8px;align-items:flex-start;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:up .2s ease-out}
+.pop p{margin:4px 0 0;font-size:15px;line-height:1.4}.pop .x{background:rgba(6,40,58,.1);color:var(--bg)}
+.gloss{margin:0;display:grid;gap:8px}.gloss div{background:var(--bg2);border-radius:12px;padding:10px 12px}
+.gloss dt{font:700 20px "Barlow Condensed"}.gloss dt span{font:500 14px Barlow;color:var(--mut)}.gloss dd{margin:2px 0 0;font-size:15px;color:var(--mut)}
+.form{display:grid;gap:10px}.form label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+.row2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.qgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.qgrid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.qb{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:64px;padding:10px 12px;border-radius:14px;background:var(--bg2);border:1.5px solid var(--line);color:var(--ink);text-align:start;font:inherit}
+.qb b{font:700 18px "Barlow Condensed";line-height:1.1}.qb span{font-size:12.5px;color:var(--mut);line-height:1.25}
+.qb.on{background:var(--veg);border-color:var(--veg);color:#06283a}.qb.on span{color:#0b3a52}.qb.dis{opacity:.55}
+.eggrow{display:flex;align-items:center;gap:10px}.eggrow button{width:40px;min-height:36px;border-radius:10px;background:var(--bg);color:var(--ink);font-size:20px;font-weight:700}.eggrow em{font:700 22px "Barlow Condensed";font-style:normal;min-width:20px;text-align:center}
+.qb.on .eggrow em{color:#06283a}
+.lvl{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--mut);margin:10px 0 6px}
+.mb{display:grid;grid-template-columns:86px minmax(0,1fr) auto;align-items:center;gap:8px;font-size:14px}.mb b{font-size:13px;color:var(--mut);font-weight:600}
+.mb .hb{height:10px;background:var(--bg);border-radius:6px;overflow:hidden}.mb .hb i{display:block;height:100%;border-radius:6px}
+.evedit{display:grid;gap:8px;background:var(--bg2);border-radius:14px;padding:12px;margin-top:8px}.evedit summary{cursor:pointer}
+.bar.thick{height:16px;border-radius:9px}
+.eggwrap{position:relative;display:grid}.eggwrap .qb{width:100%;position:relative;overflow:visible}.qb.egg span em{font:700 22px "Barlow Condensed";font-style:normal;color:inherit}
+.eggwrap .undo{position:absolute;top:6px;right:6px;min-height:30px;padding:2px 10px;border-radius:9px;background:var(--bg);color:var(--ink);font-size:13px;font-weight:700}
+.plus1{position:absolute;left:52px;bottom:22px;z-index:2;font:700 26px "Barlow Condensed";font-style:normal;color:var(--gold);text-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:none;animation:p1 .9s ease-out forwards}
+@keyframes p1{0%{opacity:0;transform:translateY(6px) scale(.7)}20%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-34px) scale(1)}}
+.qb.bump{animation:bump .25s ease-out}@keyframes bump{50%{transform:scale(1.05)}}
+.qb.sun{position:relative;overflow:visible;width:100%}.qb.sun.on{background:var(--gold);border-color:var(--gold);color:#3a2a00}.qb.sun.on span{color:#5a4300}
+.burst{position:absolute;left:28px;top:22px;width:0;height:0;pointer-events:none;z-index:3}
+.burst .ray{position:absolute;left:-3px;top:-3px;width:6px;height:18px;border-radius:3px;background:linear-gradient(#fff6c2,#ffd36b 60%,#ff9a3c);transform:rotate(var(--a)) translateY(0);opacity:0;animation:ray 1s cubic-bezier(.2,.7,.3,1) forwards}
+@keyframes ray{0%{opacity:1;transform:rotate(var(--a)) translateY(-4px) scaleY(.4)}60%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(-1 * var(--d))) scaleY(1)}}
+.burst .glow{position:absolute;left:-40px;top:-40px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,rgba(255,230,140,.95),rgba(255,211,107,.35) 45%,transparent 70%);animation:glow .9s ease-out forwards}
+@keyframes glow{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.9);opacity:0}}
+.stars{display:flex;gap:4px}.stars button{width:44px;font-size:26px;color:var(--line)}.stars button.on{color:var(--gold)}
+.privacy{background:var(--bg2);border-radius:14px;padding:12px 14px}.privacy p{margin:0;font-size:15px}
+.match{font-size:13px;margin:0;padding-inline-start:18px;color:var(--mut)}.match b{color:var(--ink)}.match .no{color:var(--gold)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:40px 0;color:#9cc3c9">Loading your kitchen…</p></div>
+<nav class="tabs" aria-label="Sections" id="tabs">
+<button data-tab="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Week</button>
+<button data-tab="recipes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 3v8a3 3 0 0 0 3 3v7M6 3v5M9 3v5M12 3v8a3 3 0 0 1-3 3"/><path d="M18 21V3c-2 1-3 4-3 8h3"/></svg>Recipes</button>
+<button data-tab="shop"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h2l2.4 11h11L21 7H6.2"/><circle cx="9" cy="19.5" r="1.5"/><circle cx="17" cy="19.5" r="1.5"/></svg>Shop</button>
+<button data-tab="prep"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg>Prep</button>
+<button data-tab="trophies"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg>Trophies</button>
+<button data-tab="glossary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11M8 8h6"/></svg>Glossary</button>
+</nav>
+<script>
+{
+/* Ingredients, per 100 g as bought (raw unless noted). Values approximated from USDA FoodData Central.
+   id: [name, aisle, pack g (0 = none), kcal, protein, carbs, fat, fibre, iron mg, magnesium mg, potassium mg, zinc mg,
+        vit C mg, vit D µg, vit K µg, vit A µg RAE, B12 µg, folate µg DFE, omega-3 g] */
+const ING={
+turkey:['Lean ground turkey (93%)','Meat & fish',0,150,18.7,0,8.3,0,1.2,22,250,2.4,0,0.4,0,8,1.3,7,0.06],
+beef93:['Lean ground beef (93%)','Meat & fish',0,152,20.9,0,7,0,2.3,21,330,5.1,0,0.1,1.2,3,2.2,6,0.03],
+steak:['Lean beef sirloin, trimmed','Meat & fish',0,135,21.5,0,5.3,0,2,23,340,4,0,0.1,1.2,0,1.8,9,0.03],
+stew:['Lean stewing beef (chuck), trimmed','Meat & fish',0,140,20.5,0,6,0,2.3,21,320,5.5,0,0.1,1.5,0,2.4,7,0.04],
+liver:['Beef liver','Meat & fish',0,135,20.4,3.9,3.6,0,4.9,18,313,4,1.3,1.2,3.1,4968,59.3,290,0.03],
+thigh:['Chicken thighs, boneless skinless','Meat & fish',0,121,19.7,0,4.1,0,0.8,23,240,1.6,0,0.1,2,10,0.6,6,0.04],
+breast:['Chicken breast, boneless skinless','Meat & fish',0,120,22.5,0,2.6,0,0.4,28,334,0.7,0,0.1,0,9,0.2,4,0.02],
+pork:['Pork tenderloin','Meat & fish',0,109,21,0,2.2,0,1,27,400,1.9,0,0.5,0,2,0.5,0,0.01],
+salmon:['Salmon fillets, skin off','Meat & fish',0,208,20.4,0,13.4,0,0.3,27,363,0.4,0,11,0.5,58,3.2,26,2.5],
+cod:['Cod fillets','Meat & fish',0,82,17.8,0,0.7,0,0.4,32,413,0.5,1,0.9,0.1,12,0.9,7,0.2],
+tuna:['Canned light tuna in water, drained','Cans & jars',120,116,25.5,0,0.8,0,1.5,27,237,0.8,0,1.7,0,17,3,4,0.27],
+sardine:['Canned sardines in olive oil, drained','Cans & jars',90,208,24.6,0,11.5,0,2.9,39,397,1.3,0,4.8,2.6,32,8.9,10,1.5],
+eggs:['Eggs','Dairy & eggs',50,143,12.6,0.7,9.5,0,1.75,12,138,1.3,0,2,0.3,160,0.9,47,0.07],
+yogurt:['Plain Greek yogurt, 2%','Dairy & eggs',0,73,10,3.9,2,0,0.1,11,141,0.5,0,0,0,10,0.75,12,0],
+feta:['Feta','Dairy & eggs',0,264,14.2,3.9,21.3,0,0.65,19,62,2.9,0,0.4,1.8,125,1.7,32,0.3],
+parm:['Parmesan','Dairy & eggs',0,392,35.8,3.2,25.8,0,0.8,44,92,2.75,0,0.5,1.7,207,1.2,7,0.2],
+lentil:['Green or brown lentils, dry','Pantry',0,352,24.6,63.4,1.1,10.7,6.5,47,677,3.3,4.5,0,5,2,0,479,0.1],
+redlentil:['Red lentils, dry','Pantry',0,358,23.9,63.1,2.2,10.8,7.4,59,578,3.6,1.7,0,5,2,0,204,0.1],
+blackbean:['Black beans, canned, drained','Cans & jars',250,114,7.5,20,0.4,7.5,1.8,50,300,0.9,0,0,3,0,0,120,0.1],
+kidney:['Kidney beans, canned, drained','Cans & jars',250,110,7.5,19.5,0.5,6.5,1.7,40,330,0.8,1,0,6,0,0,110,0.15],
+chickpea:['Chickpeas, canned, drained','Cans & jars',250,139,7,22.5,2.6,7,1.3,30,160,0.9,0,0,3,1,0,60,0.04],
+edamame:['Shelled edamame, frozen','Frozen',0,121,11.9,8.9,5.2,5.2,2.3,64,436,1.4,6.1,0,26.7,15,0,311,0.35],
+quinoa:['Quinoa, dry','Grains & pasta',0,368,14.1,64.2,6.1,7,4.6,197,563,3.1,0,0,0,1,0,184,0.26],
+brice:['Brown rice, dry','Grains & pasta',0,367,7.5,76,3.2,3.6,1.5,116,250,2,0,0,1.9,0,0,20,0.04],
+basmati:['Basmati rice, dry','Grains & pasta',0,360,7.1,79,0.7,1.3,0.8,25,115,1.1,0,0,0,0,0,9,0.02],
+pasta:['Whole wheat pasta, dry','Grains & pasta',0,350,14,72,2.5,9,3.6,143,215,2.4,0,0,0.5,0,0,44,0.05],
+barley:['Pearl barley, dry','Grains & pasta',0,352,9.9,77.7,1.2,15.6,2.5,79,280,2.1,0,0,2.2,1,0,23,0.08],
+oats:['Rolled oats','Grains & pasta',0,379,13.2,67.7,6.5,10.1,4.3,138,362,3.6,0,0,2,0,0,32,0.1],
+sweetpot:['Sweet potatoes','Produce',0,86,1.6,20.1,0.1,3,0.6,25,337,0.3,2.4,0,1.8,709,0,11,0],
+potato:['Yellow potatoes','Produce',0,77,2,17.5,0.1,2.2,0.8,23,425,0.3,19.7,0,2,0,0,15,0.01],
+spinach:['Baby spinach','Produce',0,23,2.9,3.6,0.4,2.2,2.7,79,558,0.5,28,0,483,469,0,194,0.14],
+kale:['Kale','Produce',0,35,2.9,4.4,1.5,4.1,1.6,33,348,0.4,93,0,390,241,0,62,0.18],
+broccoli:['Broccoli','Produce',0,34,2.8,6.6,0.4,2.6,0.7,21,316,0.4,89,0,102,31,0,63,0.02],
+redpep:['Red bell peppers','Produce',0,31,1,6,0.3,2.1,0.4,12,211,0.25,128,0,4.9,157,0,46,0.03],
+onion:['Yellow onions','Produce',0,40,1.1,9.3,0.1,1.7,0.2,10,146,0.2,7.4,0,0.4,0,0,19,0],
+redonion:['Red onions','Produce',0,40,1.1,9.3,0.1,1.7,0.2,10,146,0.2,7.4,0,0.4,0,0,19,0],
+greenonion:['Green onions','Produce',0,32,1.8,7.3,0.2,2.6,1.5,20,276,0.4,18.8,0,207,50,0,64,0],
+garlic:['Garlic','Produce',0,149,6.4,33,0.5,2.1,1.7,25,401,1.2,31,0,1.7,0,0,3,0.02],
+ginger:['Fresh ginger','Produce',0,80,1.8,17.8,0.8,2,0.6,43,415,0.3,5,0,0.1,0,0,11,0.03],
+carrot:['Carrots','Produce',0,41,0.9,9.6,0.2,2.8,0.3,12,320,0.2,5.9,0,13.2,835,0,19,0],
+celery:['Celery','Produce',0,16,0.7,3,0.2,1.6,0.2,11,260,0.1,3,0,29,22,0,36,0],
+zucchini:['Zucchini','Produce',0,17,1.2,3.1,0.3,1,0.4,18,261,0.3,17.9,0,4.3,10,0,24,0.03],
+mush:['Cremini mushrooms','Produce',0,22,3.1,3.3,0.3,1,0.5,9,318,0.5,2.1,0.2,0,0,0.04,17,0],
+cherrytom:['Cherry tomatoes','Produce',0,18,0.9,3.9,0.2,1.2,0.3,11,237,0.2,13.7,0,7.9,42,0,15,0],
+cucumber:['English cucumber','Produce',0,15,0.65,3.6,0.1,0.5,0.3,13,147,0.2,2.8,0,16.4,5,0,7,0],
+cabbage:['Green cabbage','Produce',0,25,1.3,5.8,0.1,2.5,0.5,12,170,0.2,36.6,0,76,5,0,43,0.02],
+redcab:['Red cabbage','Produce',0,31,1.4,7.4,0.2,2.1,0.8,16,243,0.2,57,0,38,56,0,18,0.05],
+cauli:['Cauliflower','Produce',0,25,1.9,5,0.3,2,0.4,15,299,0.3,48,0,15.5,0,0,57,0.04],
+squash:['Butternut squash, peeled','Produce',0,45,1,11.7,0.1,2,0.7,34,352,0.15,21,0,1.1,532,0,27,0.03],
+bokchoy:['Baby bok choy','Produce',0,13,1.5,2.2,0.2,1,0.8,19,252,0.2,45,0,45.5,223,0,66,0.06],
+avocado:['Avocados','Produce',0,160,2,8.5,14.7,6.7,0.55,29,485,0.6,10,0,21,7,0,81,0.11],
+parsley:['Fresh parsley','Produce',0,36,3,6.3,0.8,3.3,6.2,50,554,1,133,0,1640,421,0,152,0.01],
+cilantro:['Fresh cilantro','Produce',0,23,2.1,3.7,0.5,2.8,1.8,26,521,0.5,27,0,310,337,0,62,0],
+lemon:['Lemon juice (about 45 g a lemon)','Produce',0,22,0.4,6.9,0.2,0.3,0.1,6,103,0.05,38.7,0,0,1,0,20,0],
+lime:['Lime juice (about 30 g a lime)','Produce',0,25,0.4,8.4,0.1,0.4,0.1,8,117,0.1,30,0,0.6,2,0,10,0],
+peas:['Green peas, frozen','Frozen',0,77,5.2,13.6,0.4,4.5,1.5,22,153,0.7,18,0,24,105,0,59,0.02],
+corn:['Corn kernels, frozen','Frozen',0,88,3,20.7,0.8,2.1,0.5,24,213,0.5,5,0,0.3,10,0,35,0.02],
+tomcan:['Canned diced tomatoes','Cans & jars',796,24,1.2,4.8,0.3,1.4,1,11,190,0.2,9,0,3,10,0,8,0],
+paste:['Tomato paste','Cans & jars',156,82,4.3,18.9,0.5,4.1,3,42,1014,0.6,22,0,11.4,76,0,12,0],
+coco:['Light coconut milk','Cans & jars',400,75,0.7,2.4,7,0,1,15,90,0.25,0,0,0,0,0,5,0],
+broth:['Low-sodium chicken broth','Cans & jars',0,6,1,0.4,0.1,0,0.2,2,80,0.1,0,0,0,0,0,1,0],
+olives:['Kalamata olives, pitted','Cans & jars',0,145,1,3.8,15,3.3,0.5,11,42,0,0,0,1.4,20,0,3,0.1],
+kimchi:['Kimchi','Cans & jars',0,15,1.1,2.4,0.5,1.6,0.5,14,150,0.2,10,0,43,5,0,52,0],
+oil:['Extra-virgin olive oil','Pantry',0,884,0,0,100,0,0.6,0,1,0,0,0,60,0,0,0,0.76],
+sesoil:['Toasted sesame oil','Pantry',0,884,0,0,100,0,0,0,0,0,0,0,13.6,0,0,0,0.3],
+walnut:['Walnuts','Pantry',0,654,15.2,13.7,65.2,6.7,2.9,158,441,3.1,1.3,0,2.7,1,0,98,9.1],
+pb:['Natural peanut butter','Pantry',0,588,25,20,50,6,1.9,154,649,2.9,0,0,0.3,0,0,87,0.03],
+tahini:['Tahini','Pantry',0,595,17,21,53.8,9.3,8.9,95,414,4.6,0,0,0,3,0,98,0.4],
+soy:['Low-sodium soy sauce','Pantry',0,57,8.1,5.6,0.5,0.8,1.9,40,180,0.4,0,0,0,0,0,18,0],
+honey:['Honey','Pantry',0,304,0.3,82,0,0.2,0.4,2,52,0.2,0.5,0,0,0,0,2,0],
+mustard:['Dijon mustard','Pantry',0,60,3.7,5.8,3.3,4,1.6,48,152,0.6,0.3,0,1.4,3,0,7,0.2],
+miso:['White miso paste','Pantry',0,198,12.8,25.4,6,5.4,2.5,48,210,2.6,0,0,29,4,0.08,19,0.3],
+curry:['Thai red curry paste','Cans & jars',114,120,2,14,6,4,2.5,30,300,0.4,5,0,20,150,0,10,0.05],
+spice:['Spices','Pantry',0,300,11,58,10,30,25,250,1500,3,1,0,80,100,0,50,0.5]
+};
+
+/* Daily needs for a man of 34 (US National Academies RDA/AI), used for Nutrient Bingo. */
+const NUT=[
+// key, index in ING row, label, unit, daily target, short tip
+['fe',8,'Iron','mg',8,'Carries oxygen to working muscles. Red meat, liver, lentils, spinach.'],
+['mg',9,'Magnesium','mg',420,'Muscle and nerve function, sleep and cramps. Pumpkin seeds, quinoa, beans, leafy greens.'],
+['o3',18,'Omega-3','g',1.6,'Healthy fats for heart, joints and recovery. Salmon, sardines, walnuts.'],
+['k',10,'Potassium','mg',3400,'Fluid balance and muscle contraction; you lose it in sweat. Potatoes, beans, squash, tomatoes.'],
+['fib',7,'Fibre','g',38,'Keeps you full on a cut and feeds gut bacteria. Lentils, beans, barley, veg.'],
+['vc',12,'Vitamin C','mg',90,'Immune system and collagen; helps you absorb iron from plants. Peppers, broccoli, kale.'],
+['vd',13,'Vitamin D','µg',15,'Bones and immunity. Hard to get from food, and BC winters give almost none from sun. Salmon, sardines, eggs.'],
+['vk',14,'Vitamin K','µg',120,'Blood clotting and bone health. Spinach, kale, parsley, bok choy.'],
+['va',15,'Vitamin A','µg',900,'Eyes, skin and immunity. Sweet potato, carrots, squash, spinach, liver.'],
+['b12',16,'B12','µg',2.4,'Red blood cells and energy. Only in animal foods: beef, fish, eggs, dairy.'],
+['zn',11,'Zinc','mg',11,'Immunity, healing and testosterone. Beef, pumpkin seeds, chickpeas.'],
+['fol',17,'Folate','µg',400,'Cell repair and red blood cells. Lentils, edamame, spinach, beans.']
+];
+
+/* Recipes. Each makes exactly 5 dinner portions. ing: [ingredient id, grams, optional note].
+   keep: 'meat' (Thursday's portion to the freezer) or 'fish' (Wednesday and Thursday to the freezer).
+   steps: [minutes, text]. src: where the idea comes from; nutrition is computed from the grams above. */
+const REC=[
+{id:'chili',n:'Turkey & Black Bean Chili',t:'Turkey',keep:'meat',m:70,blurb:'Smoky, hearty and even better on day three. Sweet potato cubes make it a full meal in one bowl.',
+src:['Based on NHS Healthier Families chilli con carne','https://www.nhs.uk/healthier-families/recipes/chilli-con-carne/'],
+ing:[['turkey',900],['blackbean',500,'2 cans'],['kidney',250,'1 can'],['sweetpot',500,'cut in 2 cm cubes'],['onion',200],['redpep',300],['garlic',20],['tomcan',800],['paste',70],['broth',250],['oil',15],['spice',15,'chili powder, cumin, smoked paprika, oregano'],['yogurt',250,'50 g on each bowl'],['cilantro',20]],
+steps:[[10,'Dice onion and peppers, mince garlic, cube sweet potato.'],[10,'Brown the turkey in the oil in a big pot, breaking it up. Add onion and peppers for 5 min.'],[2,'Stir in garlic, spices and tomato paste for 1 min.'],[40,'Add tomatoes, broth, beans and sweet potato. Simmer 35 to 40 min, lid ajar, until thick and the potato is soft.'],[8,'Cool, then portion into 5 containers. Top each with yogurt and cilantro when you eat it.']]},
+
+{id:'bolo',n:'Beef & Lentil Bolognese',t:'Beef',keep:'meat',m:60,blurb:'Classic family ragu with red lentils melted in for extra fibre and iron. Pasta is cooked fresh each night or packed with the sauce.',
+src:['Based on Heart Foundation beef and lentil bolognese','https://www.heartfoundation.org.au/recipes/beef-and-lentil-bolognese/meals-one-and-two'],
+ing:[['beef93',650],['redlentil',200],['onion',200],['carrot',200],['celery',150],['garlic',20],['mush',300],['tomcan',800],['paste',70],['oil',15],['spice',5,'dried Italian herbs, chili flakes'],['spinach',150],['pasta',250],['parm',50,'10 g on each bowl']],
+steps:[[12,'Finely dice onion, carrot, celery and mushrooms (or pulse in the blender in short bursts).'],[10,'Brown the beef in the oil. Add the veg and cook 8 min until soft.'],[2,'Stir in garlic, herbs and tomato paste.'],[30,'Add tomatoes, rinsed lentils and 400 ml water. Simmer 25 to 30 min until the lentils dissolve. Stir in spinach to wilt.'],[10,'Cook the pasta 1 min short of the packet time, drain, toss with a little sauce. Portion 50 g dry-weight pasta per box with sauce.']]},
+
+{id:'ragu',n:'Stealth Liver Ragu',t:'Beef',keep:'meat',m:60,blurb:'The nutrient bomb. A little blitzed liver disappears into a rich ragu and lights up almost the whole Bingo card. You will not taste it.',
+src:['Liver nutrient profile: USDA FoodData Central','https://fdc.nal.usda.gov/'],
+ing:[['beef93',650],['liver',150,'blitzed smooth'],['redlentil',150],['onion',200],['carrot',250],['celery',150],['garlic',20],['tomcan',800],['paste',70],['oil',15],['spice',5,'oregano, bay, chili flakes'],['pasta',250],['parm',40]],
+steps:[[5,'Blitz the liver smooth with the hand blender in a tall cup (or the blender). It vanishes in the sauce.'],[12,'Dice onion, carrot and celery.'],[10,'Brown the beef in oil, add veg and cook 8 min.'],[3,'Stir in garlic, herbs, tomato paste, then the liver for 2 min.'],[30,'Add tomatoes, lentils and 400 ml water. Simmer 30 min.'],[10,'Cook pasta 1 min short, portion 50 g dry-weight pasta per box with sauce.']],
+note:'One portion holds about 1.5 times your daily vitamin A, which is safe (the upper limit is 3,000 µg a day). Keep liver to once a week.'},
+
+{id:'redcurry',n:'Chicken Red Curry',t:'Chicken',keep:'meat',m:50,blurb:'Creamy Thai-style curry loaded with broccoli, peppers and spinach over brown rice.',
+src:['Based on Heart Foundation chicken red curry','https://www.heartfoundation.org.au/recipes/chicken-red-curry'],
+ing:[['thigh',1100,'bite-size pieces'],['coco',400,'1 can'],['redpep',300],['broccoli',400],['onion',150],['garlic',15],['ginger',20],['spinach',200],['curry',40],['lime',30],['soy',30],['brice',350]],
+steps:[[5,'Start the brown rice: 350 g rice, 700 ml water, simmer 40 min.'],[10,'Slice onion and peppers, cut broccoli into florets, grate ginger and garlic.'],[10,'Fry curry paste, garlic and ginger 1 min, add chicken and brown 6 min.'],[15,'Add coconut milk, 150 ml water, onion and pepper. Simmer 10 min. Add broccoli for 4 min, then spinach, lime and soy.'],[8,'Portion rice and curry into 5 boxes.']]},
+
+{id:'salmonrice',n:'Sticky Salmon & Brown Fried Rice',t:'Fish',keep:'fish',m:45,blurb:'Honey-soy glazed salmon over veggie-packed fried rice with egg and edamame. Top omega-3 and vitamin D.',
+src:['Based on Heart Foundation sticky baked salmon with brown fried rice','https://www.heartfoundation.org.au/recipes/sticky-baked-salmon-served-with-brown-fried-rice'],
+ing:[['salmon',750,'5 fillets of 150 g'],['brice',250],['eggs',200,'4 eggs'],['peas',250],['edamame',200],['carrot',200],['greenonion',80],['soy',60],['honey',20],['garlic',15],['ginger',15],['sesoil',5]],
+steps:[[5,'Cook rice ahead (or use day-old rice): 250 g rice, 500 ml water, 40 min. Spread on a tray to cool.'],[5,'Mix soy, honey, half the garlic and ginger. Brush over the salmon.'],[15,'Bake salmon at 200°C (400°F) for 12 to 15 min.'],[12,'Meanwhile scramble the eggs in sesame oil, add carrot, peas, edamame and the rest of the garlic and ginger, then the rice and green onion. Fry 5 min.'],[8,'Cool fast and portion. Fish keeps 3 days in the fridge, so Wednesday and Thursday go in the freezer.']]},
+
+{id:'salmonlentil',n:'Salmon & Lentil Power Bowls',t:'Fish',keep:'fish',m:40,blurb:'Roasted salmon on warm lentils with kale, tomatoes, feta and a mustard-lemon dressing.',
+src:['Based on Cleveland Clinic salmon over lentils with mustard vinaigrette','https://health.clevelandclinic.org/recipe-salmon-over-lentils-with-mustard-vinaigrette/amp'],
+ing:[['salmon',700,'5 fillets of 140 g'],['lentil',300],['kale',250,'stems removed, chopped'],['cherrytom',300],['redonion',100],['oil',30],['lemon',50],['mustard',40],['parsley',30],['feta',100]],
+steps:[[25,'Simmer lentils in plenty of water 20 to 25 min until just tender. Drain.'],[5,'Whisk oil, lemon, mustard and a pinch of salt. Toss half with the warm lentils and the kale so it softens.'],[15,'Roast salmon at 200°C (400°F) 12 to 15 min.'],[8,'Portion lentils and kale, add salmon, tomatoes, onion, parsley and feta. Keep the rest of the dressing in a jar.']]},
+
+{id:'meatballs',n:'Turkey Meatballs & Marinara',t:'Turkey',keep:'meat',m:55,blurb:'Tender oat-bound turkey meatballs baked, then simmered in a garlicky tomato sauce with zucchini.',
+src:['Based on American Heart Association whole wheat spaghetti with turkey meatballs','https://recipes.heart.org/en/recipes/whole-wheat-spaghetti-with-marinara-and-turkey-meatballs'],
+ing:[['turkey',900],['oats',60],['eggs',100,'2 eggs'],['parm',50],['garlic',20],['onion',150],['tomcan',1200,'1.5 large cans'],['paste',50],['zucchini',400],['oil',15],['spice',5,'oregano, basil, chili flakes'],['spinach',150],['pasta',250]],
+steps:[[10,'Mix turkey, oats, eggs, half the parmesan, half the garlic and herbs. Roll 30 meatballs.'],[18,'Bake at 220°C (425°F) for 15 to 18 min.'],[20,'Meanwhile soften onion in oil, add the rest of the garlic, paste, tomatoes and diced zucchini. Simmer 15 min, add meatballs and spinach.'],[10,'Cook pasta 1 min short. Portion 50 g dry-weight pasta, 6 meatballs and sauce per box.']]},
+
+{id:'loaves',n:'Turkey Quinoa Skillet Loaves',t:'Turkey',keep:'meat',m:60,blurb:'Ten little turkey loaves with quinoa and grated veg, baked side by side in your cast iron pan, plus a tray of roasted sweet potato and broccoli.',
+src:['Based on Heart & Stroke quinoa turkey mini loaves','https://www.heartandstroke.ca/healthy-living/recipes/poultry/quinoa-turkey-mini-loaves'],
+ing:[['turkey',950],['quinoa',180],['eggs',100,'2 eggs'],['onion',150],['carrot',150,'grated'],['zucchini',300,'grated, squeezed'],['paste',50],['spice',10,'garlic powder, thyme, smoked paprika'],['sweetpot',700],['broccoli',500],['oil',20]],
+steps:[[15,'Cook quinoa (180 g in 360 ml water, 15 min) and let it cool a bit.'],[10,'Mix turkey, quinoa, eggs, onion, carrot, zucchini and spices. Shape 10 small loaves and pack them snugly into the oiled cast iron pan. Brush tops with tomato paste.'],[30,'Bake the pan at 190°C (375°F) for 28 to 32 min (74°C / 165°F inside, or no pink when you cut the middle one). Roast cubed sweet potato and broccoli with the oil on the sheet pan at the same time.'],[8,'Portion 2 to 3 loaves with veg per box.']]},
+
+{id:'greek',n:'Greek Chicken Traybake',t:'Chicken',keep:'meat',m:55,blurb:'Lemon-oregano chicken roasted with potatoes, peppers and tomatoes, with thick tzatziki and feta.',
+src:['Mediterranean pattern: Mayo Clinic Mediterranean diet guide','https://www.mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/mediterranean-diet/art-20047801'],
+ing:[['thigh',1100],['potato',800,'wedges'],['chickpea',250,'1 can, roasted on the tray'],['redpep',300],['redonion',200],['cherrytom',300],['oil',30],['lemon',60],['garlic',20],['spice',5,'dried oregano'],['yogurt',400,'tzatziki'],['cucumber',200,'tzatziki, grated'],['feta',100],['spinach',150,'a handful under each portion']],
+steps:[[10,'Toss chicken with half the oil, lemon, garlic and oregano. Cut potatoes, peppers and onion.'],[45,'Roast potatoes and chickpeas with the rest of the oil in the cast iron pan at 220°C (425°F) for 45 min, stirring once. After 15 min, roast chicken, peppers, onion and tomatoes on the sheet pan for 30 min.'],[5,'Tzatziki: yogurt, squeezed grated cucumber, a little garlic and lemon.'],[8,'Portion, crumble feta on top. Keep tzatziki in its own little tubs.']]},
+
+{id:'beefbroc',n:'Beef & Broccoli',t:'Beef',keep:'meat',m:45,blurb:'Takeout-style garlic ginger beef with loads of broccoli and edamame over brown rice.',
+src:['Lean beef nutrition: USDA FoodData Central','https://fdc.nal.usda.gov/'],
+ing:[['steak',1000,'thin strips'],['broccoli',800],['edamame',200],['redpep',200],['onion',150],['garlic',20],['ginger',20],['soy',80],['honey',25],['sesoil',15],['brice',300]],
+steps:[[5,'Start the rice: 300 g rice, 600 ml water, 40 min.'],[10,'Slice beef thin against the grain. Cut broccoli, pepper and onion. Mix soy, honey, garlic, ginger.'],[12,'Get the cast iron pan smoking hot. Sear the beef in 3 batches in a little sesame oil, 2 min each. Set aside.'],[8,'Stir-fry veg and edamame 4 min with a splash of water, return beef with the sauce for 1 min.'],[8,'Portion with rice.']]},
+
+{id:'shawarma',n:'Chicken Shawarma Bowls',t:'Chicken',keep:'meat',m:45,blurb:'Spiced roasted chicken on quinoa with crunchy cabbage, cucumber, tomato and tahini-yogurt sauce.',
+src:['Mediterranean pattern: Mayo Clinic Mediterranean diet guide','https://www.mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/in-depth/mediterranean-diet/art-20047801'],
+ing:[['thigh',1100],['spice',20,'cumin, paprika, coriander, turmeric, cinnamon'],['oil',25],['lemon',40],['garlic',15],['quinoa',250],['cucumber',250],['cherrytom',300],['redcab',300,'shredded'],['parsley',40],['tahini',60],['yogurt',250]],
+steps:[[10,'Toss chicken with spices, oil, half the lemon and garlic. (Best marinated Saturday night.)'],[25,'Roast at 220°C (425°F) for 22 to 25 min, then slice.'],[15,'Cook quinoa (250 g in 500 ml water, 15 min).'],[5,'Sauce: tahini, yogurt, the rest of the lemon and garlic, water to loosen.'],[8,'Portion quinoa, chicken and veg. Sauce in small tubs.']]},
+
+{id:'codstew',n:'Cod & Chickpea Tomato Stew',t:'Fish',keep:'fish',m:45,blurb:'Spanish-style smoky tomato stew with flaky cod, chickpeas, potatoes and spinach. Freezes well.',
+src:['Fish twice a week: American Heart Association','https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/fats/fish-and-omega-3-fatty-acids'],
+ing:[['cod',1100,'big chunks'],['chickpea',800,'3 cans'],['potato',500],['tomcan',800],['onion',200],['redpep',300],['garlic',20],['spinach',250],['oil',30],['spice',10,'smoked paprika, cumin, chili'],['broth',400]],
+steps:[[10,'Dice onion, pepper and potatoes.'],[8,'Soften onion and pepper in oil, add garlic and spices.'],[20,'Add tomatoes, broth, potatoes and chickpeas. Simmer 15 to 20 min until potatoes are tender.'],[8,'Nestle in the cod, cover and cook 6 to 8 min until it flakes. Stir in spinach.'],[8,'Cool fast and portion.']]},
+
+{id:'ragout',n:'Chicken & Lentil Ragout',t:'Chicken',keep:'meat',m:60,blurb:'Rustic French-style stew of chicken, green lentils, barley and kale. Cozy and filling.',
+src:['Based on Mayo Clinic lentil ragout','https://newsnetwork.mayoclinic.org/discussion/making-mayos-recipes-lentil-ragout-stew/'],
+ing:[['thigh',1000],['lentil',300],['barley',100],['onion',200],['carrot',250],['celery',150],['garlic',20],['tomcan',800],['kale',250],['oil',20],['broth',750],['spice',5,'thyme, bay leaf']],
+steps:[[12,'Dice onion, carrot and celery. Cut chicken into chunks.'],[10,'Brown chicken in oil, add the veg for 5 min, then garlic and thyme.'],[40,'Add lentils, barley, tomatoes and broth. Simmer 35 to 40 min until tender. Stir in kale for the last 5.'],[8,'Portion.']]},
+
+{id:'pork',n:'Pork Tenderloin, Sweet Potato & Kale',t:'Pork',keep:'meat',m:50,blurb:'Honey-mustard pork with roasted sweet potato, garlicky kale and toasted walnuts.',
+src:['Lean pork nutrition: USDA FoodData Central','https://fdc.nal.usda.gov/'],
+ing:[['pork',1200,'2 tenderloins'],['sweetpot',1000],['kale',300],['redonion',200],['oil',35],['garlic',20],['mustard',40],['honey',20],['walnut',60],['spice',5,'rosemary, thyme']],
+steps:[[10,'Cube sweet potato and onion, toss with half the oil and herbs.'],[15,'Roast at 220°C (425°F) 15 min. Rub pork with mustard, honey and garlic.'],[25,'Sear the pork all over in the cast iron pan (4 min), then put the pan in the oven next to the tray for 15 to 20 min, to 63°C (145°F) inside or just blush-pink in the middle. Rest 5 min, slice.'],[5,'Sauté kale in the rest of the oil 3 min. Toast walnuts.'],[8,'Portion.']]},
+
+{id:'tikka',n:'Chicken Tikka Masala',t:'Chicken',keep:'meat',m:55,blurb:'Yogurt-marinated chicken in a creamy spiced tomato sauce with peas, spinach and basmati.',
+src:['Based on NHS Healthier Families dinner recipes','https://www.nhs.uk/healthier-families/recipes/dinner/'],
+ing:[['breast',1100],['yogurt',300,'marinade'],['onion',250],['garlic',25],['ginger',25],['tomcan',800],['paste',50],['spice',25,'garam masala, cumin, turmeric, paprika, chili'],['coco',200,'half a can'],['oil',20],['basmati',225],['peas',300],['spinach',200]],
+steps:[[5,'Mix chicken chunks with yogurt and half the spices. (Marinate Saturday night if you can.)'],[12,'Grill or broil chicken on a tray 10 to 12 min until charred at the edges.'],[20,'Meanwhile soften onion in oil, add garlic, ginger, the rest of the spices and paste, then tomatoes. Simmer 15 min and blend if you like it smooth.'],[8,'Add coconut milk, chicken, peas and spinach. Simmer 5 min. Cook the rice.'],[8,'Portion.']]},
+
+{id:'barley',n:'Beef & Barley Stew',t:'Beef',keep:'meat',m:120,blurb:'Low-and-slow stew with mushrooms, root veg and chewy barley. Put it on and go surf.',
+src:['Based on Heart & Stroke recipes collection','https://www.heartandstroke.ca/healthy-living/recipes'],
+ing:[['stew',1000,'3 cm cubes'],['barley',250],['mush',400],['carrot',300],['celery',200],['onion',250],['garlic',20],['paste',50],['broth',1500],['potato',400],['peas',200],['oil',15],['spice',5,'thyme, rosemary, bay']],
+steps:[[15,'Cube beef, dice all the veg.'],[15,'Brown beef in batches in oil. Soften onion, celery and mushrooms, add garlic and paste.'],[90,'Add broth, beef and herbs. Simmer covered 45 min, add barley, carrot and potato, simmer 40 min more. Stir in peas.'],[8,'Portion. Or use a slow cooker: 7 hours on low.']]},
+
+{id:'burrito',n:'Chicken Burrito Bowls',t:'Chicken',keep:'meat',m:45,blurb:'Chili-lime chicken, black beans, corn, peppers and rice with fresh salsa, avocado and yogurt crema.',
+src:['Based on Heart Foundation healthy dinner plans','https://www.heartfoundation.org.au/heart-healthy-dinner-plans/standard/week-2'],
+ing:[['breast',1100],['blackbean',500,'2 cans'],['corn',300],['redpep',300],['onion',200],['brice',150],['spice',15,'chili powder, cumin, oregano'],['lime',40],['cherrytom',300,'salsa'],['cilantro',30],['avocado',200,'40 g fresh each night'],['yogurt',200,'crema']],
+steps:[[5,'Start the rice: 150 g rice, 300 ml water, 40 min.'],[20,'Rub chicken with spices and half the lime. Roast at 220°C (425°F) 18 to 20 min with sliced peppers and onion on the same tray.'],[5,'Warm beans and corn. Salsa: chopped tomatoes, cilantro, lime.'],[8,'Portion. Slice a fresh quarter avocado on top each night so it stays green.']]},
+
+{id:'korean',n:'Korean Beef Bowls',t:'Beef',keep:'meat',m:40,blurb:'Sweet-savoury ground beef with garlic and ginger, bok choy, carrots, edamame and kimchi.',
+src:['Lean beef nutrition: USDA FoodData Central','https://fdc.nal.usda.gov/'],
+ing:[['beef93',1000],['garlic',20],['ginger',20],['soy',80],['honey',30],['sesoil',15],['brice',250],['bokchoy',600],['carrot',250,'shredded'],['kimchi',300,'60 g each night'],['edamame',250],['greenonion',50]],
+steps:[[5,'Start the rice: 250 g rice, 500 ml water, 40 min.'],[12,'Brown the beef in the cast iron pan, drain. Add garlic, ginger, soy and honey and cook 3 min until sticky.'],[8,'Wipe the pan and stir-fry halved bok choy and edamame in sesame oil 3 min.'],[8,'Portion rice, beef, greens and carrot. Add kimchi and green onion when you eat.']]},
+
+{id:'peanut',n:'Peanut Chicken & Edamame Noodles',t:'Chicken',keep:'meat',m:35,blurb:'Silky peanut-lime sauce over noodles, chicken, edamame and a rainbow of crunchy veg. Good cold too.',
+src:['Edamame and soy nutrition: USDA FoodData Central','https://fdc.nal.usda.gov/'],
+ing:[['breast',1000],['pasta',250,'or soba'],['edamame',300],['pb',80],['soy',60],['lime',40],['honey',20],['garlic',15],['ginger',20],['redcab',300,'shredded'],['carrot',250,'shredded'],['redpep',200],['cilantro',30]],
+steps:[[15,'Poach chicken breasts in simmering water 12 to 15 min (74°C / 165°F inside). Shred.'],[10,'Cook noodles, adding edamame for the last 3 min. Rinse cold.'],[5,'Whisk peanut butter, soy, lime, honey, garlic, ginger and hot water until pourable.'],[8,'Toss everything and portion.']]},
+
+{id:'tagine',n:'Moroccan Chicken & Chickpea Tagine',t:'Chicken',keep:'meat',m:55,blurb:'Warm-spiced chicken with butternut squash, chickpeas and tomatoes over fluffy quinoa.',
+src:['Based on Heart & Stroke recipes collection','https://www.heartandstroke.ca/healthy-living/recipes'],
+ing:[['thigh',1000],['chickpea',400,'2 small cans'],['squash',600],['onion',200],['carrot',200],['tomcan',800],['garlic',20],['ginger',15],['spice',20,'cumin, cinnamon, coriander, paprika, turmeric'],['broth',400],['oil',20],['quinoa',200],['parsley',30],['spinach',150]],
+steps:[[12,'Cube squash and chicken, dice onion and carrot.'],[10,'Brown chicken in oil, add onion and carrot, then garlic, ginger and spices.'],[30,'Add tomatoes, broth, squash and chickpeas. Simmer 25 to 30 min. Stir in spinach.'],[15,'Cook quinoa (200 g in 400 ml water).'],[8,'Portion and scatter parsley.']]},
+
+{id:'puttanesca',n:'Tuna & Sardine Puttanesca',t:'Fish',keep:'fish',m:30,blurb:'Punchy tomato, olive and garlic pasta loaded with tuna and sardines. The vitamin D and B12 champion. Pantry only.',
+src:['Fish twice a week: American Heart Association','https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/fats/fish-and-omega-3-fatty-acids'],
+ing:[['tuna',600,'5 cans'],['sardine',360,'4 tins'],['pasta',375],['tomcan',1200],['garlic',20],['olives',100],['oil',15],['spinach',200],['parsley',30],['spice',3,'chili flakes']],
+steps:[[5,'Boil pasta water.'],[15,'Sizzle garlic and chili in oil, add tomatoes and olives, simmer 10 min. Cook pasta 1 min short.'],[5,'Stir in spinach, then fold in the tuna and sardines gently so they stay chunky.'],[8,'Toss with pasta and parsley and portion.']]},
+
+{id:'shepherd',n:'Turkey & Lentil Shepherd’s Pie',t:'Turkey',keep:'meat',m:70,blurb:'Savoury turkey and lentil filling under a fluffy potato-cauliflower mash with a parmesan crust.',
+src:['Based on Diabetes UK make-ahead mince','https://diabetes.org.uk/guide-to-diabetes/enjoy-food/cooking-for-people-with-diabetes/how-to-cook-for-diabetes/make-ahead-mince'],
+ing:[['turkey',900],['lentil',150],['onion',200],['carrot',250],['celery',150],['peas',250],['mush',250],['paste',60],['broth',300],['spice',5,'thyme, rosemary'],['potato',700],['cauli',600],['yogurt',150],['parm',40],['oil',10]],
+steps:[[25,'Boil potatoes and cauliflower 20 min, drain, mash with yogurt.'],[25,'Meanwhile brown the turkey in oil, add diced veg, paste, herbs, lentils and broth. Simmer 20 min until thick, stir in peas.'],[30,'Spread filling in a 23×33 cm (9×13") baking dish, top with mash and parmesan. Bake at 200°C (400°F) 25 to 30 min.'],[8,'Cool and cut into 5.']]},
+
+{id:'eggroll',n:'Turkey Egg Roll in a Bowl',t:'Turkey',keep:'meat',m:30,blurb:'All the flavour of an egg roll with none of the wrapper: turkey, cabbage, carrot, ginger and sesame.',
+src:['Lean turkey nutrition: USDA FoodData Central','https://fdc.nal.usda.gov/'],
+ing:[['turkey',1000],['cabbage',900,'shredded'],['carrot',300,'shredded'],['onion',150],['garlic',20],['ginger',20],['soy',80],['sesoil',15],['brice',300],['edamame',200],['greenonion',50]],
+steps:[[5,'Start the rice: 300 g rice, 600 ml water, 40 min.'],[10,'Brown turkey in the big pot with onion, garlic and ginger (the pot holds all that cabbage).'],[8,'Add cabbage, carrot, edamame and soy. Stir-fry 5 to 6 min until just wilted. Finish with sesame oil and green onion.'],[8,'Portion with rice.']]},
+
+{id:'salmonbake',n:'Miso Salmon & Squash Traybake',t:'Fish',keep:'fish',m:40,blurb:'Miso-maple salmon roasted with butternut squash and broccoli, over quinoa with edamame.',
+src:['Fish twice a week: American Heart Association','https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/fats/fish-and-omega-3-fatty-acids'],
+ing:[['salmon',700,'5 fillets of 140 g'],['squash',600],['broccoli',500],['quinoa',200],['edamame',300],['soy',40],['honey',20],['miso',40],['ginger',15],['oil',10],['greenonion',40]],
+steps:[[10,'Cube squash, toss with oil and roast on the sheet pan at 210°C (410°F) for 15 min.'],[15,'Cook quinoa (200 g in 400 ml water) with the edamame added for the last 3 min.'],[15,'Mix miso, soy, honey and ginger and brush on salmon. Add broccoli to the tray, put the salmon in the oiled cast iron pan, and roast both 12 min more.'],[8,'Portion and add green onion.']]}
+];
+
+/* Gear each recipe uses. Everyone also needs: scale, board, boxes. */
+const GEAR={chili:'pot',bolo:'pot sauce',ragu:'pot sauce blend',redcurry:'pot sauce',salmonrice:'sheet sauce nonstick',salmonlentil:'pot sheet',meatballs:'sheet stain pot',loaves:'sauce cast sheet grater thermo',greek:'sheet cast grater thermo',beefbroc:'cast sauce',shawarma:'sheet sauce thermo',codstew:'pot',ragout:'pot',pork:'sheet cast thermo',tikka:'sheet pot sauce blend',barley:'pot',burrito:'sheet sauce thermo',korean:'cast sauce',peanut:'pot sauce thermo',tagine:'pot sauce',puttanesca:'pot stain',shepherd:'pot stain dish',eggroll:'pot sauce',salmonbake:'sheet cast sauce'};
+
+/* Crockpot versions: [minutes of hands-on or cook time, step]. Times are for a 6 to 7 quart slow cooker. */
+const SLOW={
+chili:[[10,'Dice the veg and cube the sweet potato.'],[10,'Brown the turkey in the cast iron pan (worth it for flavour, but you can skip it and crumble it in raw).'],[5,'Put everything except the yogurt and cilantro in the Crockpot. Use only 100 ml broth: slow cookers lose almost no liquid.'],[420,'Cook on LOW 7 to 8 hours or HIGH 4 hours, until the sweet potato is soft.'],[8,'Portion. Yogurt and cilantro go on when you eat it.']],
+bolo:[[12,'Finely dice the veg (or pulse in the blender).'],[12,'Brown the beef in the cast iron pan, then add onion, carrot and celery for 5 min.'],[5,'Into the Crockpot with the tomatoes, paste, rinsed lentils, mushrooms, herbs, garlic and 250 ml water.'],[360,'LOW 6 to 8 hours or HIGH 3 to 4 hours. Stir in the spinach for the last 10 min.'],[10,'Cook the pasta 1 min short and portion 50 g dry-weight per box with sauce.']],
+ragu:[[5,'Blitz the liver smooth with the hand blender.'],[12,'Dice the veg. Brown the beef in the cast iron pan with the veg for 5 min.'],[5,'Everything into the Crockpot with 250 ml water, liver included.'],[360,'LOW 6 to 8 hours or HIGH 3 to 4 hours.'],[10,'Cook the pasta 1 min short and portion 50 g dry-weight per box with sauce.']],
+ragout:[[12,'Dice the veg, cut the chicken into chunks.'],[5,'Everything except the kale into the Crockpot. Cut the broth to 500 ml.'],[360,'LOW 6 to 7 hours or HIGH 3 to 4 hours. Stir in the kale for the last 20 min.'],[8,'Portion.']],
+barley:[[15,'Cube the beef and dice the veg.'],[15,'Brown the beef in batches in the cast iron pan, then soften the onion and mushrooms.'],[5,'Everything except the peas into the Crockpot. Cut the broth to 1,250 ml.'],[480,'LOW 8 hours or HIGH 4 to 5 hours, until the beef is tender. Peas in for the last 15 min.'],[8,'Portion.']],
+tagine:[[12,'Cube the squash and chicken, dice the onion and carrot.'],[5,'Everything except the spinach, parsley and quinoa into the Crockpot. Cut the broth to 250 ml.'],[360,'LOW 6 hours or HIGH 3 hours. Stir in the spinach at the end.'],[15,'Cook the quinoa in a saucepan (200 g in 400 ml water).'],[8,'Portion and scatter parsley.']],
+tikka:[[5,'Mix the chicken chunks with the yogurt and half the spices.'],[5,'Put onion, garlic, ginger, tomatoes, paste and the rest of the spices in the Crockpot and blitz smooth with the hand blender right in the pot. Stir in the chicken.'],[300,'LOW 5 to 6 hours or HIGH 3 hours.'],[20,'Stir in the coconut milk, peas and spinach for the last 20 min. Cook the rice.'],[8,'Portion.']]
+};
+REC.forEach(r=>{r.gear=(GEAR[r.id]||'').split(' ').filter(Boolean);if(SLOW[r.id])r.slow=SLOW[r.id]});
+
+
+/* ---------- constants ---------- */
+const TCOL={Chicken:'#f7d046',Turkey:'#ffb08a',Beef:'#ff6b9a',Pork:'#a99bff',Fish:'#3cc8e8',Mine:'#8fe08a'};
+const TYPES=['Chicken','Turkey','Beef','Pork','Fish','Mine'];
+const RANKS=[{n:'Line Cook',x:0,c:'#3cc8e8'},{n:'Sous Chef',x:1500,c:'#f7d046'},{n:'Head Chef',x:4000,c:'#ff6b9a'},{n:'Executive Chef',x:8000,c:'#ff6b4a'}];
+const XP={pick:10,shop:20,prep:60,dinner:30,clean:100,line:40,black:150,first:25,rate:5,own:50};
+const DAYN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const UNIT={eggs:'eggs',sardine:'tins',tuna:'cans',blackbean:'cans (398 ml)',kidney:'cans (398 ml)',chickpea:'cans (398 ml)',tomcan:'cans (796 ml)',paste:'cans (156 ml)',coco:'cans (400 ml)',curry:'jars (114 g)'};
+const AISLES=['Meat & fish','Produce','Dairy & eggs','Frozen','Cans & jars','Grains & pasta','Pantry','Other'];
+const EQ=[['scale','Kitchen scale',''],['oven','Oven',''],['sheet','Sheet pan','Use the cast iron pan in the oven, in batches if it is crowded.'],['cast','Cast iron pan','Use the stainless pan. For oven steps, use the sheet pan.'],['stain','Stainless pan','Use the cast iron pan.'],['nonstick','Non-stick pan','Use the cast iron pan, well oiled.'],['pot','Big stainless pot',''],['sauce','Saucepan for rice and grains','Cook the rice or grains first in the big pot, spread them on the sheet pan to cool, then use the pot for the rest.'],['crock','Crockpot (slow cooker)',''],['blender','Blender','Use the hand blender.'],['hand','Hand blender','Use the blender.'],['dish','Baking dish, 23×33 cm (9×13")','Use the cast iron pan, filled to the top, and bake 5 min longer.'],['thermo','Meat thermometer','Cut into the thickest piece: no pink and the juices run clear. Fish flakes easily with a fork.'],['grater','Box grater','Chop it very finely instead.'],['colander','Colander',''],['board','Big cutting board',''],['boxes','Glass meal-prep containers','']];
+const EQDEF={scale:1,oven:1,sheet:1,cast:1,stain:1,nonstick:1,pot:1,crock:1,blender:1,hand:1,grater:1,colander:1,board:1,boxes:1};
+const LINES=[[0,1,2,3],[4,5,6,7],[8,9,10,11],[0,4,8],[1,5,9],[2,6,10],[3,7,11]];
+const DEF_STAPLES='Frozen berries | 1,050 g (150 g a day)\nBananas | 7\nBaby spinach for smoothies | 210 g (30 g a day)\nProtein powder | 210 g (30 g a day)\nMilk or kefir | 1,750 ml (250 ml a day)\nEggs for hardboiling | 7\nCucumber (salad) | 700 g\nCherry tomatoes (salad) | 700 g\nFeta (salad) | 210 g\nKalamata olives (salad) | 140 g\nRed onion (salad) | 140 g\nChickpeas (salad) | 2 cans';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const sunday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-x.getDay());return ymd(x)};
+const addDays=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return ymd(d)};
+const fmtWeek=k=>{const o={month:'short',day:'numeric'};return parseD(k).toLocaleDateString(undefined,o)+' – '+parseD(addDays(k,6)).toLocaleDateString(undefined,o)};
+const fmtG=g=>{g=Math.round(g);return g>=1000?(Math.round(g/10)/100).toLocaleString()+' kg':g.toLocaleString()+' g'};
+const r0=v=>Math.round(v).toLocaleString();
+
+/* ---------- glossary ---------- */
+const GLOSS=[
+['Batch cook',['batch cook','batch cooking'],'Cook once, eat five times','One big cook on Sunday makes exactly 5 dinner portions, Sunday to Thursday.','Kitchen'],
+['Portion',['portion','portions'],'One dinner','One-fifth of the batch, packed in its own container.','Kitchen'],
+['Free night',['free night','free nights'],'Friday and Saturday','Dinner is up to you. No points lost, no guilt.','Game'],
+['Freezer rule',['freezer rule'],'Keeping day 4 and 5 safe','Cooked food keeps 3 to 4 days in the fridge. So Thursday’s box goes in the freezer on Sunday (fish: Wednesday’s too). Move it to the fridge the night before you eat it.','Kitchen'],
+['Dry weight',['dry weight','dry-weight'],'Weighed before cooking','Rice, pasta, quinoa, barley and lentils are listed by their raw, dry weight. They roughly double or triple when cooked.','Kitchen'],
+['Drained',['drained'],'Without the liquid','Canned beans and fish are weighed after you pour off the liquid.','Kitchen'],
+['Danger zone',['danger zone','cool fast'],'4 to 60°C (40 to 140°F)','Bacteria grow fastest in this range. Get cooked food into the fridge within 2 hours: spread it in shallow containers so it cools quickly.','Kitchen'],
+['Macros',['macros','macro'],'Macronutrients','Protein, carbs and fat: the three things in food that give you energy (calories).','Nutrition'],
+['kcal',['kcal','calories','calorie'],'Calories','A unit of food energy. Eating about 500 fewer than you burn each day loses roughly 1 lb a week.','Nutrition'],
+['Protein',['protein'],'Protein','Builds and repairs muscle. On a cut, about 1.6 to 2.2 g per kg of body weight a day helps you keep strength while losing fat.','Nutrition'],
+['Carbs',['carbs','carb'],'Carbohydrates','Your main fuel for swim, bike and run sessions. Whole grains, beans and veg bring fibre with them.','Nutrition'],
+['Fat',['fat'],'Dietary fat','Needed for hormones and to absorb vitamins A, D and K. Olive oil, fish and nuts are the best kinds.','Nutrition'],
+['Fibre',['fibre','fiber'],'Dietary fibre','Keeps you full, steadies blood sugar and feeds gut bacteria. Men need about 38 g a day.','Nutrition'],
+['Micronutrients',['micronutrients','micros','vitamins and minerals','vitamin and mineral'],'Vitamins and minerals','Tiny amounts your body cannot make, but needs for energy, recovery and immunity.','Nutrition'],
+['Daily need',['daily need','% of daily need','daily target'],'Recommended daily amount','How much an adult man needs each day (US National Academies). The bars show what one dinner gives you.','Nutrition'],
+['mg',['mg'],'Milligram','One-thousandth of a gram.','Nutrition'],
+['µg',['µg'],'Microgram','One-millionth of a gram. Vitamins D, K, A, B12 and folate come in µg.','Nutrition'],
+['Omega-3',['omega-3'],'Omega-3 fats','Anti-inflammatory fats for heart, joints and recovery. Oily fish (salmon, sardines) is the richest source; walnuts add some.','Nutrient'],
+['B12',['b12'],'Vitamin B12','Needed for red blood cells and energy. Found only in animal foods.','Nutrient'],
+['Folate',['folate'],'Folate (vitamin B9)','Helps build new cells and red blood cells. Lentils, beans, edamame and greens.','Nutrient'],
+['Iron',['iron'],'Iron','Carries oxygen in your blood. Endurance athletes lose some through sweat and foot impact.','Nutrient'],
+['Magnesium',['magnesium'],'Magnesium','Muscle and nerve function, energy and sleep.','Nutrient'],
+['Potassium',['potassium'],'Potassium','Balances fluids and lets muscles contract. Lost in sweat.','Nutrient'],
+['Zinc',['zinc'],'Zinc','Immunity, healing and hormone health.','Nutrient'],
+['Vitamin D',['vitamin d'],'Vitamin D','Bones, muscles and immunity. In a BC winter the sun gives you almost none, so fish and eggs matter (ask your doctor about a supplement).','Nutrient'],
+['Nutrient Bingo',['nutrient bingo','bingo'],'The weekly card','12 nutrients. Each one gets a stamp once the dinners you have eaten this week add up to a third of your daily need for every dinner night (5 thirds in total). Rich foods stamp a square after one or two dinners.','Game'],
+['Stamp',['stamp','stamps','stamped'],'A filled Bingo square','The square turns gold when this week’s eaten dinners have covered that nutrient.','Game'],
+['Line',['bingo line','bingo lines'],'A Bingo line','A full row of 4 or column of 3 stamps. Each one is worth 40 XP.','Game'],
+['Blackout',['blackout'],'Every square stamped','All 12 nutrients in one week. Worth 150 XP.','Game'],
+['Clean 5',['clean 5'],'All five dinners eaten','Check off Sunday to Thursday’s dinners. Get all five for a 100 XP bonus and +1 on your streak.','Game'],
+['Streak',['streak'],'Clean 5 streak','How many weeks in a row you have eaten all five prepped dinners.','Game'],
+['XP',['xp'],'Experience points','Points for picking, shopping, prepping, eating and Bingo. They move you up the chef ranks.','Game'],
+['Rank',['rank','ranks','chef ranks'],'Chef rank','Line Cook, Sous Chef (1,500 XP), Head Chef (4,000 XP), Executive Chef (8,000 XP).','Game'],
+['Crockpot',['crockpot','slow cooker'],'Slow cooker','Cooks low and slow for hours with no babysitting. LOW is about 8 hours, HIGH about 4. Keep the lid on: every peek adds 15 to 20 min.','Kitchen'],
+['Sear',['sear'],'Sear','Brown meat fast in a very hot pan for flavour. Do it in batches so the pan stays hot.','Kitchen'],
+['Staples',['staples'],'Breakfast and lunch basics','Your smoothie and lunch ingredients, added to the shopping list. Edit them to match what you buy.','Kitchen']
+];
+const GL={};GLOSS.forEach((g,i)=>g[1].concat([g[0].toLowerCase()]).forEach(a=>GL[a]=i));
+const GLRE=new RegExp('(^|[^A-Za-z0-9µ])('+Object.keys(GL).sort((a,b)=>b.length-a.length).map(a=>a.replace(/[.*+?^${}()|[\]\\-]/g,'\\$&')).join('|')+')(?![A-Za-z0-9])','gi');
+const gl=t=>esc(t).replace(GLRE,(m,p,w)=>p+'<button type="button" class="term" data-term="'+GL[w.toLowerCase()]+'">'+w+'</button>');
+
+/* ---------- state: phone-only, kept in this browser's localStorage, never uploaded ---------- */
+const KEY='prepKitchen.v1';
+const fresh=()=>({v:1,weeks:{},badges:{},rated:{},custom:[],lunch:{},log:{},cfg:{},day:{},ev:[],books:[],lunchWk:{},dayBadges:{},smHist:[]});
+let st=fresh(),canStore=true;
+try{const loc=JSON.parse(localStorage.getItem(KEY)||'null');if(loc&&typeof loc==='object')st=loc}catch(e){canStore=false}
+try{localStorage.setItem(KEY+'.probe','1');localStorage.removeItem(KEY+'.probe')}catch(e){canStore=false}
+function hasDataEarly(){return Object.keys(st.weeks||{}).length>0||Object.keys(st.day||{}).length>0}
+function norm(){for(const [k,v] of Object.entries(fresh()))if(st[k]==null)st[k]=v;
+  st.cfg=st.cfg||{};
+  if(!st.cfg.sm4){(st.smHist||[]).forEach(x=>{if(!x.at&&x.s==null)x.s=x.from==='2026-12-12'?10:8.5});st.cfg.sm4=1}
+  if(!st.cfg||!st.cfg.v2){st.cfg=st.cfg||{};if(!st.cfg.kcal||st.cfg.kcal===2400)st.cfg.kcal=2000;st.cfg.v2=1}
+  st.cfg=Object.assign({kcal:2000,lb:180,prot:160,smk:400,smp:35,egk:72,egp:6,sak:500,sap:22,suk:350,sup:18,smc:45,smf:10,sac:30,saf:32,suc:40,suf:12,fat:70,sug:36,lunch:'salad',start:'15:00',staples:DEF_STAPLES,useStaples:true},st.cfg)}
+norm();if(!st.firstUse&&hasDataEarly())st.firstUse=Date.now()-4*864e5;else if(!st.firstUse)st.firstUse=Date.now();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+const VIEWS=['week','recipes','shop','prep','trophies','glossary'];
+let view='week',curWeek=(()=>{const d=new Date();return d.getDay()>=5?addDays(sunday(d),7):sunday(d)})(),filt={t:'all',sort:'bingo'},saveMsg=canStore?'Saved on this phone only':'This browser is not letting the app save. Export a backup after each session.',DL=null,pendingRestore=null,pendingTD=null,acted=false;
+try{const t=sessionStorage.getItem('pk.tab');if(VIEWS.includes(t))view=t}catch(e){}
+if(VIEWS.includes(location.hash.slice(1)))view=location.hash.slice(1);
+const LOGONLY=location.hash==='#log';if(LOGONLY)view='log';
+if(window.claude&&claude.use){claude.use('downloads').then(d=>{DL=d;if(view==='trophies')render()}).catch(()=>{})}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st));saveMsg='Saved on this phone only'}catch(e){saveMsg='Could not save on this phone. Export a backup now.'}const e=$('#save');if(e)e.textContent=saveMsg}
+const W=k=>st.weeks[k]=st.weeks[k]||{rid:null,shop:{},steps:{},prepped:null,eaten:[null,null,null,null,null]};
+const peekW=k=>st.weeks[k]||{shop:{},steps:{},eaten:[]};
+
+/* ---------- recipes & nutrition ---------- */
+const allRec=()=>REC.concat(st.custom||[]);
+if(window.claude&&claude.use){claude.use('sample').then(x=>{SMP=x;if(view==='week')render()}).catch(()=>{})}
+const KIT=()=>st.kitchen||EQDEF;
+const hasG=g=>g==='blend'?!!(KIT().blender||KIT().hand):!!KIT()[g];
+const gName=g=>g==='blend'?'Blender or hand blender':(EQ.find(e=>e[0]===g)||[g,g])[1];
+const gSwap=g=>g==='blend'?'Mash or chop it very finely.':(EQ.find(e=>e[0]===g)||['','',''])[2];
+const useSlow=(r,k)=>!!(r&&r.slow&&hasG('crock')&&(k?peekW(k).mode==='slow':false));
+const byId=id=>allRec().find(r=>r.id===id);
+const PC={};
+const ADDSUG={honey:82,curry:8};/* added sugar g per 100 g; AHA limit for men 36 g a day */
+function sugarOf(r){let g=0;for(const [id,w] of (r.ing||[]))if(ADDSUG[id])g+=ADDSUG[id]*w/100;return g/5}
+function portion(r){if(PC[r.id]&&!r.own)return PC[r.id];const t=new Array(16).fill(0);for(const [id,g] of r.ing){const row=ING[id];if(!row)continue;for(let i=0;i<16;i++)t[i]+=row[3+i]*g/100}const p=t.map(v=>v/5);if(!r.own)PC[r.id]=p;return p}
+const nv=(p,n)=>p[n[1]-3];
+const hits=r=>{const p=portion(r);return NUT.map(n=>nv(p,n)>=n[4]/3)};
+const nHits=r=>hits(r).filter(Boolean).length;
+const timesCooked=id=>Object.values(st.weeks).filter(w=>w.rid===id&&w.prepped).length;
+const typeOf=r=>r.own?'Mine':r.t;
+
+/* food illustration: a bowl drawn from the recipe's main ingredients */
+const FOODC={thigh:'#e8b06a',breast:'#f0c88a',turkey:'#c98a5a',beef93:'#8a3b2a',steak:'#7a2f22',stew:'#7a2f22',liver:'#5a1f1a',pork:'#e7a58a',salmon:'#ff8a5c',cod:'#f4efe6',tuna:'#c9a38a',sardine:'#9aa8b0',eggs:'#ffd84a',lentil:'#7a6a3a',redlentil:'#e0703a',blackbean:'#2a2230',kidney:'#8a2a2a',chickpea:'#e8c88a',edamame:'#7fc25a',quinoa:'#e8dcb0',brice:'#cbb27a',basmati:'#f3ecd8',pasta:'#c9935a',barley:'#d8c39a',sweetpot:'#ff9a3c',potato:'#f0d58a',spinach:'#2f7a3a',kale:'#2a6a3a',broccoli:'#4a9a3a',redpep:'#e8402a',carrot:'#ff8a2a',zucchini:'#5a9a4a',mush:'#a88a6a',cherrytom:'#e8382a',tomcan:'#c8302a',cabbage:'#b8dc9a',redcab:'#8a3a8a',cauli:'#f2efe2',squash:'#ffb03a',bokchoy:'#5ab84a',peas:'#6ac24a',corn:'#ffd23a',avocado:'#9ac84a',feta:'#fafaf2',yogurt:'#ffffff',parsley:'#3a9a3a',cilantro:'#3a9a3a',kimchi:'#e8502a',olives:'#4a2a3a',cucumber:'#8ac87a',greenonion:'#5ab84a'};
+function art(r,h){
+  const items=r.ing.filter(([id])=>FOODC[id]).sort((a,b)=>b[1]-a[1]).slice(0,7);
+  let seed=[...r.id].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7);const rnd=()=>(seed=(seed*1103515245+12345)>>>0)/4294967296;
+  let blobs='';items.forEach(([id],i)=>{const n=i<2?7:5;for(let j=0;j<n;j++){const a=rnd()*Math.PI,rr=rnd();const x=200+Math.cos(a)*rr*120*(i<2?.8:1),y=96-Math.sin(a)*rr*34-6;const s=(i<2?17:11)*(.7+rnd()*.6);blobs+='<ellipse cx="'+x.toFixed(0)+'" cy="'+y.toFixed(0)+'" rx="'+s.toFixed(0)+'" ry="'+(s*.62).toFixed(0)+'" fill="'+FOODC[id]+'" transform="rotate('+(rnd()*60-30).toFixed(0)+' '+x.toFixed(0)+' '+y.toFixed(0)+')"/>'}});
+  const c=TCOL[typeOf(r)]||'#8fe08a';
+  return '<svg class="art" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="height:'+(h||150)+'px"><rect width="400" height="150" fill="'+c+'"/><circle cx="350" cy="20" r="70" fill="#fff" opacity=".12"/><ellipse cx="200" cy="138" rx="170" ry="18" fill="#06283a" opacity=".25"/><path d="M50 96h300c-6 32-62 50-150 50S56 128 50 96z" fill="#eaf7f6"/><path d="M50 96h300c-2 8-8 15-16 21H66c-8-6-14-13-16-21z" fill="#cfe6e6"/><ellipse cx="200" cy="96" rx="150" ry="16" fill="#0b3a52"/><clipPath id="cp'+r.id+'"><path d="M50 96c0-30 70-46 150-46s150 16 150 46c0 9-70 16-150 16S50 105 50 96z"/></clipPath><g clip-path="url(#cp'+r.id+')">'+blobs+'</g></svg>';
+}
+
+/* ---------- derived stats ---------- */
+function weekInfo(k){
+  const w=peekW(k),r=w.rid&&byId(w.rid),eaten=(w.eaten||[]).filter(Boolean).length;
+  const res={r,eaten,stamps:new Array(12).fill(false),prog:new Array(12).fill(0),lines:0,black:false,xp:0,shopDone:false,prepDone:!!w.prepped};
+  if(!r)return res;
+  const p=portion(r);
+  NUT.forEach((n,i)=>{const goal=5*n[4]/3,got=eaten*nv(p,n);res.prog[i]=Math.min(1,got/goal);res.stamps[i]=got>=goal-1e-9});
+  res.lines=LINES.filter(L=>L.every(i=>res.stamps[i])).length;res.black=res.stamps.every(Boolean);
+  const items=shopItems(r);res.shopDone=items.length>0&&items.every(it=>w.shop&&w.shop[it.key]);
+  res.xp=XP.pick+(res.shopDone?XP.shop:0)+(res.prepDone?XP.prep:0)+eaten*XP.dinner+(eaten===5?XP.clean:0)+res.lines*XP.line+(res.black?XP.black:0);
+  return res;
+}
+function stats(){
+  let xp=0,dinners=0,clean=[],cookedIds=new Set(),lines=0,black=0,stampCount=new Array(12).fill(0),prot=[],fishWeeks=0,early=0,maxLines=0,first=0;
+  const keys=Object.keys(st.weeks).sort();
+  for(const k of keys){const w=st.weeks[k],i=weekInfo(k);if(!i.r)continue;
+    xp+=i.xp;dinners+=i.eaten;if(i.eaten===5)clean.push(k);lines+=i.lines;maxLines=Math.max(maxLines,i.lines);if(i.black)black++;
+    i.stamps.forEach((s,j)=>{if(s)stampCount[j]++});
+    if(w.prepped){if(!cookedIds.has(w.rid)){cookedIds.add(w.rid);first++}if(i.r.t==='Fish')fishWeeks++;const d=new Date(w.prepped);if(d.getDay()===0&&d.getHours()<12)early++}
+    if(i.eaten)prot.push(portion(i.r)[1]);
+  }
+  xp+=first*XP.first+Object.keys(st.rated).length*XP.rate+(st.custom||[]).length*XP.own;
+  const cs=new Set(clean);let streak=0,k=curWeekKey();if(!cs.has(k))k=addDays(k,-7);while(cs.has(k)){streak++;k=addDays(k,-7)}
+  let best=0,run=0;clean.forEach((f,i,a)=>{run=(i&&addDays(a[i-1],7)===f)?run+1:1;best=Math.max(best,run)});
+  let ri=0;RANKS.forEach((t,i)=>{if(xp>=t.x)ri=i});
+  return {xp,dinners,clean,streak,best,cooked:cookedIds,lines,maxLines,black,stampCount,fishWeeks,early,ri,avgP:prot.length?prot.reduce((a,b)=>a+b,0)/prot.length:0};
+}
+const curWeekKey=()=>sunday(new Date());
+const homeWeek=()=>{const d=new Date();return d.getDay()>=5?addDays(sunday(d),7):sunday(d)};
+const BADGES=[
+['Getting started','pick','Menu Set','Pick your first weekly recipe',s=>Object.values(st.weeks).some(w=>w.rid),'#3cc8e8'],
+['Getting started','cart','Cart Captain','Tick off a whole shopping list',s=>Object.keys(st.weeks).some(k=>weekInfo(k).shopDone),'#3cc8e8'],
+['Getting started','prep1','Sunday Chef','Finish your first Sunday prep',s=>s.cooked.size>=1,'#ff6b4a'],
+['Getting started','bite','First Bite','Check off your first dinner',s=>s.dinners>=1,'#8fe08a'],
+['Consistency','clean1','Clean 5','Eat all five dinners in a week',s=>s.clean.length>=1,'#ff6b4a'],
+['Consistency','hat','Hat Trick','Three Clean 5 weeks in a row',s=>s.best>=3,'#ff6b4a'],
+['Consistency','six','Six Pack','Six Clean 5 weeks in a row',s=>s.best>=6,'#ff6b4a'],
+['Consistency','season','Season of Clean','Twelve Clean 5 weeks in total',s=>s.clean.length>=12,'#ff6b4a'],
+['Consistency','fifty','Half Century','Fifty prepped dinners eaten',s=>s.dinners>=50,'#a99bff'],
+['Consistency','hundred','Centurion','One hundred prepped dinners eaten',s=>s.dinners>=100,'#a99bff'],
+['Consistency','early','Early Bird','Finish Sunday prep before noon',s=>s.early>=1,'#f7d046'],
+['Bingo','bingo','Bingo!','Complete your first Bingo line',s=>s.lines>=1,'#ffd36b'],
+['Bingo','triple','Triple Line','Three Bingo lines in one week',s=>s.maxLines>=3,'#ffd36b'],
+['Bingo','black','Blackout','Stamp all 12 nutrients in one week',s=>s.black>=1,'#ffd36b'],
+['Bingo','iron','Iron Will','Stamp iron in 5 different weeks',s=>s.stampCount[0]>=5,'#ff6b9a'],
+['Bingo','sun','Sunshine in a Box','Stamp vitamin D in 3 weeks',s=>s.stampCount[6]>=3,'#ffd36b'],
+['Bingo','omega','Omega Mode','Stamp omega-3 in 4 weeks',s=>s.stampCount[2]>=4,'#3cc8e8'],
+['Bingo','spectrum','Full Spectrum','Stamp every nutrient at least once, any week',s=>s.stampCount.every(c=>c>=1),'#8fe08a'],
+['Explorer','ex5','Explorer','Cook 5 different recipes',s=>s.cooked.size>=5,'#8fe08a'],
+['Explorer','ex12','Globetrotter','Cook 12 different recipes',s=>s.cooked.size>=12,'#8fe08a'],
+['Explorer','exall','Full Menu','Cook every built-in recipe',s=>REC.every(r=>s.cooked.has(r.id)),'#8fe08a'],
+['Explorer','sea','Sea Legs','Cook 4 fish weeks',s=>s.fishWeeks>=4,'#3cc8e8'],
+['Explorer','critic','Critic','Rate 5 recipes',s=>Object.keys(st.rated).length>=5,'#f7d046'],
+['Explorer','house','House Special','Add a recipe of your own',s=>(st.custom||[]).length>=1,'#8fe08a'],
+['Explorer','lean','Lean Machine','Average 55 g protein a dinner over at least 4 weeks',s=>s.avgP>=55&&Object.values(st.weeks).filter(w=>(w.eaten||[]).some(Boolean)).length>=4,'#a99bff'],
+['Secret','brave','Brave Palate','Cook the Stealth Liver Ragu',s=>s.cooked.has('ragu'),'#ff6b9a',1],
+['Secret','rank2','Promoted','Reach Sous Chef',s=>s.xp>=1500,'#f7d046',1],
+['Secret','rank4','Top of the Brigade','Reach Executive Chef',s=>s.xp>=8000,'#ff6b4a',1]
+].map(a=>({set:a[0],id:a[1],n:a[2],d:a[3],t:a[4],c:a[5],secret:!!a[6]}));
+function medal(c,lbl){return '<svg viewBox="0 0 52 52" aria-hidden="true"><path d="M18 30l-6 18 8-4 5 6 4-14M34 30l6 18-8-4-5 6-4-14" fill="'+c+'" opacity=".55"/><circle cx="26" cy="22" r="17" fill="'+c+'"/><circle cx="26" cy="22" r="12" fill="none" stroke="#06283a" stroke-width="2" opacity=".5"/><text x="26" y="27" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="'+(lbl.length>2?11:15)+'" fill="#06283a">'+esc(lbl)+'</text></svg>'}
+function hat(i,cls){const c=RANKS[i].c;return '<svg class="'+(cls||'')+'" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="27" fill="'+c+'"/><path d="M17 33c-5-1-8-5-7-9 1-5 6-7 10-5 1-5 5-8 8-8s7 3 8 8c4-2 9 0 10 5 1 4-2 8-7 9v8H17z" fill="#eaf7f6"/><rect x="17" y="38" width="22" height="5" rx="1.5" fill="#06283a" opacity=".3"/><text x="28" y="33" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="12" fill="#06283a">'+(i+1)+'</text></svg>'}
+function checkBadges(){const s=stats();let got=[];for(const b of BADGES)if(!st.badges[b.id]&&b.t(s)){st.badges[b.id]=Date.now();got.push(b.n)}if(got.length){toast('Badge unlocked: '+got.join(', '));save()}}
+function toast(msg){const old=[...document.querySelectorAll('.toast')];old.slice(0,Math.max(0,old.length-1)).forEach(e=>e.remove());const n=Math.min(1,old.length);const t=document.createElement('div');t.className='toast';t.style.marginBottom=(n*52)+'px';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+
+/* ---------- shopping ---------- */
+function shopItems(r){
+  const m={};for(const [id,g,note] of r.ing){if(!g)continue;const row=ING[id];const key=row?id:'x:'+(note||id);
+    if(!m[key])m[key]={key,id:row?id:null,name:row?row[0]:(note||id),aisle:row?row[1]:'Other',g:0,notes:[]};m[key].g+=g;if(note&&row&&id==='spice')m[key].notes.push(note)}
+  return Object.values(m);
+}
+function staples(){return st.cfg.useStaples?String(st.cfg.staples||'').split('\n').map(l=>l.trim()).filter(Boolean).map((l,i)=>{const [a,b]=l.split('|');return {key:'st:'+i+':'+a.trim(),name:a.trim(),amt:(b||'').trim()}}):[]}
+
+/* ---------- header ---------- */
+function header(s){
+  const t=RANKS[s.ri],nx=RANKS[s.ri+1],pct=nx?Math.round((s.xp-t.x)/(nx.x-t.x)*100):100;
+  return '<header class="top"><div class="tierrow">'+hat(s.ri,'tier')+'<div><h1>'+t.n+'</h1><div class="sub">'+r0(s.xp)+' XP · Level '+(Math.floor(s.xp/400)+1)+'</div></div><div class="streak">'+s.streak+'<small>Clean 5 streak</small></div><button class="gear" data-cfg aria-label="Daily targets and meals"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div>'+
+  '<div class="bar" role="progressbar" aria-label="Progress to next rank" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div>'+
+  '<div class="xpline"><span>'+(nx?r0(nx.x-s.xp)+' XP to '+nx.n:'Top rank reached')+'</span><span>'+(nx?r0(nx.x):'')+'</span></div></header>';
+}
+const weekNav=()=>'<div class="weeknav"><button data-wk="-7" aria-label="Previous week">‹</button><div><h2>'+(curWeek===curWeekKey()?'This week':curWeek===addDays(curWeekKey(),7)?'Next week':fmtWeek(curWeek))+'</h2><div class="sub" style="text-align:center">'+fmtWeek(curWeek)+'</div></div><button data-wk="7" aria-label="Next week">›</button></div>';
+
+function bingoGrid(info,r,big){
+  const hs=r?hits(r):new Array(12).fill(false);
+  return '<div class="bingo" role="list">'+NUT.map((n,i)=>{const on=info&&info.stamps[i],inLine=on&&LINES.some(L=>L.includes(i)&&L.every(j=>info.stamps[j])),pr=info?info.prog[i]:0;
+    const per=r?nv(portion(r),n)/n[4]:0,need=per>0?Math.ceil((5/3)/per-1e-9):99;
+    const sm=on?'Stamped':(r?(hs[i]?'after '+need+' dinner'+(need>1?'s':''):'–'):'');
+    const C=2*Math.PI*44;
+    return '<button class="cell'+(on?' on':'')+(inLine?' line':'')+(r&&!hs[i]&&!on?' miss':'')+'" role="listitem" data-nut="'+i+'" aria-label="'+n[2]+': '+sm+'">'+(!on&&pr>0?'<svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="none" stroke="#ffd36b" stroke-width="6" stroke-dasharray="'+(C*pr).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 50 50)" stroke-linecap="round"/></svg>':'')+'<span>'+n[2]+(sm?'<small>'+sm+'</small>':'')+'</span></button>'}).join('')+'</div>';
+}
+
+/* ---------- views ---------- */
+function weekView(s){
+  const w=peekW(curWeek),info=weekInfo(curWeek),r=info.r,todayK=ymd(new Date()),isCur=curWeek===curWeekKey();
+  let h=weekNav();
+  if(!r){
+    h+='<div class="empty"><h2>What are we cooking Sunday?</h2><p class="note" style="margin:0">Pick one batch recipe. It makes 5 dinners, Sunday to Thursday.</p><button class="btn spin" data-chef>Chef’s pick</button><button class="btn ghost" data-tab="recipes">Browse '+allRec().length+' recipes</button></div>';
+  }else{
+    const p=portion(r);
+    h+='<button class="hero" data-rec="'+r.id+'" style="--c:'+TCOL[typeOf(r)]+'">'+art(r)+'<div class="in"><span class="tag">'+esc(typeOf(r))+' · about '+r.m+' min Sunday</span><h2>'+esc(r.n)+'</h2><div class="macros"><span><strong>'+r0(p[0])+'</strong> kcal</span><span><strong>'+r0(p[1])+' g</strong> protein</span><span><strong>'+r0(p[2])+' g</strong> carbs</span><span><strong>'+r0(p[3])+' g</strong> fat</span></div></div></button>';
+    const items=shopItems(r),got=items.filter(it=>w.shop&&w.shop[it.key]).length,steps=prepSteps(r),sd=steps.filter((x,i)=>w.steps&&w.steps[i]).length;
+    h+='<div class="stages"><button class="stage'+(info.shopDone?' done':'')+'" data-tab="shop"><b>1 · Shop</b><span>'+got+' of '+items.length+' items</span></button><button class="stage'+(info.prepDone?' done':'')+'" data-tab="prep"><b>2 · Prep</b><span>'+(info.prepDone?'Done':sd+' of '+steps.length+' steps')+'</span></button><div class="stage'+(info.eaten===5?' done':'')+'"><b>3 · Eat</b><span>'+info.eaten+' of 5 dinners</span></div></div>';
+    h+='<div class="days">'+DAYN.map((d,i)=>{const date=addDays(curWeek,i),tod=date===todayK?' today':'';const dn=parseD(date).getDate();
+      if(i>4)return '<div class="day free'+tod+'" title="Free night"><b>'+d+'</b>'+dn+'<span>Free</span></div>';
+      const ate=w.eaten&&w.eaten[i];
+      return '<button class="day'+(ate?' ate':'')+tod+'" data-eat="'+i+'" aria-pressed="'+!!ate+'" aria-label="'+d+' dinner '+(ate?'eaten':'not eaten yet')+'"><b>'+d+'</b>'+dn+(ate?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>')+'</button>'}).join('')+'</div>';
+    if(isCur){const dow=new Date().getDay(),rem=[];
+      if(r.keep==='fish'&&dow===2)rem.push('Move Wednesday’s box from the freezer to the fridge tonight.');
+      if(dow===3)rem.push('Move Thursday’s box from the freezer to the fridge tonight.');
+      if(dow===0&&!info.prepDone)rem.push(r.keep==='fish'?'After portioning, put Wednesday’s and Thursday’s boxes in the freezer.':'After portioning, put Thursday’s box in the freezer.');
+      rem.forEach(t=>h+='<div class="remind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M4 6l16 12M20 6L4 18"/></svg><span>'+gl(t)+'</span></div>')}
+    h+='<div class="clean"><span class="n">'+info.eaten+'/5</span><span>'+(info.eaten===5?'<strong>Clean 5!</strong> +'+XP.clean+' XP bonus and your streak goes up.':gl('Tap each dinner as you eat it. All five makes a Clean 5 (+'+XP.clean+' XP). Friday and Saturday are free nights.'))+'</span></div>';
+  }
+  h+='<h2 class="sec">'+gl('Nutrient Bingo')+'<span class="note">'+(r?info.lines+' line'+(info.lines===1?'':'s')+(info.black?' · BLACKOUT':''):'')+'</span></h2>'+bingoGrid(r?info:null,r)+'<p class="note">'+gl(r?'Squares stamp as you eat. Tap a square for what it does.':'Pick a recipe to fill your card.')+'</p>';
+  h+='<p class="save" id="save">'+esc(saveMsg)+'</p>';
+  return h;
+}
+let logOff=0,busy=false,SMP=null;
+/* Workouts logged in the Training Deck half (same app, same browser storage). Read only. */
+const TDC={"sw1":["swim",1,60,"Long & Smooth"],"sw2":["swim",1,55,"Drill Shop"],"sw3":["swim",1,50,"Sunday Cruise"],"sw4":["swim",2,60,"CSS Ladder"],"sw5":["swim",2,60,"Open Water Sim"],"sw6":["swim",2,55,"Paddle Power"],"sw7":["swim",3,60,"CSS Hammer"],"sw8":["swim",3,60,"Red Mist 100s"],"sw9":["swim",1,60,"Pull Buoy Long Haul"],"sw10":["swim",2,60,"Broken 400s"],"sw11":["swim",3,60,"Descending 50s"],"sw12":["swim",2,50,"Sight & Surge"],"sw13":["swim",1,55,"Kick Builder"],"sw14":["swim",3,60,"Threshold 300s"],"sw15":["swim",2,55,"Pyramid of Power"],"sw16":["swim",3,55,"1500 Time Trial"],"sw17":["swim",1,60,"Ocean Swim"],"sw18":["swim",2,55,"Fins & Feel"],"sw19":["swim",3,50,"Lactate 100s"],"sw20":["swim",1,50,"Bilateral Builder"],"sw21":["swim",2,55,"Medley Mix"],"sw22":["swim",3,50,"Fast Finish Ladder"],"sw23":["swim",2,50,"Arms-Only Grinder"],"sw24":["swim",1,55,"Steady 2K"],"sw25":["swim",3,55,"Swim Golf"],"bk1":["bike",1,60,"Zone 2 Cruise"],"bk2":["bike",1,60,"Spin & Skills"],"bk3":["bike",2,60,"Sweet Spot 3×12"],"bk4":["bike",2,60,"Race-Pace 2×20"],"bk5":["bike",2,60,"Big Gear Climber"],"bk6":["bike",2,60,"Brick Lite"],"bk7":["bike",3,60,"VO2 5×4"],"bk8":["bike",3,60,"Over-Unders"],"bk9":["bike",3,60,"30-30 Blitz"],"bk10":["bike",1,60,"Coffee Ride"],"bk11":["bike",2,60,"Tempo Pyramid"],"bk12":["bike",3,60,"Threshold 2×15"],"bk13":["bike",3,60,"Hill Repeats"],"bk14":["bike",1,60,"Cadence Pyramid"],"bk15":["bike",1,45,"Recovery Spin"],"bk16":["bike",3,60,"Sprint Ladder"],"bk17":["bike",2,60,"Sweet Spot 2×20"],"bk18":["bike",3,60,"Race Simulation"],"bk19":["bike",3,60,"Peloton Surges"],"bk20":["bike",1,60,"Z2 + Standing Bursts"],"bk21":["bike",2,60,"Negative Split Hour"],"bk22":["bike",3,60,"40/20s"],"bk23":["bike",2,60,"Aero Endurance"],"bk24":["bike",3,60,"Threshold Ladder"],"bk25":["bike",1,60,"Explorer Loop"],"rn1":["run",1,32,"Easy + Strides"],"rn2":["run",1,35,"Beach Run & Plunge"],"rn3":["run",1,32,"Run-Walk Reset"],"rn4":["run",2,33,"Lamppost Fartlek"],"rn5":["run",2,35,"Playlist Fartlek"],"rn6":["run",2,35,"Trail Explorer"],"rn7":["run",2,35,"Run Roulette"],"rn8":["run",3,35,"Minute On, Minute Off"],"rn9":["run",3,35,"Hill Hustle"],"rn10":["run",3,36,"Mona Fartlek"],"rn11":["run",2,35,"Map Art Run"],"rn12":["run",3,36,"Up & Down Ladder"],"rn13":["run",1,35,"Podcast Plod"],"rn14":["run",2,32,"Beat Your Ghost"],"rn15":["run",2,35,"Tempo Sandwich"],"rn16":["run",3,32,"30-30 Shuttles"],"rn17":["run",2,35,"Stairs & Bleachers"],"rn18":["run",1,30,"Grass Strides & Drills"],"rn19":["run",3,30,"Off the Bike"],"rn20":["run",2,35,"Landmark Loop"],"rn21":["run",1,40,"Trail Hike-Run"],"rn22":["run",2,34,"Pick-Up Points"],"rn23":["run",3,30,"Hill Sprints & Bounds"],"rn24":["run",2,35,"Countdown Fartlek"],"rn25":["run",1,30,"Shakeout & Sunrise"],"lf1":["lift",2,55,"Strength A: Pull Day"],"lf2":["lift",2,55,"Strength B: Press Day"],"lf3":["lift",2,50,"Surf Paddle Power"],"lf4":["lift",2,50,"Shirtless Season"],"lf5":["lift",3,45,"Engine Room Circuit"],"lf6":["lift",3,50,"Pop-Up Power"],"lf7":["lift",1,40,"Mobility & Core Reset"],"lf8":["lift",3,40,"Pull-Up Pyramid"],"lf9":["lift",2,45,"Shoulder Armor"],"lf10":["lift",3,45,"Upper Body Power"],"lf11":["lift",2,40,"Core Crusher"],"lf12":["lift",2,45,"Arms & Abs"],"lf13":["lift",3,55,"Chest & Back Supersets"],"lf14":["lift",2,45,"Kettlebell Flow"],"lf15":["lift",1,35,"Hotel Room Bodyweight"],"lf16":["lift",3,45,"Paddle Endurance Circuit"],"lf17":["lift",2,50,"DB Upper Hypertrophy"],"lf18":["lift",1,40,"Yoga for Surfers"],"lf19":["lift",3,40,"Ropes & Slams"],"lf20":["lift",2,45,"Rotational Power"],"lf21":["lift",1,40,"Light Legs & Balance"],"lf22":["lift",3,45,"Gymnastic Strength"],"lf23":["lift",2,50,"V-Taper Back"],"lf24":["lift",2,40,"Push-Pull EMOM"],"lf25":["lift",3,40,"Plyo & Pop-Up Speed"]};
+const MET={swim:[0,6,8,9.8],bike:[0,5.5,8,10],run:[0,8.3,9.8,11.5],lift:[0,3.5,5,6]};
+const SPN={swim:'Swim',bike:'Bike',run:'Run',lift:'Lift'};
+function tdState(){try{return JSON.parse(localStorage.getItem('trainingDeck.v1')||'null')}catch(e){return null}}
+function bodyLb(td){const w=td&&Array.isArray(td.weigh)?[...td.weigh].filter(x=>x&&x.lb>0).sort((a,b)=>a.d<b.d?-1:1):[];return w.length?+w[w.length-1].lb:(+st.cfg.lb||196)}
+function workoutsOn(key){
+  const td=tdState();if(!td||!td.weeks)return [];const kg=bodyLb(td)*0.4536,out=[];
+  const burn=(sp,l,min)=>Math.round(((MET[sp]||MET.bike)[l||2]-1)*kg*min/60/10)*10;
+  for(const wk of Object.values(td.weeks))for(const sp of ['swim','bike','run','lift']){const sl=wk&&wk[sp];if(!sl||!sl.done||ymd(new Date(sl.done))!==key)continue;
+    const c=TDC[sl.id]||[sp,2,sp==='run'?35:55,SPN[sp]];const f=sl.f==null?1:+sl.f;const min=sl.imp&&sl.imp.min?+sl.imp.min:c[2]*(0.35+0.65*f);
+    out.push({label:c[3]+' ('+Math.round(min)+' min)',kcal:burn(sp,c[1],min),sp})}
+  (td.extra||[]).forEach(x=>{if(x&&x.ts&&ymd(new Date(x.ts))===key&&x.min)out.push({label:'Extra '+(SPN[x.s]||'session').toLowerCase()+' ('+Math.round(x.min)+' min)',kcal:burn(x.s,2,+x.min),sp:x.s})});
+  return out;
+}
+const logDate=()=>{const d=new Date();d.setDate(d.getDate()+logOff);return d};
+/* +/- Calories log: st.log[date] = [{id, text, items:[{label, kind:'food'|'move', kcal, p}], fixes:[text]}] */
+function entries(key){const L=st.log[key]=st.log[key]||[];for(let i=0;i<L.length;i++){const x=L[i];if(!x.items)L[i]={id:x.id,text:x.label,items:[{label:x.label,kind:x.kind,kcal:x.kcal,p:x.p||0}],fixes:[]}}return L}
+const flat=key=>entries(key).flatMap(e=>e.items);
+let openFix=null;
+function todayCard(){
+  const c=st.cfg,d=logDate(),dow=d.getDay(),key=ymd(d),lunch=st.lunch[key]||c.lunch,wk=peekW(sunday(d)),r=wk.rid&&byId(wk.rid);
+  const din=dow<=4&&r?portion(r):null,lk=lunch==='soup'?c.suk:c.sak,lp=lunch==='soup'?c.sup:c.sap;
+  const items=flat(key),food=items.filter(x=>x.kind==='food'),move=items.filter(x=>x.kind!=='food'),wo=workoutsOn(key);
+  const fk=food.reduce((a,x)=>a+(+x.kcal||0),0),fp=food.reduce((a,x)=>a+(+x.p||0),0),wk2=wo.reduce((a,x)=>a+x.kcal,0),mk=move.reduce((a,x)=>a+(+x.kcal||0),0)+wk2;
+  const k=+c.smk + +c.egk + +lk + (din?din[0]:0)+fk,p=+c.smp + +c.egp + +lp + (din?din[1]:0)+fp,budget=+c.kcal+mk,room=budget-k;
+  return '<div class="totals">'+
+  '<div class="meal"><span>Breakfast: smoothie and a hardboiled egg</span><b>'+r0(+c.smk + +c.egk)+' kcal</b></div>'+
+  '<div class="meal"><span>Lunch <span class="seg" role="group" aria-label="Lunch"><button data-lunch="salad" aria-pressed="'+(lunch==='salad')+'">Greek salad</button><button data-lunch="soup" aria-pressed="'+(lunch==='soup')+'">Soup</button></span></span><b>'+r0(lk)+' kcal</b></div>'+
+  '<div class="meal"><span>Dinner: '+(dow>4?'free night':din?esc(r.n):'no recipe picked')+'</span><b>'+(din?r0(din[0])+' kcal':'–')+'</b></div>'+
+  wo.map(x=>'<div class="meal"><span><span style="color:var(--veg)">Workout:</span> '+esc(x.label)+'</span><b>−'+r0(x.kcal)+' kcal</b></div>').join('')+
+  (items.length?'<div class="meal"><span>+/− Calories entries</span><b>'+(fk-(mk-wk2)>=0?'+':'−')+r0(Math.abs(fk-(mk-wk2)))+' kcal</b></div>':'')+
+  '<div class="sumrow"><div><span class="note">Calories in</span><strong>'+r0(k)+' <span>/ '+r0(budget)+'</span></strong><div class="bar"><i style="width:'+Math.min(100,k/budget*100)+'%"></i></div></div><div><span class="note">Protein</span><strong>'+r0(p)+' g <span>/ '+r0(c.prot)+' g</span></strong><div class="bar"><i style="width:'+Math.min(100,p/c.prot*100)+'%;background:var(--veg)"></i></div></div></div>'+
+  '<p class="note" style="margin:0">Budget is '+r0(c.kcal)+(mk?' plus '+r0(mk)+' burned':'')+'. '+(room>0?'About '+r0(room)+' kcal left'+(p<c.prot?', ideally with '+r0(c.prot-p)+' g more protein':'')+'.':r0(-room)+' kcal over. One day does not make a trend.')+' Breakfast and lunch are estimates you can set under Targets.</p></div>';
+}
+function logView(){
+  const d=logDate(),key=ymd(d),E=entries(key);
+  const label=logOff===0?'Today':logOff===-1?'Yesterday':d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  const sign=x=>(x.kind==='food'?'+':'−')+r0(x.kcal)+' kcal';
+  const items=E.flatMap(e=>e.items),plus=items.filter(x=>x.kind==='food').reduce((a,x)=>a+(+x.kcal||0),0),minus=items.filter(x=>x.kind!=='food').reduce((a,x)=>a+(+x.kcal||0),0);
+  let h='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1 style="font-size:38px;margin:4px 0 0">+/− Calories</h1><span style="display:flex;align-items:center;gap:4px"><button class="x" style="width:40px;min-height:40px;font-size:18px" data-logday="-1" aria-label="Previous day">‹</button><b style="font:700 18px \'Barlow Condensed\'">'+esc(label)+'</b>'+(logOff<0?'<button class="x" style="width:40px;min-height:40px;font-size:18px" data-logday="1" aria-label="Next day">›</button>':'')+'</span></div>';
+  h+='<form id="logf" style="display:grid;gap:8px;margin-top:12px"><textarea id="lx" rows="3" maxlength="300" placeholder="ate 2 cookies today&#10;walked 30 min on the treadmill" aria-label="+/− Calories" style="min-height:90px;font-size:17px"></textarea>'+
+  (SMP?'':'<div class="row2"><label class="note" style="display:grid;gap:4px">Type<select id="lk"><option value="food">Ate (+)</option><option value="move">Burned (−)</option></select></label><label class="note" style="display:grid;gap:4px">Calories<input id="lkc" type="number" inputmode="numeric" placeholder="e.g. 300"></label></div>')+
+  '<button class="btn" type="submit"'+(busy?' disabled':'')+'>'+(busy==='new'?'Estimating…':SMP?'Estimate':'Add')+'</button></form>';
+  h+='<div style="display:grid;gap:10px;margin-top:16px">'+E.slice().reverse().map(e=>{const op=openFix===e.id;
+    return '<div class="totals"><p class="note" style="margin:0">“'+esc(e.text)+'”'+(e.fixes&&e.fixes.length?'<br>'+e.fixes.map(f=>'Correction: “'+esc(f)+'”').join('<br>'):'')+'</p>'+
+    e.items.map(x=>'<div class="meal"><span>'+esc(x.label)+'</span><b style="color:'+(x.kind==='food'?'var(--ink)':'var(--veg)')+'">'+sign(x)+'</b></div>').join('')+
+    (e.items.length?'':'<p class="note" style="margin:0">No calories found. Tap Correct to add detail.</p>')+
+    (op?'<textarea id="fx" rows="2" maxlength="300" placeholder="'+(e.items[0]&&e.items[0].kind!=='food'?'it was 3.5 mph at 8% incline':'oh actually these were Kirkland ones')+'" style="min-height:70px"></textarea><div class="actions" style="margin-top:0"><button class="btn sm" data-refix="'+esc(e.id)+'"'+(busy?' disabled':'')+'>'+(busy===e.id?'Re-estimating…':'Re-estimate')+'</button><button class="btn ghost sm" data-fix="">Cancel</button><button class="btn ghost sm" data-edel="'+esc(e.id)+'">Delete</button></div>':'<div style="text-align:end"><button class="btn ghost sm" style="border:1.5px solid var(--line)" data-fix="'+esc(e.id)+'">Correct</button></div>')+'</div>'}).join('')+'</div>';
+  if(E.length)h+='<p class="note" style="margin-top:12px">'+esc(label)+': +'+r0(plus)+' kcal eaten, −'+r0(minus)+' kcal burned.</p>';
+  h+='<details style="margin-top:16px"><summary>'+esc(label)+'’s full total (meals and workouts too)</summary>'+todayCard()+'<div class="actions"><button class="btn ghost sm" data-cfg>Targets</button></div></details>';
+  h+='<p class="note" style="margin-top:14px">'+(SMP?'Claude estimates each entry. Entries are saved only on this phone.':'Type what it was and roughly how many calories.')+'</p><p class="save" id="save">'+esc(saveMsg)+'</p>';
+  return h;
+}
+async function askItems(prompt){
+  let out;try{out=await SMP.json(prompt,{modelTier:'quick'})}catch(e){if(e&&e.code)throw e;const res=await SMP(prompt,{modelTier:'quick'});out=JSON.parse(String(res.text).replace(/^[^{]*/,'').replace(/[^}]*$/,''))}
+  return (out&&Array.isArray(out.items)?out.items:[]).filter(x=>x&&typeof x.label==='string'&&isFinite(+x.kcal)&&+x.kcal>=0&&+x.kcal<6000).slice(0,8)
+    .map(x=>({label:x.label.slice(0,80),kind:x.kind==='food'?'food':'move',kcal:Math.round(+x.kcal),p:Math.max(0,Math.round(+x.protein_g||0)),c:Math.max(0,Math.round(+x.carbs_g||0)),f:Math.max(0,Math.round(+x.fat_g||0)),s:Math.max(0,Math.round((+x.added_sugar_g||0)*10)/10)}));
+}
+const RULES='For food give kcal, protein_g, carbs_g, fat_g and added_sugar_g (sugar added as table sugar, syrup, honey, sweets or sweetened drinks; not the natural sugar in whole fruit, plain milk or plain yogurt) for the amount described; if vague, assume a typical serving and say it in the label (e.g. "2 chocolate chip cookies, medium"). If a brand is named, use that product’s typical label values. For exercise give kcal burned above resting (net), using his weight, and account for speed, incline, duration and effort if given. Round kcal to the nearest 10. Labels under 60 characters, plain English. If it is not food or exercise, return no items. Reply with JSON only: {"items":[{"label":"...","kind":"food"|"exercise","kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0,"added_sugar_g":0}]}';
+const who=()=>'The person weighs about '+bodyLb(tdState())+' lb.';
+async function addLog(){
+  const t=($('#lx')||{}).value?.trim();if(!t||busy)return;const key=ymd(logDate()),E=entries(key);
+  if(!SMP){const kc=+($('#lkc')||{}).value;if(!(kc>0)){toast('Add a rough calorie number');return}E.push({id:'l'+Date.now(),text:t,items:[{label:t.slice(0,80),kind:$('#lk').value,kcal:Math.round(kc),p:0}],fixes:[]});save();acted=true;render();return}
+  busy='new';acted=true;render();
+  try{const its=await askItems('You estimate calories for a casual food and exercise log. '+who()+' Entry, in his words: """'+t.replace(/"""/g,'')+'"""\nSplit it into items. '+RULES);
+    E.push({id:'l'+Date.now(),text:t,items:its,fixes:[]});if(!its.length)toast('Could not estimate that. Tap Correct to add detail');}
+  catch(e){toast(e&&e.code==='rate_limited'?'Too many at once. Try again in a minute':'Could not reach Claude right now');if(e&&e.code==='not_granted')SMP=null}
+  busy=false;save();acted=true;render();
+}
+/* ---------- My Day: belly meter, quick logs, sleep, habits, books, day XP ---------- */
+const EGG={k:72,p:6.3,c:0.4,f:4.8};
+const DAYRANKS=[{n:'Sleepyhead',x:0,c:'#9cc3c9'},{n:'Early Riser',x:500,c:'#3cc8e8'},{n:'Habit Builder',x:1500,c:'#8fe08a'},{n:'Daily Driver',x:3500,c:'#f7d046'},{n:'Day Master',x:7000,c:'#ff6b4a'}];
+const DX={vitd:5,dinner:15,smoothie:5,egg:2,lunch:5,protein:25,budget:15,workout:10,sleepLog:5,sleep7:15,journal:15,read:10,med:10,mid:25,book:100,perfect:50};
+const EVN={bed:'Bed',wake:'Up',car:'Phone in car',back:'Back in car',est:'Est. bedtime'};
+let openEv=null,dayForm=null,medOpen=false,lunchOpen=false;
+/* weekly lunch: st.lunchWk[sundayKey]={salad:{text,k,p,c,f},soup:{...}}; carries forward until he changes it */
+const LUN={salad:'Greek salad',soup:'Soup'};
+function lunchWkFor(key,type){const sk=sunday(parseD(key)),L=st.lunchWk||{};const w=Object.keys(L).filter(x=>x<=sk&&L[x][type]&&L[x][type].k!=null).sort().pop();return w?Object.assign({wk:w},L[w][type]):null}
+function lunchFor(key,type){const x=lunchWkFor(key,type),c=st.cfg;if(x)return x;return type==='soup'?{k:c.suk,p:c.sup,c:c.suc,f:c.suf,s:0}:{k:c.sak,p:c.sap,c:c.sac,f:c.saf,s:0}}
+/* smoothie recipe history: st.smHist=[{from:date,text,k,p,c,f}], newest one on or before the day counts */
+function smoothieFor(key){const H=(st.smHist||[]).filter(x=>x.from<=key&&x.k!=null).sort((a,b)=>a.from<b.from?-1:1),x=H[H.length-1],c=st.cfg;return x||{k:c.smk,p:c.smp,c:c.smc,f:c.smf,s:0}}
+let smOpen=false;document.addEventListener('toggle',e=>{if(e.target&&e.target.id==='smdet')smOpen=e.target.open},true);
+function smoothieBox(key){const S=smoothieFor(key);
+  return '<details id="smdet" class="evedit"'+(smOpen?' open':'')+'><summary><b>My smoothie</b> <span class="note">'+r0(S.k)+' kcal · P '+r0(S.p)+' · C '+r0(S.c)+' · F '+r0(S.f)+' g a serving</span></summary>'+
+    '<label class="note" style="display:grid;gap:4px;margin-top:10px">New batch? Paste the recipe, how much it makes and how big a serving is.<textarea id="smtx" rows="5" maxlength="1200" placeholder="2 cups frozen berries, 2 bananas, 3 scoops protein powder, 750 ml milk… Makes about 6 cups, 2 cups a smoothie">'+esc(S.text||'')+'</textarea></label>'+
+    (SMP?'':'<div class="row2"><input id="smk_" type="number" inputmode="numeric" placeholder="kcal a serving"><input id="smp_" type="number" inputmode="numeric" placeholder="protein g"></div>')+
+    '<div style="text-align:end"><button class="btn sm" data-smsave="1"'+(busy?' disabled':'')+'>'+(busy==='sm'?'Estimating…':SMP?'Estimate a serving':'Save')+'</button></div>'+
+    '<p class="note" style="margin:0">The new numbers count from '+(logOff===0?'today':'this day')+' on. Earlier days keep the old batch.</p></details>'}
+async function saveSmoothie(){const t=($('#smtx')||{}).value?.trim();if(!t){toast('Paste the recipe first');return}if(busy)return;const key=ymd(logDate());
+  const put=v=>{st.smHist=(st.smHist||[]).filter(x=>x.from!==key);st.smHist.push(Object.assign({from:key,text:t.slice(0,1200),at:Date.now()},v))};
+  if(!SMP){const k=+($('#smk_')||{}).value,p=+($('#smp_')||{}).value;if(!(k>0)){toast('Add calories a serving');return}put({k:Math.round(k),p:Math.round(p||0),c:0,f:0});save();acted=true;render();toast('Smoothie saved');return}
+  busy='sm';smOpen=true;acted=true;render();
+  try{const its=await askItems('You estimate nutrition for a batch smoothie. '+who()+' His recipe, in his words: +t.replace(/"""/g,)+\nUse typical label values for the brands named. Work out the whole batch, then divide by the number of servings he describes (from batch size and serving size). If he gives no serving count, treat the recipe as one serving. Return exactly one food item for ONE serving, labelled "Smoothie, 1 serving". '+RULES);
+    const f=its.filter(x=>x.kind==='food');if(!f.length)toast('Could not estimate that. Add amounts and try again');
+    else{const sm=k=>f.reduce((a,x)=>a+(+x[k]||0),0);put({k:Math.round(sm('kcal')),p:Math.round(sm('p')),c:Math.round(sm('c')),f:Math.round(sm('f')),s:Math.round(sm('s')*10)/10});smOpen=false;toast('Smoothie: about '+r0(sm('kcal'))+' kcal a serving')}}
+  catch(e){toast(e&&e.code==='rate_limited'?'Too many at once. Try again in a minute':'Could not reach Claude right now');if(e&&e.code==='not_granted')SMP=null}
+  busy=false;save();acted=true;render()}
+const typedLunch=key=>entries(key).some(e=>e.lunch);
+const DD=key=>st.day[key]=st.day[key]||{};
+const peekD=key=>st.day[key]||{};
+const fmtT2=ts=>new Date(ts).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+const evOn=key=>(st.ev||[]).filter(e=>ymd(new Date(e.ts))===key).sort((a,b)=>a.ts-b.ts);
+function dinnerOf(key){const d=parseD(key),dow=d.getDay(),w=peekW(sunday(d)),r=w.rid&&byId(w.rid);return {dow,r,ate:!!(dow<=4&&r&&w.eaten&&w.eaten[dow])}}
+function sleepFor(key){
+  const ev=st.ev||[],dayEv=evOn(key);
+  let wake=dayEv.find(e=>e.t==='wake')||dayEv.find(e=>e.t==='back'&&new Date(e.ts).getHours()<12);
+  if(!wake)return null;const lo=wake.ts-16*36e5;
+  const pre=ev.filter(e=>e.ts<wake.ts&&e.ts>lo);
+  const pickLast=t=>pre.filter(e=>e.t===t).sort((a,b)=>b.ts-a.ts)[0];
+  const bed=pickLast('bed')||pickLast('est')||pickLast('car');if(!bed)return null;
+  const min=(wake.ts-bed.ts)/6e4;if(min<180||min>14*60)return null;
+  return {min,bed,wake};
+}
+function dayInfo(key){
+  const c=st.cfg,dd=peekD(key),din=dinnerOf(key),items=flat(key),wo=workoutsOn(key);
+  let k=0,p=0,cb=0,f=0,sg=0;const add=(a,b,x,y,z)=>{k+=+a||0;p+=+b||0;cb+=+x||0;f+=+y||0;sg+=+z||0};
+  if(dd.sm){const S=smoothieFor(key);add(S.k,S.p,S.c,S.f,S.s)}
+  if(dd.eggs)add(EGG.k*dd.eggs,EGG.p*dd.eggs,EGG.c*dd.eggs,EGG.f*dd.eggs);
+  if(dd.lunch==='salad'||dd.lunch==='soup'){const L=lunchFor(key,dd.lunch);add(L.k,L.p,L.c,L.f,L.s)}const lun=!!(dd.lunch||typedLunch(key));
+  if(din.ate){const q=portion(din.r);add(q[0],q[1],q[2],q[3],sugarOf(din.r))}
+  items.filter(x=>x.kind==='food').forEach(x=>add(x.kcal,x.p,x.c,x.f,x.s));
+  const burn=items.filter(x=>x.kind!=='food').reduce((a,x)=>a+(+x.kcal||0),0)+wo.reduce((a,x)=>a+x.kcal,0);
+  const budget=+c.kcal+burn,fatT=+c.fat||70,carbT=Math.max(100,Math.round((budget-c.prot*4-fatT*9)/4));
+  const sl=sleepFor(key),pages=pagesOn(key);
+  const logged=dd.sm||dd.eggs||lun||din.ate||items.length;
+  const sugT=+c.sug||36;const I={k,p,c:cb,f,sg,sugT,sugOk:logged&&sg<=sugT,budget,fatT,carbT,burn,wo,din,dd,sl,pages,logged,
+    lun,protein:p>=c.prot,inBudget:logged&&k>=budget*0.85&&k<=budget*1.05,sleep7:!!(sl&&sl.min>=420),j:!!dd.j,rd:!!(dd.rd||pages>0),med:+dd.med||0};
+  I.perfect=I.protein&&I.sleep7&&I.j&&I.rd&&I.med>0;
+  let xp=0;if(din.ate)xp+=DX.dinner;if(dd.sm)xp+=DX.smoothie;if(dd.vd)xp+=DX.vitd;xp+=Math.min(3,dd.eggs||0)*DX.egg;if(lun)xp+=DX.lunch;
+  if(I.protein)xp+=DX.protein;if(I.inBudget)xp+=DX.budget;if(wo.length)xp+=DX.workout;if(sl)xp+=DX.sleepLog;if(I.sleep7)xp+=DX.sleep7;
+  if(I.j)xp+=DX.journal;if(I.rd)xp+=DX.read+Math.min(20,Math.floor(pages/5));if(I.med)xp+=DX.med+Math.min(20,I.med);if(I.perfect)xp+=DX.perfect;
+  (st.books||[]).forEach(b=>{if(b.mid&&b.mid.d===key)xp+=DX.mid;if(b.done&&b.done.d===key)xp+=DX.book});
+  I.xp=xp;return I;
+}
+/* books */
+const curBook=()=>(st.books||[]).find(b=>b.id===st.curBook&&!b.done);
+const bookPage=b=>b&&b.log&&b.log.length?b.log[b.log.length-1].p:0;
+function pagesOn(key){let n=0;(st.books||[]).forEach(b=>{const L=b.log||[];L.forEach((e,i)=>{if(e.d===key){const prev=i?L[i-1].p:0;n+=Math.max(0,e.p-prev)}})});return n}
+/* stats */
+function dayKeys(){const s=new Set(Object.keys(st.day||{}));Object.keys(st.log||{}).forEach(k=>{if((st.log[k]||[]).length)s.add(k)});(st.ev||[]).forEach(e=>s.add(ymd(new Date(e.ts))));(st.books||[]).forEach(b=>(b.log||[]).forEach(e=>s.add(e.d)));
+  Object.entries(st.weeks).forEach(([wk,w])=>(w.eaten||[]).forEach((t,i)=>{if(t)s.add(addDays(wk,i))}));return [...s].sort()}
+function streakOf(pred){let k=ymd(new Date()),n=0;if(!pred(k))k=addDays(k,-1);while(pred(k)){n++;k=addDays(k,-1);if(n>999)break}return n}
+function bestStreak(keys,pred){let best=0,run=0,prev=null;keys.forEach(k=>{if(pred(k)){run=(prev&&addDays(prev,1)===k)?run+1:1;best=Math.max(best,run);prev=k}else{run=0;prev=null}});return best}
+function dayStats(){
+  const keys=dayKeys(),info={};keys.forEach(k=>info[k]=dayInfo(k));const I=k=>info[k]||dayInfo(k);
+  const sum=f=>keys.reduce((a,k)=>a+f(I(k)),0),cnt=f=>keys.filter(k=>f(I(k))).length;
+  const last7=[...Array(7)].map((_,i)=>addDays(ymd(new Date()),-i));
+  const sl7=last7.map(k=>I(k).sl).filter(Boolean);
+  const S={keys,info,xp:sum(x=>x.xp),eggs:sum(x=>x.dd.eggs||0),smoothies:cnt(x=>x.dd.sm),lunches:cnt(x=>x.lun),dinners:cnt(x=>x.din.ate),proteinDays:cnt(x=>x.protein),sugarDays:cnt(x=>x.sugOk),bestSug:bestStreak(keys,k=>I(k).sugOk),budgetDays:cnt(x=>x.inBudget),
+    pages:(st.books||[]).reduce((a,b)=>a+bookPage(b),0),books:(st.books||[]).filter(b=>b.done).length,mids:(st.books||[]).filter(b=>b.mid).length,
+    medMin:sum(x=>x.med),journals:cnt(x=>x.j),perfect:cnt(x=>x.perfect),nights7:cnt(x=>x.sleep7),carNights:(st.ev||[]).filter(e=>e.t==='car').length,
+    avgSleep:sl7.length?sl7.reduce((a,s)=>a+s.min,0)/sl7.length:0,pages7:last7.reduce((a,k)=>a+pagesOn(k),0),med7:last7.reduce((a,k)=>a+I(k).med,0),prot7:last7.filter(k=>I(k).protein).length,
+    jStreak:streakOf(k=>I(k).j),vdStreak:streakOf(k=>!!peekD(k).vd),bestVd:bestStreak(keys,k=>!!peekD(k).vd),vdDays:keys.filter(k=>peekD(k).vd).length,rStreak:streakOf(k=>I(k).rd),mStreak:streakOf(k=>I(k).med>0),pStreak:streakOf(k=>I(k).protein),sStreak:streakOf(k=>I(k).sleep7),
+    bestJ:bestStreak(keys,k=>I(k).j),bestM:bestStreak(keys,k=>I(k).med>0),bestP:bestStreak(keys,k=>I(k).protein),bestS:bestStreak(keys,k=>I(k).sleep7),bestPerfect:bestStreak(keys,k=>I(k).perfect),
+    early:keys.some(k=>{const w=evOn(k).find(e=>e.t==='wake');return w&&new Date(w.ts).getHours()*60+new Date(w.ts).getMinutes()<330}),
+    late:(st.ev||[]).some(e=>e.t==='bed'&&new Date(e.ts).getHours()>=1&&new Date(e.ts).getHours()<5),
+    liked:(st.books||[]).some(b=>b.done&&b.done.rating===5)};
+  let ri=0;DAYRANKS.forEach((r,i)=>{if(S.xp>=r.x)ri=i});S.ri=ri;return S;
+}
+const DBADGES=[
+['Fuel','dlog','First Entry','Log anything in My Day',s=>s.keys.length>=1,'#3cc8e8'],
+['Fuel','pro7','Protein Pro','Hit your protein target on 7 days',s=>s.proteinDays>=7,'#a99bff'],
+['Fuel','pro14','Protein Streak','Hit protein 14 days in a row',s=>s.bestP>=14,'#a99bff'],
+['Fuel','egg','Egg Head','Eat 100 hardboiled eggs',s=>s.eggs>=100,'#ffd36b'],
+['Fuel','smooth','Smoothie Operator','Log 30 smoothies',s=>s.smoothies>=30,'#ff6b9a'],
+['Fuel','lunchbox','Lunch Pail','Log lunch on 20 days',s=>s.lunches>=20,'#9cc3c9'],
+['Fuel','sweet','Sweet Restraint','Stay under 36 g added sugar 7 days in a row',s=>s.bestSug>=7,'#ff9ec4'],
+['Fuel','sun7','Sunshine Streak','Take vitamin D 7 days in a row',s=>s.bestVd>=7,'#ffd36b'],
+['Fuel','sun30','Solar Powered','Take vitamin D 30 days in a row',s=>s.bestVd>=30,'#ffd36b'],
+['Fuel','plate','Clean Plate Club','Eat 25 prep dinners',s=>s.dinners>=25,'#8fe08a'],
+['Fuel','boss','Budget Boss','Land within your calorie budget on 10 days',s=>s.budgetDays>=10,'#ff6b4a'],
+['Mind','diary','Dear Diary','Journal 7 days in a row',s=>s.bestJ>=7,'#f7d046'],
+['Mind','diary30','Memoir Material','Journal 30 times',s=>s.journals>=30,'#f7d046'],
+['Mind','zen','Zen Mode','Meditate 100 minutes in total',s=>s.medMin>=100,'#8fe08a'],
+['Mind','monk','Monk Mode','Meditate 1,000 minutes in total',s=>s.medMin>=1000,'#8fe08a'],
+['Mind','om','Om Streak','Meditate 7 days in a row',s=>s.bestM>=7,'#8fe08a'],
+['Books','mid','Halfway There','Do a mid-book check-in',s=>s.mids>=1,'#3cc8e8'],
+['Books','worm','Bookworm','Finish a book',s=>s.books>=1,'#3cc8e8'],
+['Books','shelf','Library Card','Finish 5 books',s=>s.books>=5,'#3cc8e8'],
+['Books','pages','Page Turner','Read 1,000 pages',s=>s.pages>=1000,'#3cc8e8'],
+['Books','five','Five Stars','Give a finished book 5 stars',s=>s.liked,'#ffd36b'],
+['Sleep','rest7','Well Rested','7 nights of 7+ hours',s=>s.nights7>=7,'#a99bff'],
+['Sleep','rest14','Sleep Streak','7+ hours, 7 nights in a row',s=>s.bestS>=7,'#a99bff'],
+['Sleep','car','Out of Reach','Leave the phone in the car 10 nights',s=>s.carNights>=10,'#9cc3c9'],
+['Sleep','dawn','Dawn Patrol, Again','Wake before 5:30 AM',s=>s.early,'#f7d046'],
+['Combo','perfect','Perfect Day','Protein, 7+ hours sleep, journal, read and meditate in one day',s=>s.perfect>=1,'#ff6b4a'],
+['Combo','perfect3','Hat Trick Days','Three Perfect Days in a row',s=>s.bestPerfect>=3,'#ff6b4a'],
+['Combo','perfect10','Ten Out of Ten','Ten Perfect Days in total',s=>s.perfect>=10,'#ff6b4a'],
+['Combo','dm','Day Master','Reach 7,000 My Day XP',s=>s.xp>=7000,'#ff6b4a',1],
+['Combo','owl','Burning the Midnight Oil','Go to bed between 1 and 5 AM',s=>s.late,'#a99bff',1]
+].map(a=>({set:a[0],id:a[1],n:a[2],d:a[3],t:a[4],c:a[5],secret:!!a[6]}));
+function checkDayBadges(){const s=dayStats();st.dayBadges=st.dayBadges||{};let got=[];for(const b of DBADGES)if(!st.dayBadges[b.id]&&b.t(s)){st.dayBadges[b.id]=Date.now();got.push(b.n)}if(got.length){toast('Badge unlocked: '+got.join(', '));save()}}
+
+/* view */
+const tb=(attr,on,label,sub)=>'<button class="qb'+(on?' on':'')+'" '+attr+' aria-pressed="'+!!on+'"><b>'+label+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</button>';
+function mbar(lbl,v,t,col){return '<div class="mb"><span>'+lbl+'</span><span class="hb"><i style="width:'+Math.min(100,v/t*100)+'%;background:'+col+'"></i></span><b>'+r0(v)+' / '+r0(t)+' g</b></div>'}
+function dayView(){
+  const d=logDate(),key=ymd(d),I=dayInfo(key),S=dayStats(),dd=I.dd,c=st.cfg;
+  const label=logOff===0?'Today':logOff===-1?'Yesterday':d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+  const R=DAYRANKS[S.ri],nx=DAYRANKS[S.ri+1],pct=nx?Math.round((S.xp-R.x)/(nx.x-R.x)*100):100;
+  let h='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1 style="font-size:38px;margin:4px 0 0">My Day</h1><span style="display:flex;align-items:center;gap:4px"><button class="x" style="width:40px;min-height:40px;font-size:18px" data-logday="-1" aria-label="Previous day">‹</button><b style="font:700 18px \'Barlow Condensed\'">'+esc(label)+'</b>'+(logOff<0?'<button class="x" style="width:40px;min-height:40px;font-size:18px" data-logday="1" aria-label="Next day">›</button>':'')+'</span></div>';
+  h+='<div class="lvl"><span><b style="color:'+R.c+'">'+R.n+'</b> · '+r0(S.xp)+' XP</span><span>+'+I.xp+' XP '+(logOff===0?'today':'that day')+'</span></div><div class="bar"><i style="width:'+pct+'%;background:linear-gradient(90deg,'+R.c+',#eaf7f6)"></i></div>';
+  /* belly */
+  h+='<div class="totals" style="margin-top:14px"><div class="sumrow" style="grid-template-columns:minmax(0,1fr) auto"><div><span class="note">In the belly</span><strong>'+r0(I.k)+' <span>/ '+r0(I.budget)+' kcal</span></strong></div><div style="text-align:end"><span class="note">Burned</span><strong style="color:var(--veg)">'+r0(I.burn)+'</strong></div></div><div class="bar thick"><i style="width:'+Math.min(100,I.k/I.budget*100)+'%"></i></div>'+
+    mbar('Protein',I.p,c.prot,'var(--veg)')+mbar('Carbs',I.c,I.carbT,'#f7d046')+mbar('Fat',I.f,I.fatT,'#a99bff')+mbar('Added sugar',I.sg,I.sugT,I.sg>I.sugT?'var(--acc)':'#ff9ec4')+
+    '<p class="note" style="margin:0">'+(I.protein?'Protein target hit. ':'')+(I.sg>I.sugT?'Added sugar is over your '+r0(I.sugT)+' g limit. ':I.sg?'Added sugar '+Math.round(I.sg/I.sugT*100)+'% of your '+r0(I.sugT)+' g limit. ':'')+(I.k<I.budget?r0(I.budget-I.k)+' kcal left.':r0(I.k-I.budget)+' kcal over.')+' Budget = '+r0(c.kcal)+' + what you burned.</p></div>';
+  /* eat */
+  const din=I.din,dn=din.r?din.r.n:'';
+  h+='<h2 class="sec">Ate</h2><div class="qgrid">'+
+    (din.dow<=4&&din.r?tb('data-qdin="1"',din.ate,'Prep dinner',esc(dn)):'<div class="qb dis"><b>Prep dinner</b><span>'+(din.dow>4?'Free night: use +/− Calories':'No recipe this week')+'</span></div>')+
+    tb('data-qsm="1"',dd.sm,'Smoothie',r0(smoothieFor(key).k)+' kcal · '+r0(smoothieFor(key).p)+' g protein')+
+    '<div class="eggwrap"><button class="qb egg'+(dd.eggs?' on':'')+'" data-egg="1" aria-label="Add an egg, '+(dd.eggs||0)+' so far"><b>🐣 Eggs</b><span><em>'+(dd.eggs||0)+'</em> · tap to add one</span></button>'+(dd.eggs?'<button class="undo" data-egg="-1" aria-label="Undo one egg">Undo</button>':'')+'</div>'+
+    '<div class="eggwrap"><button class="qb sun'+(dd.vd?' on':'')+'" data-vd="1" aria-pressed="'+!!dd.vd+'" aria-label="'+(dd.vd?'Vitamin D taken':'Log vitamin D, 1000 IU')+'"><b>🌻 Vitamin D</b><span>'+(dd.vd?'Taken '+fmtT2(dd.vd):'1000 IU · tap when taken')+'</span></button>'+(dd.vd?'<button class="undo" data-vdundo="1" aria-label="Undo vitamin D">Undo</button>':'')+'</div>'+'</div>'+smoothieBox(key)+lunchBox(key,dd);
+  /* +/- calories */
+  h+='<h2 class="sec">+/− Calories</h2>'+plusMinus(key,label);
+  /* workouts */
+  h+='<h2 class="sec">Workouts</h2>'+(I.wo.length?'<div class="totals">'+I.wo.map(x=>'<div class="meal"><span>'+esc(x.label)+'</span><b style="color:var(--veg)">−'+r0(x.kcal)+' kcal</b></div>').join('')+'</div>':'<p class="note">Workouts you log in the Workouts tab land here by themselves.</p>');
+  /* sleep */
+  const ev=evOn(key);
+  h+='<h2 class="sec">Sleep &amp; phone<span class="note">'+(I.sl?'Last night: '+Math.floor(I.sl.min/60)+' h '+pad(Math.round(I.sl.min%60))+' min':'')+'</span></h2><div class="qgrid three">'+
+    ['bed','wake','car','back'].map(t=>'<button class="qb" data-evt="'+t+'"><b>'+EVN[t]+'</b><span>tap = now</span></button>').join('')+
+    '<button class="qb" data-estopen="1"><b>Est. bedtime</b><span>pick a time</span></button></div>'+
+    (openEv==='est'?'<div class="evedit"><label class="note" style="display:grid;gap:4px">About when did you fall asleep?<input type="time" id="estT" value="23:00"></label><button class="btn sm" data-estsave="1">Save</button></div>':'')+
+    (ev.length?'<div class="chips" style="flex-wrap:wrap;overflow:visible;margin-top:8px">'+ev.map(e=>'<button class="chip" data-evedit="'+e.ts+'">'+EVN[e.t]+' '+fmtT2(e.ts)+'</button>').join('')+'</div>':'')+
+    (openEv&&openEv!=='est'?evEditor(+openEv):'')+
+    '<p class="note">'+(logOff===0?'No phone in bed? "Phone in car" and "Back in car" bracket your night instead.':'')+'</p>';
+  /* habits */
+  h+='<h2 class="sec">Habits</h2><div class="qgrid three">'+tb('data-qh="j"',dd.j,'Journaled','')+tb('data-qh="rd"',I.rd,'Read',I.pages?I.pages+' pages':'')+tb('data-qmed="1"',I.med>0,'Meditated',I.med?I.med+' min':'')+'</div>'+
+    (medOpen?'<div class="evedit"><span class="note">How long?</span><div class="chips" style="flex-wrap:wrap;overflow:visible">'+[5,10,15,20,30].map(m=>'<button class="chip" data-medset="'+m+'" aria-pressed="'+(I.med===m)+'">'+m+' min</button>').join('')+(I.med?'<button class="chip" data-medset="0">Clear</button>':'')+'</div><label class="note" style="display:grid;gap:4px">Other<input type="number" id="medN" inputmode="numeric" min="1" max="300" placeholder="minutes"></label><button class="btn sm" data-medcustom="1">Save</button></div>':'');
+  /* book */
+  h+='<h2 class="sec">Reading</h2>'+bookCard(key);
+  /* stats */
+  h+='<h2 class="sec">Stats</h2><div class="tiles">'+
+    [[S.avgSleep?Math.floor(S.avgSleep/60)+'h '+pad(Math.round(S.avgSleep%60)):'–','avg sleep, 7 days'],[S.prot7+'/7','protein days this week'],[S.pages7,'pages this week'],[S.med7,'meditation min this week'],[S.vdStreak,'🌻 vitamin D streak'],[S.jStreak,'journal streak'],[S.perfect,'Perfect Days'],[S.mStreak,'meditation streak'],[S.pStreak,'protein streak'],[S.books,'books finished']].map(t=>'<div><strong>'+t[0]+'</strong><span>'+t[1]+'</span></div>').join('')+'</div>'+
+    '<details><summary>How My Day XP works</summary><ul class="note" style="font-size:14px;padding-inline-start:18px"><li>Prep dinner +'+DX.dinner+', smoothie +'+DX.smoothie+', vitamin D +'+DX.vitd+', lunch +'+DX.lunch+', each egg +'+DX.egg+' (up to 3)</li><li>Protein target +'+DX.protein+', landing in your calorie budget +'+DX.budget+', a workout +'+DX.workout+'</li><li>Sleep logged +'+DX.sleepLog+', 7+ hours +'+DX.sleep7+'</li><li>Journal +'+DX.journal+', read +'+DX.read+' (+1 per 5 pages, up to 20), meditate +'+DX.med+' (+1 a minute, up to 20)</li><li>Mid-book check-in +'+DX.mid+', finishing a book +'+DX.book+'</li><li>Perfect Day (protein, 7+ hours sleep, journal, read and meditate) +'+DX.perfect+'</li><li>Levels: '+DAYRANKS.map(r=>r.n+' '+r0(r.x)).join(' · ')+'</li></ul></details>';
+  const sets=[...new Set(DBADGES.map(b=>b.set))];st.dayBadges=st.dayBadges||{};
+  h+='<h2 class="sec">Badges<span class="note">'+Object.keys(st.dayBadges).length+' of '+DBADGES.length+'</span></h2>';
+  sets.forEach(set=>{h+='<h3 class="aisle">'+set+'</h3><div class="badges">'+DBADGES.filter(b=>b.set===set).map(b=>{const got=st.dayBadges[b.id],hid=b.secret&&!got;return '<div class="badge'+(got?'':' lock')+'">'+medal(b.c,hid?'?':b.n.split(' ').map(x=>x[0]).join('').slice(0,3))+'<h3>'+(hid?'Secret':esc(b.n))+'</h3><p>'+(hid?'Keep going to find out':esc(b.d))+'</p></div>'}).join('')+'</div>'});
+  h+='<div class="actions"><button class="btn ghost sm" data-cfg>Targets</button></div><p class="note">Saved only on this phone, together with Dinners: Export backup in Dinners, Trophies covers My Day too.</p><p class="save" id="save">'+esc(saveMsg)+'</p>';
+  return h;
+}
+function sunBurst(b){if(matchMedia('(prefers-reduced-motion: reduce)').matches){b.classList.add('bump');return}
+  const w=document.createElement('i');w.className='burst';w.setAttribute('aria-hidden','true');
+  for(let i=0;i<14;i++){const r=document.createElement('i');r.className='ray';r.style.setProperty('--a',(i*360/14)+'deg');r.style.setProperty('--d',(i%2?46:66)+'px');w.appendChild(r)}
+  const g=document.createElement('i');g.className='glow';w.appendChild(g);b.appendChild(w);b.classList.add('bump');setTimeout(()=>w.remove(),1100)}
+function lunchBox(key,dd){
+  const sub=t=>{const L=lunchFor(key,t);return r0(L.k)+' kcal · '+r0(L.p)+' g protein'};const tl=typedLunch(key);
+  let h='<h3 class="aisle">Lunch</h3><div class="qgrid three">'+tb('data-qlunch="salad"',dd.lunch==='salad','Greek salad',sub('salad'))+tb('data-qlunch="soup"',dd.lunch==='soup','Soup',sub('soup'))+tb('data-qlunchx="1"',tl,'Something else',tl?'logged below':'type it')+'</div>';
+  if(lunchOpen)h+='<form id="lunchf" class="evedit"><label class="note" style="display:grid;gap:4px">What was lunch?<textarea id="lunx" rows="2" maxlength="300" placeholder="turkey sandwich and an apple from the cafe"></textarea></label>'+
+    (SMP?'':'<label class="note" style="display:grid;gap:4px">Calories<input id="lunc" type="number" inputmode="numeric" placeholder="e.g. 550"></label>')+
+    '<div class="actions" style="margin-top:0"><button class="btn sm" type="submit"'+(busy?' disabled':'')+'>'+(busy==='lunch'?'Estimating…':SMP?'Estimate':'Add')+'</button><button class="btn ghost sm" type="button" data-qlunchx="1">Cancel</button></div></form>';
+  const sk=sunday(parseD(key));
+  h+='<details class="evedit"'+(lunchWkFor(key,'salad')||lunchWkFor(key,'soup')?'':' open')+'><summary><b>This week’s lunch</b> <span class="note">what’s in the salad and soup</span></summary>'+
+    ['salad','soup'].map(t=>{const x=lunchWkFor(key,t),mine=x&&x.wk===sk;
+      return '<div style="display:grid;gap:6px;margin-top:10px"><label class="note" style="display:grid;gap:4px">'+LUN[t]+(x?' · <span style="color:var(--veg)">'+r0(x.k)+' kcal · P '+r0(x.p)+' · C '+r0(x.c)+' · F '+r0(x.f)+' g a serving</span>'+(mine?'':' (from an earlier week)'):'')+
+      '<textarea id="lw_'+t+'" rows="3" maxlength="600" placeholder="'+(t==='salad'?'cucumber, tomato, red onion, 100 g feta, kalamata olives, chickpeas, olive oil dressing, 5 servings':'red lentil soup with carrots and celery, 1 tbsp olive oil per pot, makes 5 bowls')+'">'+esc(x?x.text:'')+'</textarea></label>'+
+      (SMP?'':'<div class="row2"><input id="lwk_'+t+'" type="number" inputmode="numeric" placeholder="kcal a serving"><input id="lwp_'+t+'" type="number" inputmode="numeric" placeholder="protein g"></div>')+
+      '<div style="text-align:end"><button class="btn sm" data-lwsave="'+t+'"'+(busy?' disabled':'')+'>'+(busy==='lw'+t?'Estimating…':SMP?'Estimate a serving':'Save')+'</button></div></div>'}).join('')+
+    '<p class="note" style="margin:6px 0 0">Describe it once a week. Claude works out one serving, and the buttons above log that. It carries over to next week until you change it.</p></details>';
+  return h;
+}
+async function addLunch(){
+  const t=($('#lunx')||{}).value?.trim();if(!t||busy)return;const key=ymd(logDate()),E=entries(key);
+  if(!SMP){const kc=+($('#lunc')||{}).value;if(!(kc>0)){toast('Add a rough calorie number');return}E.push({id:'l'+Date.now(),lunch:true,text:'Lunch: '+t,items:[{label:'Lunch: '+t.slice(0,70),kind:'food',kcal:Math.round(kc),p:0}],fixes:[]});lunchOpen=false;save();acted=true;render();checkDayBadges();return}
+  busy='lunch';acted=true;render();
+  try{const its=(await askItems('You estimate calories and macros for a casual food log. '+who()+' This is his lunch, in his words: +t.replace(/"""/g,)+\nSplit it into items. '+RULES)).map(x=>Object.assign(x,{kind:'food'}));
+    E.push({id:'l'+Date.now(),lunch:true,text:'Lunch: '+t,items:its,fixes:[]});lunchOpen=false;if(!its.length)toast('Could not estimate that. Tap Correct to add detail');}
+  catch(e){toast(e&&e.code==='rate_limited'?'Too many at once. Try again in a minute':'Could not reach Claude right now');if(e&&e.code==='not_granted')SMP=null}
+  busy=false;save();acted=true;render();checkDayBadges();
+}
+async function saveLunchWk(type){
+  const t=($('#lw_'+type)||{}).value?.trim();if(!t){toast('Describe what is in it first');return}if(busy)return;
+  const sk=sunday(logDate());st.lunchWk=st.lunchWk||{};const put=v=>{(st.lunchWk[sk]=st.lunchWk[sk]||{})[type]=Object.assign({text:t.slice(0,600),at:Date.now()},v)};
+  if(!SMP){const k=+($('#lwk_'+type)||{}).value,p=+($('#lwp_'+type)||{}).value;if(!(k>0)){toast('Add calories a serving');return}put({k:Math.round(k),p:Math.round(p||0),c:0,f:0});save();acted=true;render();toast(LUN[type]+' saved');return}
+  busy='lw'+type;acted=true;render();
+  try{const its=await askItems('You estimate nutrition for meal-prep lunches. '+who()+' This is what goes into his '+LUN[type].toLowerCase()+' lunches this week, in his words: +t.replace(/"""/g,)+\nEstimate ONE lunch serving. If he says how many servings the batch makes, divide by that; if not, assume the amounts are for one serving. Return exactly one food item for one serving, labelled with the dish. '+RULES);
+    const f=its.filter(x=>x.kind==='food');if(!f.length){toast('Could not estimate that. Add amounts and try again')}
+    else{const s=k=>f.reduce((a,x)=>a+(+x[k]||0),0);put({k:Math.round(s('kcal')),p:Math.round(s('p')),c:Math.round(s('c')),f:Math.round(s('f')),s:Math.round(s('s')*10)/10});toast(LUN[type]+': about '+r0(s('kcal'))+' kcal a serving')}}
+  catch(e){toast(e&&e.code==='rate_limited'?'Too many at once. Try again in a minute':'Could not reach Claude right now');if(e&&e.code==='not_granted')SMP=null}
+  busy=false;save();acted=true;render();
+}
+function evEditor(ts){const e=(st.ev||[]).find(x=>x.ts===ts);if(!e)return '';const t=new Date(ts);
+  return '<div class="evedit"><label class="note" style="display:grid;gap:4px">'+EVN[e.t]+' time<input type="time" id="evT" value="'+pad(t.getHours())+':'+pad(t.getMinutes())+'"></label><div class="actions" style="margin-top:0"><button class="btn sm" data-evsave="'+ts+'">Save</button><button class="btn ghost sm" data-evdel="'+ts+'">Delete</button><button class="btn ghost sm" data-evclose="1">Cancel</button></div></div>'}
+function bookCard(key){
+  const b=curBook(),done=(st.books||[]).filter(x=>x.done);
+  let h='';
+  if(dayForm==='new'||!b&&!done.length&&dayForm!=='hide'){
+    h+='<div class="totals"><b>Start a book</b><label class="note" style="display:grid;gap:4px">Title<input id="bkT" maxlength="100" placeholder="Book name"></label><label class="note" style="display:grid;gap:4px">Total pages (optional)<input id="bkN" type="number" inputmode="numeric" placeholder="e.g. 320"></label><div class="actions" style="margin-top:0"><button class="btn sm" data-bknew="1">Start reading</button>'+(b||done.length?'<button class="btn ghost sm" data-bkcancel="1">Cancel</button>':'')+'</div></div>';
+  }else if(b){
+    const pg=bookPage(b),tot=+b.total||0,half=tot?pg>=tot/2:pg>=100;
+    h+='<div class="totals"><div class="meal"><b style="font:700 20px \'Barlow Condensed\'">'+esc(b.title)+'</b><span class="note">p. '+pg+(tot?' of '+tot:'')+'</span></div>'+(tot?'<div class="bar"><i style="width:'+Math.min(100,pg/tot*100)+'%;background:#3cc8e8"></i></div>':'')+
+      '<form id="bkpf" style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px"><input id="bkP" type="number" inputmode="numeric" placeholder="Page I’m on" aria-label="Page I am on"><button class="btn sm" type="submit">Update</button></form>'+
+      (b.mid?'<p class="note" style="margin:0">Mid-book check-in: '+'★'.repeat(b.mid.vibe||0)+(b.mid.note?' “'+esc(b.mid.note)+'”':'')+'</p>':(half?'<button class="btn gold sm" data-bkmid="1">Mid-book check-in · +'+DX.mid+' XP</button>':''))+
+      (dayForm==='mid'?'<div class="evedit"><span class="note">How is it going so far?</span>'+stars('bkvibe')+'<textarea id="bkMid" rows="2" maxlength="300" placeholder="What is hooking you, or not?"></textarea><button class="btn sm" data-bkmidsave="1">Save check-in</button></div>':'')+
+      (dayForm==='done'?'<div class="evedit"><span class="note">Your rating</span>'+stars('bkrate')+'<textarea id="bkLike" rows="3" maxlength="500" placeholder="What did you like about it?"></textarea><button class="btn sm" data-bkdonesave="1">Finish book · +'+DX.book+' XP</button></div>':'<div class="actions" style="margin-top:0"><button class="btn ghost sm" data-bkdone="1">I finished it</button><button class="btn ghost sm" data-bknewopen="1">Switch book</button></div>')+'</div>';
+  }else h+='<div class="actions" style="margin-top:0"><button class="btn sm" data-bknewopen="1">Start a new book</button></div>';
+  if(done.length)h+='<details><summary>Bookshelf · '+done.length+' finished</summary><ul class="ings" style="margin-top:8px">'+done.slice().reverse().map(x=>'<li><span>'+esc(x.title)+(x.done.liked?'<br><span class="note">'+esc(x.done.liked)+'</span>':'')+'</span><b style="color:var(--gold)">'+'★'.repeat(x.done.rating||0)+'</b></li>').join('')+'</ul></details>';
+  return h;
+}
+let starVal={};
+const stars=n=>'<div class="stars" role="group" aria-label="Rating">'+[1,2,3,4,5].map(i=>'<button data-star="'+n+'" data-v="'+i+'" class="'+(i<=(starVal[n]||0)?'on':'')+'" aria-label="'+i+' stars">★</button>').join('')+'</div>';
+function plusMinus(key,label){
+  const E=entries(key),sign=x=>(x.kind==='food'?'+':'−')+r0(x.kcal)+' kcal';
+  let h='<form id="logf" style="display:grid;gap:8px"><textarea id="lx" rows="2" maxlength="300" placeholder="ate 2 cookies today&#10;walked 30 min on the treadmill" aria-label="+/− Calories" style="min-height:76px;font-size:17px"></textarea>'+
+  (SMP?'':'<div class="row2"><label class="note" style="display:grid;gap:4px">Type<select id="lk"><option value="food">Ate (+)</option><option value="move">Burned (−)</option></select></label><label class="note" style="display:grid;gap:4px">Calories<input id="lkc" type="number" inputmode="numeric" placeholder="e.g. 300"></label></div>')+
+  '<button class="btn" type="submit"'+(busy?' disabled':'')+'>'+(busy==='new'?'Estimating…':SMP?'Estimate':'Add')+'</button></form>';
+  h+='<div style="display:grid;gap:10px;margin-top:12px">'+E.slice().reverse().map(e=>{const op=openFix===e.id;
+    return '<div class="totals"><p class="note" style="margin:0">“'+esc(e.text)+'”'+(e.fixes&&e.fixes.length?'<br>'+e.fixes.map(f=>'Correction: “'+esc(f)+'”').join('<br>'):'')+'</p>'+
+    e.items.map(x=>'<div class="meal"><span>'+esc(x.label)+(x.kind==='food'&&(x.p||x.c||x.f)?'<br><span class="note">P '+r0(x.p||0)+' · C '+r0(x.c||0)+' · F '+r0(x.f||0)+' g'+(x.s?' · added sugar '+x.s+' g':'')+'</span>':'')+'</span><b style="color:'+(x.kind==='food'?'var(--ink)':'var(--veg)')+'">'+sign(x)+'</b></div>').join('')+
+    (e.items.length?'':'<p class="note" style="margin:0">No calories found. Tap Correct to add detail.</p>')+
+    (op?'<textarea id="fx" rows="2" maxlength="300" placeholder="'+(e.items[0]&&e.items[0].kind!=='food'?'it was 3.5 mph at 8% incline':'oh actually these were Kirkland ones')+'" style="min-height:70px"></textarea><div class="actions" style="margin-top:0"><button class="btn sm" data-refix="'+esc(e.id)+'"'+(busy?' disabled':'')+'>'+(busy===e.id?'Re-estimating…':'Re-estimate')+'</button><button class="btn ghost sm" data-fix="">Cancel</button><button class="btn ghost sm" data-edel="'+esc(e.id)+'">Delete</button></div>':'<div style="text-align:end"><button class="btn ghost sm" style="border:1.5px solid var(--line)" data-fix="'+esc(e.id)+'">Correct</button></div>')+'</div>'}).join('')+'</div>';
+  return h;
+}
+/* handlers (called from the main click handler) */
+function timeToTs(v,key,mustBePast){const [H,M]=String(v).split(':').map(Number);const d=parseD(key);d.setHours(H||0,M||0,0,0);if(mustBePast&&d.getTime()>Date.now())d.setDate(d.getDate()-1);return d.getTime()}
+function dayClick(d){
+  const key=ymd(logDate()),dd=()=>DD(key);const done=()=>{save();acted=true;render();checkDayBadges()};
+  if(d.qdin){const x=dinnerOf(key);if(!x.r||x.dow>4)return true;const w=W(sunday(parseD(key)));w.eaten[x.dow]=w.eaten[x.dow]?null:Date.now();done();if(w.eaten[x.dow])toast('Dinner logged · counts toward Clean 5 too');return true}
+  if(d.qsm){dd().sm=!dd().sm;done();return true}
+  if(d.vd){if(dd().vd){toast('Already logged at '+fmtT2(dd().vd));return true}dd().vd=logOff===0?Date.now():timeToTs('08:00',key,false);done();const b=$('[data-vd]');if(b)sunBurst(b);toast('🌻 Vitamin D logged');return true}
+  if(d.vdundo){dd().vd=null;done();return true}
+  if(d.egg){const up=+d.egg>0;dd().eggs=Math.max(0,(dd().eggs||0)+ +d.egg);done();const b=$('[data-egg="1"]');if(b){const s=document.createElement('i');s.className='plus1';s.textContent=up?'+1':'−1';s.setAttribute('aria-hidden','true');b.appendChild(s);if(up)b.classList.add('bump');setTimeout(()=>s.remove(),900)}return true}
+  if(d.qlunch){dd().lunch=dd().lunch===d.qlunch?null:d.qlunch;done();return true}
+  if(d.qlunchx){lunchOpen=!lunchOpen;acted=true;render();if(lunchOpen)setTimeout(()=>{const x=$('#lunx');x&&x.focus()},30);return true}
+  if(d.lwsave){saveLunchWk(d.lwsave);return true}
+  if(d.smsave){saveSmoothie();return true}
+  if(d.qh){if(d.qh==='rd'&&pagesOn(key)>0){toast('Pages logged today already count as reading');return true}dd()[d.qh]=!dd()[d.qh];done();return true}
+  if(d.qmed){medOpen=!medOpen;acted=true;render();return true}
+  if(d.medset!=null){dd().med=+d.medset;medOpen=false;done();return true}
+  if(d.medcustom){const n=+($('#medN')||{}).value;if(n>0&&n<=300){dd().med=Math.round(n);medOpen=false;done()}else toast('Enter minutes');return true}
+  if(d.evt){const now=logOff===0?Date.now():timeToTs(d.evt==='bed'||d.evt==='car'?'22:30':'06:30',key,false);st.ev=st.ev||[];st.ev.push({t:d.evt,ts:now});done();toast(EVN[d.evt]+' '+fmtT2(now)+(logOff===0?'':'. Tap the time to fix it'));return true}
+  if(d.estopen){openEv=openEv==='est'?null:'est';acted=true;render();return true}
+  if(d.estsave){const v=($('#estT')||{}).value;if(!v)return true;const ts=timeToTs(v,logOff===0?key:addDays(key,1),true);st.ev=st.ev||[];st.ev.push({t:'est',ts});openEv=null;done();toast('Estimated bedtime '+fmtT2(ts));return true}
+  if(d.evedit){openEv=openEv===d.evedit?null:d.evedit;acted=true;render();return true}
+  if(d.evsave){const e=(st.ev||[]).find(x=>x.ts===+d.evsave);const v=($('#evT')||{}).value;if(e&&v)e.ts=timeToTs(v,ymd(new Date(e.ts)),false);openEv=null;done();return true}
+  if(d.evdel){st.ev=(st.ev||[]).filter(x=>x.ts!==+d.evdel);openEv=null;done();return true}
+  if(d.evclose){openEv=null;acted=true;render();return true}
+  if(d.star){starVal[d.star]=+d.v;acted=true;render();return true}
+  if(d.bknewopen){dayForm='new';acted=true;render();return true}
+  if(d.bkcancel){dayForm='hide';acted=true;render();return true}
+  if(d.bknew){const t=($('#bkT')||{}).value.trim();if(!t){toast('Add the book name');return true}const id='b'+Date.now();st.books=st.books||[];st.books.push({id,title:t.slice(0,100),total:Math.max(0,Math.round(+($('#bkN')||{}).value||0)),log:[],start:key});st.curBook=id;dayForm=null;done();return true}
+  if(d.bkmid){dayForm='mid';starVal.bkvibe=0;acted=true;render();return true}
+  if(d.bkmidsave){const b=curBook();if(b){b.mid={d:key,vibe:starVal.bkvibe||0,note:($('#bkMid')||{}).value.trim().slice(0,300)};dayForm=null;done();toast('Check-in saved · +'+DX.mid+' XP')}return true}
+  if(d.bkdone){dayForm='done';starVal.bkrate=0;acted=true;render();return true}
+  if(d.bkdonesave){const b=curBook();if(b){if(!starVal.bkrate){toast('Give it a star rating');return true}if(b.total&&bookPage(b)<b.total)b.log.push({d:key,p:b.total});b.done={d:key,rating:starVal.bkrate,liked:($('#bkLike')||{}).value.trim().slice(0,500)};st.curBook=null;dayForm=null;done();toast('Book finished · +'+DX.book+' XP')}return true}
+  return false;
+}
+function bookPageSubmit(){const b=curBook(),v=Math.round(+($('#bkP')||{}).value);if(!b||!(v>0)){toast('Enter the page you are on');return}const key=ymd(logDate());const prev=bookPage(b);
+  const L=b.log;const last=L[L.length-1];if(last&&last.d===key)last.p=v;else L.push({d:key,p:v});save();acted=true;render();checkDayBadges();toast(v>prev?'+'+(v-prev)+' pages':'Page saved')}
+
+async function refix(id){
+  const t=($('#fx')||{}).value?.trim();if(!t||busy)return;const key=ymd(logDate()),e=entries(key).find(x=>x.id===id);if(!e)return;
+  if(!SMP){toast('Claude is not available here');return}
+  busy=id;acted=true;render();
+  try{const its=await askItems('You estimate calories for a casual food and exercise log. '+who()+' His original entry: """'+e.text.replace(/"""/g,'')+'"""\n'+(e.fixes.length?'Earlier corrections: '+e.fixes.map(f=>'"'+f.replace(/"/g,"'")+'"').join('; ')+'\n':'')+'Your last estimate: '+JSON.stringify(e.items.map(x=>({label:x.label,kind:x.kind==='food'?'food':'exercise',kcal:x.kcal})))+'\nHis correction now: """'+t.replace(/"""/g,'')+'"""\nRe-estimate the whole entry with this correction. '+RULES);
+    e.fixes.push(t);e.items=its;openFix=null;toast('Updated');}
+  catch(err){toast(err&&err.code==='rate_limited'?'Too many at once. Try again in a minute':'Could not reach Claude right now')}
+  busy=false;save();acted=true;render();
+}
+
+function recipeCard(r){
+  const p=portion(r),hs=hits(r),n=timesCooked(r.id),cur=peekW(curWeek).rid===r.id,rt=st.rated[r.id];
+  return '<button class="card" data-rec="'+r.id+'" style="--c:'+TCOL[typeOf(r)]+'">'+art(r,74)+(cur?'<span class="cur">This week</span>':'')+'<div class="in"><span class="tag">'+esc(typeOf(r))+' · '+r.m+' min'+(r.slow?' · Crockpot':'')+'</span><h3>'+esc(r.n)+'</h3><div class="foot"><span>'+r0(p[0])+' kcal · <b style="color:var(--ink)">'+r0(p[1])+' g</b> protein</span></div><div class="foot"><span class="dots" aria-label="'+hs.filter(Boolean).length+' of 12 Bingo squares">'+hs.map(x=>'<i class="'+(x?'on':'')+'"></i>').join('')+'</span><span>'+(rt?'★'+rt:'')+(n?' · '+n+'×':'')+'</span></div></div></button>';
+}
+function recipesView(){
+  let list=allRec().filter(r=>filt.t==='all'||(filt.t==='Crockpot'?!!r.slow:typeOf(r)===filt.t));
+  const S={bingo:(a,b)=>nHits(b)-nHits(a),protein:(a,b)=>portion(b)[1]-portion(a)[1],fast:(a,b)=>a.m-b.m,fresh:(a,b)=>timesCooked(a.id)-timesCooked(b.id)};
+  list.sort(S[filt.sort]);
+  return '<h2 class="sec" style="margin-top:4px">Recipes<span class="note">'+allRec().length+' · each makes 5 dinners</span></h2>'+
+  '<div class="chips" role="group" aria-label="Protein">'+['all'].concat(TYPES,['Crockpot']).map(t=>'<button class="chip" data-ft="'+t+'" aria-pressed="'+(filt.t===t)+'">'+(t==='all'?'All':t)+'</button>').join('')+'</div>'+
+  '<div class="chips" role="group" aria-label="Sort">'+[['bingo','Most Bingo'],['protein','Most protein'],['fast','Quickest'],['fresh','Least cooked']].map(([k,l])=>'<button class="chip" data-fs="'+k+'" aria-pressed="'+(filt.sort===k)+'">'+l+'</button>').join('')+'</div>'+
+  (list.length?'<div class="cards">'+list.map(recipeCard).join('')+'</div>':'<p class="note">No recipes of your own yet.</p>')+
+  '<div class="actions"><button class="btn ghost" data-own>Add your own recipe</button><button class="btn ghost" data-kit>My kitchen</button></div><p class="note">'+gl('Built-in recipes are written for this app. Each card links to the source it is based on, and all macros and micros are calculated from the gram weights using USDA FoodData Central values, so treat them as close estimates.')+'</p>';
+}
+let sheetSlow=false;
+function recipeSheet(id,keep){
+  const r=byId(id);if(!r)return;if(!keep)sheetSlow=useSlow(r,curWeek);const p=portion(r),hs=hits(r),w=peekW(curWeek),cur=w.rid===r.id,locked=w.rid&&w.prepped&&!cur;
+  const bars=NUT.map((n,i)=>{const pct=nv(p,n)/n[4]*100;return '<div><span>'+gl(n[2])+'</span><span class="hb"><i class="'+(hs[i]?'ok':'')+'" style="width:'+Math.min(100,pct)+'%"></i><em></em></span><b>'+r0(pct)+'%</b></div>'}).join('');
+  const ings=r.ing.filter(x=>x[1]).map(([iid,g,note])=>{const row=ING[iid];const nm=row?row[0]:(note||iid);const nt=row&&iid==='spice'?note:note&&row?note:'';
+    return '<li><span>'+esc(iid==='spice'&&note?'Spices':nm)+'</span><b>'+fmtG(g)+' <span class="note">· '+fmtG(g/5)+' each</span></b>'+(nt?'<span class="note">'+esc(nt)+'</span>':'')+(row?'':'<span class="note">Not in the nutrition table, so not counted</span>')+'</li>'}).join('');
+  const rt=st.rated[r.id]||0;
+  sheet('<div class="sheethead"><div><span class="tag" style="--c:'+TCOL[typeOf(r)]+'">'+esc(typeOf(r))+' · about '+r.m+' min · 5 portions</span><h2>'+esc(r.n)+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div>'+
+  '<p class="why">'+esc(r.blurb||'')+'</p>'+
+  '<div class="mtiles"><div><strong>'+r0(p[0])+'</strong><span>kcal</span></div><div><strong>'+r0(p[1])+' g</strong><span>protein</span></div><div><strong>'+r0(p[2])+' g</strong><span>carbs</span></div><div><strong>'+r0(p[3])+' g</strong><span>fat</span></div></div><p class="note" style="margin:-4px 0 8px">Added sugar '+(Math.round(sugarOf(r)*10)/10)+' g a portion, '+Math.round(sugarOf(r)/(+st.cfg.sug||36)*100)+'% of the 36 g daily limit.</p>'+
+  '<div class="actions" style="margin-top:4px">'+(cur?'<button class="btn ghost" data-unpick>Remove from this week</button>':locked?'<span class="note">This week’s batch is already prepped.</span>':'<button class="btn" data-pick="'+r.id+'">Cook this '+(curWeek===curWeekKey()?'week':'Sunday, '+fmtWeek(curWeek).split(' –')[0])+'</button>')+'</div>'+
+  '<h3 class="sec" style="font-size:22px">Per portion, '+gl('% of daily need')+'<span class="note">'+hs.filter(Boolean).length+' of 12 Bingo</span></h3><div class="mbars">'+bars+'</div><p class="note">'+gl('Gold bars pass the line at a third of your daily need, which stamps that Bingo square once you have eaten all five. Per portion: fibre '+r0(p[4])+' g.')+'</p>'+
+  '<h3 class="sec" style="font-size:22px">Ingredients<span class="note">for 5 portions, by weight</span></h3><ul class="ings">'+ings+'</ul><p class="note">'+gl('Grains, pasta and lentils are dry weight; canned beans and fish are drained. Salt and pepper to taste.')+'</p>'+
+  gearBox(r)+
+  '<h3 class="sec" style="font-size:22px">Method'+(r.slow&&hasG('crock')?'<span class="seg" role="group" aria-label="Method"><button data-smode="'+r.id+'" data-v="stove" aria-pressed="'+!sheetSlow+'">Stovetop</button><button data-smode="'+r.id+'" data-v="slow" aria-pressed="'+sheetSlow+'">Crockpot</button></span>':'')+'</h3><ol class="steps">'+((sheetSlow&&r.slow)?r.slow:(r.steps||[])).map(([m,t])=>'<li class="step" style="grid-template-columns:minmax(0,1fr) auto"><p>'+gl(t)+'</p><span class="t">'+(m>=120?Math.round(m/60)+' h':m+' min')+'</span></li>').join('')+'</ol>'+
+  '<p class="note">'+gl(r.keep==='fish'?'Freezer rule: cooked fish keeps 3 days, so Wednesday’s and Thursday’s boxes go in the freezer on Sunday.':'Freezer rule: Thursday’s box goes in the freezer on Sunday, then into the fridge Wednesday night.')+(r.note?' '+esc(r.note):'')+'</p>'+
+  (r.src&&/^https:\/\//.test(r.src[1])?'<p class="note">Source: <a href="'+esc(r.src[1])+'" target="_blank" rel="noopener">'+esc(r.src[0])+'</a></p>':(r.src&&r.src[0]?'<p class="note">Source: '+esc(r.src[0])+'</p>':''))+
+  '<h3 class="sec" style="font-size:22px">Your rating</h3><div class="stars" role="group" aria-label="Rate this recipe">'+[1,2,3,4,5].map(i=>'<button data-rate="'+r.id+'" data-v="'+i+'" class="'+(i<=rt?'on':'')+'" aria-label="'+i+' star'+(i>1?'s':'')+'">★</button>').join('')+'</div>'+
+  (r.own?'<div class="actions"><button class="btn ghost sm" data-editown="'+r.id+'">Edit</button><button class="btn ghost sm" data-delown="'+r.id+'">Delete</button></div>':''),TCOL[typeOf(r)]);
+}
+
+function shopView(){
+  const w=peekW(curWeek),r=w.rid&&byId(w.rid);
+  let h=weekNav();
+  if(!r)return h+'<div class="empty"><h2>No list yet</h2><p class="note" style="margin:0">Pick this week’s recipe and the shopping list builds itself.</p><button class="btn" data-tab="recipes">Pick a recipe</button></div>';
+  const items=shopItems(r),by={};items.forEach(it=>(by[it.aisle]=by[it.aisle]||[]).push(it));
+  const got=items.filter(it=>w.shop&&w.shop[it.key]).length;
+  h+='<h2 class="sec" style="margin-top:0">'+esc(r.n)+'<span class="note">'+got+' of '+items.length+'</span></h2><div class="bar"><i style="width:'+(got/items.length*100)+'%"></i></div>';
+  AISLES.forEach(a=>{if(!by[a])return;h+='<h3 class="aisle">'+a+'</h3><ul class="shop">'+by[a].map(it=>{const on=w.shop&&w.shop[it.key];const u=UNIT[it.id],pk=it.id&&ING[it.id][2];
+    const hint=u&&pk?'about '+Math.max(1,Math.round(it.g/pk*2)/2)+' '+u:'';
+    return '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-shop="'+esc(it.key)+'"'+(on?' checked':'')+'><span>'+esc(it.name)+(it.notes.length?'<br><span class="note">'+esc(it.notes.join('; '))+'</span>':'')+'</span><span class="g">'+fmtG(it.g)+(hint?'<small>'+esc(hint)+'</small>':'')+'</span></label></li>'}).join('')+'</ul>'});
+  const S=staples();
+  if(S.length){h+='<h3 class="aisle">Breakfast and lunch staples</h3><ul class="shop">'+S.map(it=>{const on=w.shop&&w.shop[it.key];return '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-shop="'+esc(it.key)+'"'+(on?' checked':'')+'><span>'+esc(it.name)+'</span><span class="g">'+esc(it.amt)+'</span></label></li>'}).join('')+'</ul>'}
+  h+='<div class="actions"><button class="btn" data-copylist>Copy list</button><button class="btn ghost" data-staples>Edit staples</button></div><p class="note">'+gl('The staples are a starter list for your smoothie and Greek salad. Edit them to match what you buy. Only the recipe items count toward the Shop step.')+'</p>';
+  return h;
+}
+function listText(){const w=peekW(curWeek),r=byId(w.rid);let t=r.n+' (5 portions)\n';const by={};shopItems(r).forEach(it=>(by[it.aisle]=by[it.aisle]||[]).push(it));
+  AISLES.forEach(a=>{if(!by[a])return;t+='\n'+a+'\n';by[a].forEach(it=>{if(!(w.shop&&w.shop[it.key]))t+='- '+it.name+': '+fmtG(it.g)+'\n'})});
+  const S=staples().filter(it=>!(w.shop&&w.shop[it.key]));if(S.length){t+='\nStaples\n';S.forEach(it=>t+='- '+it.name+(it.amt?': '+it.amt:'')+'\n')}return t}
+
+function prepSteps(r,k){
+  const s=[[3,'Clear a fridge shelf and lay out 5 containers. Label them Sun, Mon, Tue, Wed, Thu.',1]].concat(((useSlow(r,k==null?curWeek:k))?r.slow:(r.steps||[])).map(x=>[x[0],x[1],0]));
+  s.push([10,'Cool fast: spread food in the open containers, then lid and refrigerate within 2 hours of cooking (out of the danger zone).',1]);
+  s.push([2,r.keep==='fish'?'Freezer rule: Wednesday’s and Thursday’s boxes go in the freezer. Eat Sunday’s tonight.':'Freezer rule: Thursday’s box goes in the freezer. Eat Sunday’s tonight.',1]);
+  return s;
+}
+function prepView(){
+  const w=peekW(curWeek),r=w.rid&&byId(w.rid);
+  let h=weekNav();
+  if(!r)return h+'<div class="empty"><h2>Nothing to prep yet</h2><p class="note" style="margin:0">Pick this week’s recipe first.</p><button class="btn" data-tab="recipes">Pick a recipe</button></div>';
+  const steps=prepSteps(r),total=steps.reduce((a,x)=>a+x[0],0),done=steps.filter((x,i)=>w.steps&&w.steps[i]).length;
+  const SK=useSlow(r,curWeek)?'slowStart':'start',SD=SK==='start'?'15:00':'08:00';const [hh,mm]=String(st.cfg[SK]||SD).split(':').map(Number);let t=hh*60+mm;
+  const clock=m=>{const d=new Date(2000,0,1,Math.floor(m/60)%24,m%60);return d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
+  h+='<h2 class="sec" style="margin-top:0">Sunday prep<span class="note">about '+Math.floor(total/60)+' h '+pad(total%60)+' min if done in order</span></h2>'+
+  '<div class="row2" style="align-items:end"><label class="note" style="display:grid;gap:4px">Start time<input type="time" id="pstart" data-sk="'+SK+'" value="'+esc(st.cfg[SK]||SD)+'"></label><div class="note">Done at about <b style="color:var(--ink)">'+clock(t+total)+'</b>. Some steps overlap, so it is often quicker.</div></div>'+
+  (r.slow&&hasG('crock')?'<div class="actions"><span class="seg" role="group" aria-label="Method"><button data-wmode="stove" aria-pressed="'+(w.mode!=='slow')+'">Stovetop</button><button data-wmode="slow" aria-pressed="'+(w.mode==='slow')+'">Crockpot</button></span><span class="note">'+(w.mode==='slow'?'Start it in the morning and go surf.':'Crockpot version available.')+'</span></div>':'')+gearBox(r,1)+'<ol class="steps" style="margin-top:12px">'+steps.map(([m,txt,auto],i)=>{const on=w.steps&&w.steps[i];const at=clock(t);t+=m;return '<li class="step'+(on?' done':'')+(auto?' auto':'')+'"><input type="checkbox" data-step="'+i+'"'+(on?' checked':'')+' aria-label="Step '+(i+1)+' done"><p>'+gl(txt)+'</p><span class="t">'+at+'</span></li>'}).join('')+'</ol>'+
+  '<div class="actions">'+(w.prepped?'<span class="note">Prepped '+new Date(w.prepped).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})+'. +'+XP.prep+' XP</span><button class="btn ghost sm" data-unprep>Undo</button>':'<button class="btn" data-prepped'+(done<steps.length?' title="You can mark it done any time"':'')+'>Prep done · +'+XP.prep+' XP</button>')+'</div>'+
+  '<p class="note"><a href="https://www.mayoclinic.org/healthy-lifestyle/nutrition-and-healthy-eating/expert-answers/food-safety/faq-20058500" target="_blank" rel="noopener">Why the freezer rule: Mayo Clinic on how long leftovers keep</a></p>';
+  return h;
+}
+
+function trophiesView(s){
+  const t=s.ri,nx=RANKS[t+1];
+  let h='<h2 class="sec" style="margin-top:4px">Your kitchen</h2><div class="tiles"><div><strong>'+s.dinners+'</strong><span>dinners eaten</span></div><div><strong>'+s.clean.length+'</strong><span>Clean 5 weeks</span></div><div><strong>'+s.cooked.size+'</strong><span>recipes cooked</span></div><div><strong>'+s.lines+'</strong><span>Bingo lines</span></div><div><strong>'+s.best+'</strong><span>best streak</span></div><div><strong>'+(s.avgP?r0(s.avgP)+' g':'–')+'</strong><span>protein a dinner</span></div></div>';
+  h+='<h2 class="sec">Chef ranks</h2><div class="ladder">'+RANKS.map((r,i)=>'<div class="rung'+(i>t?' lock':'')+'">'+hat(i)+'<div><h3>'+r.n+'</h3><span class="note">'+(i===0?'Where everyone starts':r0(r.x)+' XP')+(i===t?' · you are here':'')+'</span></div></div>').join('')+'</div>';
+  h+='<details><summary>How to earn XP</summary><ul class="note" style="font-size:14px;padding-inline-start:18px"><li>Pick a recipe +'+XP.pick+', finish the shopping list +'+XP.shop+', Sunday prep +'+XP.prep+'</li><li>Each prepped dinner eaten +'+XP.dinner+', Clean 5 bonus +'+XP.clean+'</li><li>Each Bingo line +'+XP.line+', Blackout +'+XP.black+'</li><li>First time cooking a recipe +'+XP.first+', rating a recipe +'+XP.rate+', adding your own +'+XP.own+'</li></ul></details>';
+  h+='<h2 class="sec">Bingo history<span class="note">weeks stamped</span></h2><div class="hist">'+NUT.map((n,i)=>{const c=s.stampCount[i],mx=Math.max(1,...s.stampCount);return '<div><span>'+gl(n[2])+'</span><span class="bar"><i style="width:'+(c/mx*100)+'%;background:var(--gold)"></i></span><b>'+c+'</b></div>'}).join('')+'</div>';
+  const sets=[...new Set(BADGES.map(b=>b.set))];
+  h+='<h2 class="sec">Badges<span class="note">'+Object.keys(st.badges).length+' of '+BADGES.length+'</span></h2>';
+  sets.forEach(set=>{h+='<h3 class="aisle">'+set+'</h3><div class="badges">'+BADGES.filter(b=>b.set===set).map(b=>{const got=st.badges[b.id];const hid=b.secret&&!got;return '<div class="badge'+(got?'':' lock')+'">'+medal(b.c,hid?'?':b.n.split(' ').map(x=>x[0]).join('').slice(0,3))+'<h3>'+(hid?'Secret':esc(b.n))+'</h3><p>'+(hid?'Keep cooking to find out':esc(b.d))+'</p></div>'}).join('')+'</div>'});
+  h+='<h2 class="sec">Backup</h2><div class="privacy"><p>'+esc(saveMsg)+'. Nothing is sent anywhere. Export a backup now and then, and use Restore on a new phone.</p></div><div class="actions"><button class="btn" data-export>Export backup</button><button class="btn ghost" data-restore>Restore</button><input type="file" id="rfile" accept=".json,application/json" hidden></div>';
+  return h;
+}
+function glossaryView(){
+  const groups=[...new Set(GLOSS.map(g=>g[4]))];
+  return '<h2 class="sec" style="margin-top:4px">Glossary<span class="note">dotted words are tappable everywhere</span></h2>'+groups.map(g=>'<h3 class="aisle">'+g+'</h3><dl class="gloss">'+GLOSS.filter(x=>x[4]===g).map(x=>'<div><dt>'+esc(x[0])+(x[2]!==x[0]?' <span>'+esc(x[2])+'</span>':'')+'</dt><dd>'+esc(x[3])+'</dd></div>').join('')+'</dl>').join('')+
+  '<h3 class="aisle">The 12 Bingo nutrients</h3><dl class="gloss">'+NUT.map(n=>'<div><dt>'+n[2]+' <span>'+n[4]+' '+n[3]+' a day</span></dt><dd>'+esc(n[5])+'</dd></div>').join('')+'</dl>'+
+  '<p class="note">Daily needs: <a href="https://ods.od.nih.gov/HealthInformation/nutrientrecommendations.aspx" target="_blank" rel="noopener">NIH Office of Dietary Supplements</a>. Food values: <a href="https://fdc.nal.usda.gov/" target="_blank" rel="noopener">USDA FoodData Central</a>. Protein for athletes: <a href="https://jissn.biomedcentral.com/articles/10.1186/s12970-017-0177-8" target="_blank" rel="noopener">ISSN position stand</a>.</p>';
+}
+
+/* ---------- kitchen gear ---------- */
+function gearBox(r,compact){
+  const g=r.gear||[],miss=g.filter(x=>!hasG(x));
+  if(!g.length)return '';
+  if(compact&&!miss.length)return '<p class="note">You have all the gear for this one.</p>';
+  return (compact?'':'<h3 class="sec" style="font-size:22px">Gear<button class="btn ghost sm" data-kit>My kitchen</button></h3><p class="note" style="margin-top:0">'+g.map(x=>(hasG(x)?'✓ ':'✗ ')+esc(gName(x))).join(' · ')+'</p>')+
+  (miss.length?'<div class="remind" style="display:block"><b>Gear swaps</b><ul style="margin:4px 0 0;padding-inline-start:18px">'+miss.map(x=>'<li>No '+esc(gName(x).toLowerCase())+'? '+esc(gSwap(x)||'You will need one for this recipe.')+'</li>').join('')+'</ul></div>':'');
+}
+let kitTmp=null;
+function kitSheet(){
+  if(!kitTmp)kitTmp=Object.assign({},KIT());
+  const need={};REC.forEach(r=>(r.gear||[]).forEach(g=>{if(g==='blend'){if(!kitTmp.blender&&!kitTmp.hand)need.blender=(need.blender||0)+1}else if(!kitTmp[g])need[g]=(need[g]||0)+1}));
+  const want=Object.entries(need).sort((a,b)=>b[1]-a[1]);
+  sheet('<div class="sheethead"><div><span class="tag">Equipment checklist</span><h2>My kitchen</h2></div><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Tick what you have. Recipes show the gear they use and a swap for anything you are missing. With a Crockpot ticked, the stews get a set-and-forget version.</p><div class="chips" style="flex-wrap:wrap;overflow:visible">'+EQ.map(e=>'<button class="chip" data-eq="'+e[0]+'" aria-pressed="'+!!kitTmp[e[0]]+'"'+(kitTmp[e[0]]?'':' style="background:transparent;border:1px solid var(--line);color:var(--mut)"')+'>'+(kitTmp[e[0]]?'✓ ':'')+esc(e[1])+'</button>').join('')+'</div>'+
+  (want.length?'<h3 class="aisle">Worth getting</h3><ul class="note" style="font-size:14.5px;padding-inline-start:18px;margin:0">'+want.map(([g,n])=>'<li><b style="color:var(--ink)">'+esc(gName(g))+'</b>: used in '+n+' recipe'+(n>1?'s':'')+(gSwap(g)?' (there is a swap until then)':'')+'</li>').join('')+'</ul>':'<p class="note">You have everything the recipes use.</p>')+
+  '<div class="actions"><button class="btn" data-kitsave>Save my kitchen</button></div>');
+}
+
+/* ---------- sheets ---------- */
+function sheet(html,c){closeSheet();const w=document.createElement('div');w.className='sheetwrap';w.innerHTML='<div class="sheet" role="dialog" aria-modal="true" style="--c:'+(c||'var(--acc)')+'">'+html+'</div>';document.body.appendChild(w);w.querySelector('.x,button,input')?.focus({preventScroll:true})}
+function closeSheet(){document.querySelectorAll('.sheetwrap').forEach(e=>e.remove())}
+function cfgSheet(){const c=st.cfg;const f=(id,l,v)=>'<label>'+l+'<input type="number" inputmode="numeric" id="c_'+id+'" value="'+esc(v)+'"></label>';
+  sheet('<div class="sheethead"><div><span class="tag">Your numbers</span><h2>Daily targets</h2></div><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Starting points for cutting about 1 lb a week. Exercise you log is added on top of the base budget that day.</p><div class="form"><div class="row2">'+f('kcal','Base calories (before exercise)',c.kcal)+f('prot','Protein a day (g)',c.prot)+f('lb','Body weight (lb)',c.lb)+f('fat','Fat a day (g)',c.fat)+'</div><h3 class="aisle">Breakfast</h3><div class="row2">'+f('smk','Smoothie kcal',c.smk)+f('smp','Smoothie protein (g)',c.smp)+f('egk','Egg kcal',c.egk)+f('egp','Egg protein (g)',c.egp)+'</div><h3 class="aisle">Lunch</h3><div class="row2">'+f('sak','Greek salad kcal',c.sak)+f('sap','Greek salad protein (g)',c.sap)+f('suk','Soup kcal',c.suk)+f('sup','Soup protein (g)',c.sup)+'</div><label>Usual lunch<select id="c_lunch"><option value="salad"'+(c.lunch==='salad'?' selected':'')+'>Greek salad</option><option value="soup"'+(c.lunch==='soup'?' selected':'')+'>Soup</option></select></label></div><div class="actions"><button class="btn" data-cfgsave>Save</button></div><p class="note">'+gl('Protein: 1.6 to 2.2 g per kg helps keep muscle on a cut, which is '+r0(c.lb/2.2046*1.6)+' to '+r0(c.lb/2.2046*2.2)+' g at '+r0(c.lb)+' lb. Calories: set the base about 500 under what you burn on a desk day without training to lose about 1 lb a week. Workouts you log add to that day\u2019s budget. If you lose faster than 2 lb a week or feel flat in training, eat more.')+'</p>')}
+function staplesSheet(){sheet('<div class="sheethead"><div><span class="tag">Shopping list</span><h2>Staples</h2></div><button class="x" data-close aria-label="Close">✕</button></div><p class="why">One item per line. Put the amount after a | if you like, for example: Frozen berries | 1,050 g</p><textarea id="stx" rows="12">'+esc(st.cfg.staples||'')+'</textarea><label class="impchk" style="display:flex;gap:10px;align-items:center;margin-top:10px"><input type="checkbox" id="stuse" style="width:22px;height:22px;min-height:0"'+(st.cfg.useStaples?' checked':'')+'> Show staples on the list</label><div class="actions"><button class="btn" data-stsave>Save</button><button class="btn ghost" data-stdef>Reset to starter list</button></div>')}
+
+/* ---------- own recipes (cookbook later) ---------- */
+const ALIAS={chicken:'thigh','chicken thigh':'thigh','chicken thighs':'thigh','chicken breast':'breast','ground turkey':'turkey','ground beef':'beef93',beef:'steak',steak:'steak',salmon:'salmon',cod:'cod',tuna:'tuna',sardines:'sardine',egg:'eggs',eggs:'eggs',yogurt:'yogurt',feta:'feta',parmesan:'parm',lentils:'lentil','red lentils':'redlentil','black beans':'blackbean','kidney beans':'kidney',chickpeas:'chickpea',edamame:'edamame',quinoa:'quinoa',rice:'brice','brown rice':'brice','white rice':'basmati',basmati:'basmati',pasta:'pasta',spaghetti:'pasta',noodles:'pasta',barley:'barley',oats:'oats','sweet potato':'sweetpot','sweet potatoes':'sweetpot',potato:'potato',potatoes:'potato',spinach:'spinach',kale:'kale',broccoli:'broccoli',pepper:'redpep',peppers:'redpep','bell pepper':'redpep',onion:'onion',onions:'onion','red onion':'redonion','green onion':'greenonion',scallions:'greenonion',garlic:'garlic',ginger:'ginger',carrot:'carrot',carrots:'carrot',celery:'celery',zucchini:'zucchini',mushrooms:'mush',tomatoes:'tomcan','canned tomatoes':'tomcan','cherry tomatoes':'cherrytom','tomato paste':'paste',cucumber:'cucumber',cabbage:'cabbage','red cabbage':'redcab',cauliflower:'cauli','butternut squash':'squash',squash:'squash','bok choy':'bokchoy',peas:'peas',corn:'corn',avocado:'avocado','olive oil':'oil',oil:'oil','sesame oil':'sesoil','coconut milk':'coco',walnuts:'walnut','peanut butter':'pb',tahini:'tahini','soy sauce':'soy',honey:'honey',mustard:'mustard',broth:'broth',stock:'broth',olives:'olives',kimchi:'kimchi',parsley:'parsley',cilantro:'cilantro',lemon:'lemon','lemon juice':'lemon',lime:'lime','lime juice':'lime',miso:'miso','curry paste':'curry',pork:'pork','pork tenderloin':'pork',liver:'liver',spices:'spice',spice:'spice'};
+function matchIng(name){
+  const n=name.toLowerCase().replace(/[^a-z ]/g,' ').replace(/\s+/g,' ').trim();if(!n)return null;
+  let best=null,bl=0;for(const a of Object.keys(ALIAS)){if((' '+n+' ').includes(' '+a+' ')&&a.length>bl){best=ALIAS[a];bl=a.length}}
+  if(best)return best;
+  let bs=0;for(const [id,row] of Object.entries(ING)){const words=row[0].toLowerCase().replace(/[^a-z ]/g,' ').split(/\s+/).filter(x=>x.length>3);const sc=words.filter(x=>n.includes(x)).length;if(sc>bs){bs=sc;best=id}}
+  return bs?best:null;
+}
+function parseIngLines(txt){return String(txt).split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{
+  let m=l.match(/^([\d.,]+)\s*(kg|g|grams?)?\b\s*(.*)$/i)||l.match(/^(.*?)\s*[-:,]?\s*([\d.,]+)\s*(kg|g)\s*$/i);let g=0,name=l;
+  if(m){if(/^[\d.,]/.test(m[1])){g=parseFloat(m[1].replace(/,/g,''));if(/kg/i.test(m[2]||''))g*=1000;name=m[3]}else{name=m[1];g=parseFloat(m[2].replace(/,/g,''));if(/kg/i.test(m[3]))g*=1000}}
+  name=name.replace(/^of\s+/i,'').trim();const id=g?matchIng(name):null;return {line:l,g,name,id}})}
+let ownTmp=null;
+function ownSheet(id){
+  const r=id?byId(id):null;ownTmp=r?r.id:null;
+  const lines=r?r.ing.map(([iid,g,note])=>g+' g '+(note||ING[iid]?.[0]||iid)).join('\n'):'';
+  sheet('<div class="sheethead"><div><span class="tag" style="--c:var(--veg)">Your cookbook</span><h2>'+(r?'Edit recipe':'Add a recipe')+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Enter the whole batch for 5 portions, one ingredient per line with its weight in grams, like "900 g ground turkey". The app matches each line to its nutrition table to work out macros and Bingo.</p><div class="form">'+
+  '<label>Name<input id="o_n" value="'+esc(r?r.n:'')+'" maxlength="80"></label><div class="row2"><label>Minutes on Sunday<input id="o_m" type="number" inputmode="numeric" value="'+esc(r?r.m:45)+'"></label><label>Keeps like<select id="o_k"><option value="meat">Meat, beans or veg</option><option value="fish"'+(r&&r.keep==='fish'?' selected':'')+'>Fish or seafood</option></select></label></div>'+
+  '<label>Ingredients (grams, whole batch)<textarea id="o_i" rows="8" placeholder="900 g ground turkey&#10;500 g black beans&#10;800 g canned tomatoes">'+esc(lines)+'</textarea></label><ul class="match" id="o_match"></ul>'+
+  '<label>Steps, one per line (start a line with minutes, like "20 | Simmer")<textarea id="o_s" rows="6">'+esc(r?(r.steps||[]).map(s=>s[0]+' | '+s[1]).join('\n'):'')+'</textarea></label>'+
+  '<label>Source (book and page, or a link)<input id="o_src" value="'+esc(r&&r.src?r.src[1]||r.src[0]:'')+'"></label></div><div class="actions"><button class="btn" data-ownsave>Save recipe</button></div>','var(--veg)');
+  showMatch();
+}
+function showMatch(){const el=$('#o_match');if(!el)return;const P=parseIngLines($('#o_i').value);
+  el.innerHTML=P.map(p=>'<li>'+esc(p.line)+' → '+(p.id?'<b>'+esc(ING[p.id][0])+'</b>':'<span class="no">'+(p.g?'no match, not counted':'add a weight in grams')+'</span>')+'</li>').join('')}
+function saveOwn(){
+  const n=$('#o_n').value.trim();if(!n){toast('Give it a name');return}
+  const P=parseIngLines($('#o_i').value).filter(p=>p.g);if(!P.length){toast('Add ingredients with weights in grams');return}
+  const steps=$('#o_s').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const m=l.match(/^(\d+)\s*\|\s*(.*)$/);return m?[+m[1],m[2]]:[10,l]});
+  const src=$('#o_src').value.trim();
+  const rec={id:ownTmp||'own'+Date.now(),own:1,n,t:'Mine',m:Math.max(5,+$('#o_m').value||45),keep:$('#o_k').value,blurb:'From your own cookbook.',src:[src,/^https:\/\//.test(src)?src:''],
+    ing:P.map(p=>p.id?[p.id,Math.round(p.g),p.name]:['x',Math.round(p.g),p.name]),steps};
+  st.custom=st.custom||[];const i=st.custom.findIndex(x=>x.id===rec.id);if(i>=0)st.custom[i]=rec;else st.custom.push(rec);
+  save();closeSheet();checkBadges();render();toast(i>=0?'Recipe updated':'Added to your cookbook · +'+XP.own+' XP');
+}
+
+/* ---------- backup ---------- */
+function backupText(){return JSON.stringify(Object.assign({app:'prep-kitchen',exported:new Date().toISOString()},st))}
+async function exportBackup(){
+  const name='prep-kitchen-backup-'+ymd(new Date())+'.json';
+  const mark=()=>{st.lastExport=Date.now();save();acted=true;render()};
+  if(DL){try{await DL.save({filename:name,data:new Blob([backupText()],{type:'application/json'})});mark();toast('Backup saved');return}catch(e){}}
+  try{await navigator.clipboard.writeText(backupText());mark();toast('Backup copied. Paste it into a note to keep it safe')}catch(e){mark();
+    sheet('<div class="sheethead"><h2>Your backup</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Select all of this text and save it in a note.</p><textarea rows="10" readonly>'+esc(backupText())+'</textarea>')}
+}
+/* Export all: Workouts + Dinners + My Day in one file. Restore adds it on top of what is here. */
+const ALLTAG='swoleFoods.lastExportAll';
+function allText(){return JSON.stringify({app:'swole-foods',exported:new Date().toISOString(),prepKitchen:st,trainingDeck:tdState()})}
+async function exportAll(){
+  const name='swole-foods-all-'+ymd(new Date())+'-'+pad(new Date().getHours())+pad(new Date().getMinutes())+'.json';
+  const mark=()=>{st.lastExport=Date.now();try{localStorage.setItem(ALLTAG,String(Date.now()))}catch(e){}save();acted=true;render()};
+  if(DL){try{await DL.save({filename:name,data:new Blob([allText()],{type:'application/json'})});mark();toast('Everything saved to one backup file');return}catch(e){}}
+  try{await navigator.clipboard.writeText(allText());mark();toast('Backup copied. Paste it into a note to keep it safe')}catch(e){mark();
+    sheet('<div class="sheethead"><h2>Your backup</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Select all of this text and save it in a note.</p><textarea rows="10" readonly>'+esc(allText())+'</textarea>')}
+}
+function mergeSt(cur,bk){
+  const o=JSON.parse(JSON.stringify(cur));bk=bk||{};
+  ['weeks','rated','badges','dayBadges','lunch','lunchWk'].forEach(k=>{o[k]=o[k]||{};Object.entries(bk[k]||{}).forEach(([a,v])=>{if(!(a in o[k]))o[k][a]=v})});
+  o.day=o.day||{};Object.entries(bk.day||{}).forEach(([a,v])=>{o.day[a]=Object.assign({},v,o.day[a]||{})});
+  o.log=o.log||{};Object.entries(bk.log||{}).forEach(([a,L])=>{const have=o.log[a]=o.log[a]||[];(L||[]).forEach(e=>{if(e&&!have.some(x=>x.id===e.id))have.push(e)})});
+  o.ev=o.ev||[];(bk.ev||[]).forEach(e=>{if(e&&!o.ev.some(x=>x.t===e.t&&x.ts===e.ts))o.ev.push(e)});o.ev.sort((a,b)=>a.ts-b.ts);
+  o.books=o.books||[];(bk.books||[]).forEach(b=>{const i=o.books.findIndex(x=>x.id===b.id);if(i<0)o.books.push(b);else if((b.log||[]).length>(o.books[i].log||[]).length&&!o.books[i].done)o.books[i]=b});
+  if(!o.curBook&&bk.curBook)o.curBook=bk.curBook;
+  o.smHist=o.smHist||[];(bk.smHist||[]).forEach(x=>{if(x&&!o.smHist.some(y=>y.from===x.from))o.smHist.push(x)});
+  o.custom=o.custom||[];(bk.custom||[]).forEach(r=>{if(r&&!o.custom.some(x=>x.id===r.id))o.custom.push(r)});
+  o.lastExport=Math.max(+o.lastExport||0,+bk.lastExport||0)||undefined;
+  return o;
+}
+function restoreSheet(){sheet('<div class="sheethead"><h2>Restore</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Choose a backup file, or paste the backup text.</p><div class="actions" style="margin-top:0"><button class="btn ghost" data-rpick>Choose file</button></div><textarea id="rtx" rows="6" placeholder="Paste backup text here" style="margin-top:10px"></textarea><div class="actions"><button class="btn" data-rpaste>Restore from text</button></div>')}
+function restoreFrom(txt){
+  let o;try{o=JSON.parse(txt)}catch(e){toast('That is not a Swole Foods backup');return}
+  let td=null;if(o&&o.app==='swole-foods'){td=o.trainingDeck||null;o=o.prepKitchen}
+  else if(!o||o.app!=='prep-kitchen'){toast('That is not a Swole Foods backup');return}
+  if(!o||typeof o!=='object'||!o.weeks){toast('That backup has no Dinners or My Day data');return}
+  delete o.app;delete o.exported;pendingRestore=o;pendingTD=td;
+  const n=Object.keys(o.weeks).length,dn=Object.keys(o.day||{}).length,tdHere=!!tdState();
+  sheet('<div class="sheethead"><h2>Restore backup?</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">The backup has '+n+' week'+(n===1?'':'s')+' of dinners, '+dn+' day'+(dn===1?'':'s')+' of My Day and '+(o.custom||[]).length+' recipes of your own'+(td?', plus your workouts':'')+'. <b>Add to what’s here</b> keeps everything on this phone and fills in anything missing from the backup.'+(td&&tdHere?' Workouts already on this phone stay as they are: to bring back workouts from this file, use Restore in the Workouts tab.':'')+'</p><div class="actions"><button class="btn" data-restoremerge>Add to what’s here</button><button class="btn ghost" data-restoreok>Replace instead</button><button class="btn ghost" data-close>Cancel</button></div>');
+}
+
+function hasData(){return Object.values(st.weeks).some(w=>w.rid)||Object.keys(st.day||{}).length>0||Object.values(st.log||{}).some(L=>L&&L.length)||(st.books||[]).length>0||(st.ev||[]).length>0||(st.custom||[]).length>0}
+function backupBanner(){
+  if(!hasData())return '<div class="privacy" style="margin-bottom:12px"><p><b>Starting fresh?</b> If you used Swole Foods before and your data is gone, restore it from a backup.</p><div class="actions" style="margin-top:8px"><button class="btn sm" data-restore>Restore from backup</button></div>'+(LOGONLY?'':'<input type="file" id="rfile" accept=".json,application/json" hidden>')+'</div>';
+  const last=+st.lastExport||+st.firstUse||Date.now(),days=Math.floor((Date.now()-last)/864e5);
+  if(days<3||(+st.bkSnooze||0)>Date.now()-864e5)return '';
+  return '<div class="privacy" style="margin-bottom:12px;border:1.5px solid var(--gold)"><p><b>'+(st.lastExport?'No backup in '+days+' days.':'No backup yet.')+'</b> Your meals, sleep and books live only on this phone, and the Claude app can wipe them. Save a backup to Files.</p><div class="actions" style="margin-top:8px"><button class="btn gold sm" data-'+(LOGONLY?'exportall':'export')+'>'+(LOGONLY?'Export all':'Export backup')+'</button><button class="btn ghost sm" data-bksnooze>Tomorrow</button></div></div>';
+}
+/* ---------- render ---------- */
+function render(){
+  const s=stats();
+  let h=view==='glossary'||view==='recipes'?'':header(s);
+  if(LOGONLY){view='log';h=backupBanner()+'<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:6px"><button class="btn ghost sm" style="border:1.5px solid var(--line)" data-restore>Restore</button><button class="btn sm" data-exportall>Export all</button><input type=\"file\" id=\"rfile\" accept=\".json,application/json\" hidden></div>'+dayView()}else if(view==='week')h=backupBanner()+h;if(!LOGONLY)
+  h+=view==='week'?weekView(s):view==='recipes'?recipesView():view==='shop'?shopView():view==='prep'?prepView():view==='trophies'?trophiesView(s):glossaryView();
+  const sy=scrollY;$('#app').innerHTML=h;if(!acted)scrollTo(0,0);else scrollTo(0,sy);acted=false;
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===view));
+}
+function go(v){if(!VIEWS.includes(v)||LOGONLY)return;view=v;try{sessionStorage.setItem('pk.tab',v)}catch(e){}if(location.hash.slice(1)!==v)history.replaceState(null,'','#'+v);render()}
+function pick(id){const w=W(curWeek);if(w.prepped&&w.rid!==id){toast('This week is already prepped');return}const isNew=w.rid!==id;w.rid=id;if(isNew){w.shop={};w.steps={}}save();closeSheet();checkBadges();go('week');toast('On the menu: '+byId(id).n)}
+function chefPick(){
+  const recent=new Set();for(let i=1;i<=3;i++){const w=st.weeks[addDays(curWeek,-7*i)];if(w&&w.rid)recent.add(w.rid)}
+  const pool=REC.filter(r=>!recent.has(r.id));const lastT=(st.weeks[addDays(curWeek,-7)]||{}).rid;const lt=lastT&&byId(lastT)?byId(lastT).t:null;
+  const weighted=[];pool.forEach(r=>{let wgt=1+nHits(r)/4+(st.rated[r.id]>=4?1:0)-(st.rated[r.id]&&st.rated[r.id]<=2?0.8:0)-(r.t===lt?0.6:0);for(let i=0;i<Math.max(1,Math.round(wgt*4));i++)weighted.push(r)});
+  const chosen=weighted[Math.floor(Math.random()*weighted.length)];
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,btn=document.querySelector('[data-chef]');
+  if(reduce||!btn){recipeSheet(chosen.id);return}
+  let n=0;const tick=()=>{btn.textContent=REC[Math.floor(Math.random()*REC.length)].n;if(++n<14)setTimeout(tick,60+n*8);else{btn.textContent=chosen.n;setTimeout(()=>recipeSheet(chosen.id),250)}};tick();
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-close]');
+  if(e.target.classList.contains('sheetwrap')){closeSheet();return}
+  if(!t)return;const d=t.dataset;
+  if(d.term!=null){e.stopPropagation();const g=GLOSS[+d.term];document.querySelectorAll('.pop').forEach(p=>p.remove());const p=document.createElement('div');p.className='pop';p.setAttribute('role','status');p.innerHTML='<div style="flex:1"><strong>'+esc(g[0])+(g[2]!==g[0]?' · '+esc(g[2]):'')+'</strong><p>'+esc(g[3])+'</p></div><button class="x" aria-label="Close definition">✕</button>';document.body.appendChild(p);p.querySelector('.x').onclick=()=>p.remove();setTimeout(()=>p.remove(),9000);return}
+  if(LOGONLY&&dayClick(d))return;
+  if(d.close!=null||t.classList.contains('x')){closeSheet();return}
+  if(d.tab){closeSheet();go(d.tab);return}
+  if(d.wk){curWeek=addDays(curWeek,+d.wk);render();return}
+  if(d.rec){recipeSheet(d.rec);return}
+  if(d.pick){pick(d.pick);return}
+  if(d.unpick!=null){const w=W(curWeek);w.rid=null;w.shop={};w.steps={};w.prepped=null;w.eaten=[null,null,null,null,null];save();closeSheet();acted=true;render();return}
+  if(d.chef!=null){chefPick();return}
+  if(d.eat!=null){const w=W(curWeek),i=+d.eat,before=weekInfo(curWeek);w.eaten[i]=w.eaten[i]?null:Date.now();save();const a=weekInfo(curWeek);acted=true;render();
+    if(w.eaten[i]){let msg='+'+XP.dinner+' XP';if(a.lines>before.lines)msg+=' · BINGO! +'+XP.line*(a.lines-before.lines);if(a.black&&!before.black)msg+=' · BLACKOUT +'+XP.black;if(a.eaten===5)msg+=' · CLEAN 5! +'+XP.clean;toast(msg)}checkBadges();return}
+  if(d.nut!=null){const n=NUT[+d.nut],r=byId(peekW(curWeek).rid||'');const per=r?nv(portion(r),n):0;sheet('<div class="sheethead"><div><span class="tag">Nutrient Bingo</span><h2>'+n[2]+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div><p class="why">'+esc(n[5])+'</p><p>Daily need: <b>'+n[4]+' '+n[3]+'</b>. '+(r?'One portion of '+esc(r.n)+' gives <b>'+(Math.round(per*10)/10)+' '+n[3]+'</b> ('+r0(per/n[4]*100)+'%).':'')+'</p><p class="note">'+gl('The square is stamped once this week’s eaten dinners reach 5 thirds of your daily need, the share dinner should cover across five nights.')+'</p>','var(--gold)');return}
+  if(d.logday){logOff=Math.min(0,logOff+ +d.logday);openFix=null;acted=true;render();return}
+  if(d.fix!=null){openFix=d.fix||null;acted=true;render();if(openFix)setTimeout(()=>$('#fx')?.focus(),30);return}
+  if(d.refix){refix(d.refix);return}
+  if(d.edel){const k=ymd(logDate());st.log[k]=entries(k).filter(i=>i.id!==d.edel);openFix=null;save();acted=true;render();return}
+  if(d.lunch){st.lunch[ymd(logDate())]=d.lunch;save();acted=true;render();return}
+  if(d.cfg!=null){cfgSheet();return}
+  if(d.cfgsave!=null){['kcal','prot','lb','fat','smk','smp','egk','egp','sak','sap','suk','sup'].forEach(k=>{const v=+$('#c_'+k).value;if(v>=0)st.cfg[k]=v});st.cfg.lunch=$('#c_lunch').value;save();closeSheet();acted=true;render();toast('Targets saved');return}
+  if(d.ft){filt.t=d.ft;acted=true;render();return}
+  if(d.fs){filt.sort=d.fs;acted=true;render();return}
+  if(d.rate){st.rated[d.rate]=+d.v;save();recipeSheet(d.rate);checkBadges();acted=true;render();return}
+  if(d.kit!=null){kitTmp=null;kitSheet();return}
+  if(d.eq){kitTmp[d.eq]=!kitTmp[d.eq];if(!kitTmp[d.eq])delete kitTmp[d.eq];kitSheet();return}
+  if(d.kitsave!=null){st.kitchen=kitTmp;kitTmp=null;save();closeSheet();acted=true;render();toast('Kitchen saved');return}
+  if(d.smode){sheetSlow=d.v==='slow';recipeSheet(d.smode,1);return}
+  if(d.wmode){const w=W(curWeek);if(d.wmode==='slow')w.mode='slow';else delete w.mode;w.steps={};save();acted=true;render();return}
+  if(d.own!=null){ownSheet();return}
+  if(d.editown){ownSheet(d.editown);return}
+  if(d.delown){sheet('<div class="sheethead"><h2>Delete this recipe?</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Weeks you cooked it keep their history, but it will show as removed.</p><div class="actions"><button class="btn" data-delok="'+esc(d.delown)+'">Delete</button><button class="btn ghost" data-close>Cancel</button></div>');return}
+  if(d.delok){st.custom=st.custom.filter(r=>r.id!==d.delok);Object.values(st.weeks).forEach(w=>{if(w.rid===d.delok&&!w.prepped)w.rid=null});save();closeSheet();acted=true;render();return}
+  if(d.ownsave!=null){saveOwn();return}
+  if(d.copylist!=null){navigator.clipboard.writeText(listText()).then(()=>toast('List copied. Paste it into Notes or a message')).catch(()=>sheet('<div class="sheethead"><h2>Shopping list</h2><button class="x" data-close aria-label="Close">✕</button></div><textarea rows="14" readonly>'+esc(listText())+'</textarea>'));return}
+  if(d.staples!=null){staplesSheet();return}
+  if(d.stsave!=null){st.cfg.staples=$('#stx').value;st.cfg.useStaples=$('#stuse').checked;save();closeSheet();acted=true;render();return}
+  if(d.stdef!=null){$('#stx').value=DEF_STAPLES;return}
+  if(d.prepped!=null){const w=W(curWeek);w.prepped=Date.now();save();acted=true;render();toast('Prep done · +'+XP.prep+' XP'+(timesCooked(w.rid)===1?' · new recipe +'+XP.first:''));checkBadges();return}
+  if(d.unprep!=null){W(curWeek).prepped=null;save();acted=true;render();return}
+  if(d.export!=null){exportBackup();return}
+  if(d.bksnooze!=null){st.bkSnooze=Date.now();save();acted=true;render();return}
+  if(d.restore!=null){restoreSheet();return}
+  if(d.rpick!=null){$('#rfile').click();return}
+  if(d.rpaste!=null){restoreFrom($('#rtx').value);return}
+  if((d.restoreok!=null||d.restoremerge!=null)&&pendingRestore){st=d.restoremerge!=null?mergeSt(st,pendingRestore):pendingRestore;pendingRestore=null;norm();save();
+    if(pendingTD&&!tdState()){try{localStorage.setItem('trainingDeck.v1',JSON.stringify(pendingTD));const fr=window.parent!==window&&window.parent.document.getElementById('workouts');if(fr)fr.contentWindow.location.reload()}catch(e){}}
+    pendingTD=null;closeSheet();acted=true;render();checkDayBadges&&checkDayBadges();toast('Backup restored');return}
+  if(d.exportall!=null){exportAll();return}
+});
+document.addEventListener('change',e=>{
+  const t=e.target,d=t.dataset;
+  if(d.shop){const w=W(curWeek),before=weekInfo(curWeek).shopDone;w.shop[d.shop]=t.checked||undefined;if(!t.checked)delete w.shop[d.shop];save();acted=true;render();if(!before&&weekInfo(curWeek).shopDone){toast('Shopping done · +'+XP.shop+' XP');checkBadges()}return}
+  if(d.step){const w=W(curWeek);w.steps[d.step]=t.checked||undefined;if(!t.checked)delete w.steps[d.step];const r=byId(w.rid),all=prepSteps(r).every((x,i)=>w.steps[i]);if(all&&!w.prepped){w.prepped=Date.now();save();acted=true;render();toast('Prep done · +'+XP.prep+' XP');checkBadges();return}save();acted=true;render();return}
+  if(t.id==='pstart'){st.cfg[t.dataset.sk||'start']=t.value||(t.dataset.sk==='slowStart'?'08:00':'15:00');save();acted=true;render();return}
+  if(t.id==='rfile'&&t.files[0]){t.files[0].text().then(restoreFrom);t.value='';return}
+});
+document.addEventListener('submit',e=>{if(e.target.id==='logf'){e.preventDefault();addLog()}if(e.target.id==='bkpf'){e.preventDefault();bookPageSubmit()}if(e.target.id==='lunchf'){e.preventDefault();addLunch()}});
+document.addEventListener('input',e=>{if(e.target.id==='o_i')showMatch()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.querySelector('.pop'))document.querySelectorAll('.pop').forEach(p=>p.remove());else closeSheet()}});
+document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){e.stopPropagation();closeSheet();go(b.dataset.tab)}});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.includes(h)&&h!==view)go(h)});
+addEventListener('message',e=>{if(e.source===window.parent&&e.data&&e.data.wbshow&&(view==='week'||view==='log')){acted=true;render()}});
+addEventListener('storage',e=>{if(e.key==='trainingDeck.v1'&&(view==='week'||view==='log')){acted=true;render();return}if(e.key===KEY){try{st=JSON.parse(e.newValue)||fresh();norm();render()}catch(x){}}});
+if(LOGONLY)document.getElementById('tabs').style.display='none';
+render();if(!LOGONLY)checkBadges();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8" data-k>
+<script>
+/* Workout Book bridge: inside the shell's frames, reach the page's capabilities through the shell. */
+(function(){if(window.claude&&window.claude.use)return;if(window.parent===window)return;
+var n=0,wait={};
+addEventListener('message',function(e){if(e.source!==window.parent)return;var d=e.data;if(!d||!d.wbr||!wait[d.id])return;var w=wait[d.id];delete wait[d.id];if(d.err)w[1](d.err);else w[0](d.result)});
+function call(name,method,args){return new Promise(function(ok,no){var id=++n;wait[id]=[ok,no];window.parent.postMessage({wbq:1,id:id,name:name,method:method,args:args},'*')})}
+window.claude={use:function(name){return call(name,'__has',[]).then(function(has){if(!has)return null;
+  if(name==='sample'){var f=function(){return call('sample',null,[].slice.call(arguments))};f.json=function(){return call('sample','json',[].slice.call(arguments))};f.limits=function(){return call('sample','limits',[])};return f}
+  if(name==='downloads')return {save:function(o){return call('downloads','save',[o])}};
+  return null},function(){return null})}};
+})();
+</script>
+
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" data-k>
+<title data-k>Training Deck</title>
+<meta name="claude:search" content="A phone-first workout picker built like a deck of trading cards: 100 swim, bike, run and strength sessions. A slot-machine style SPIN button (and a Golden spin) deals a balanced week, then you log sessions for XP, streaks, tiers from Sprint to Ironman, badges and personal records. Includes stats, a weekly XP target a My Numbers page with heart rate zones and paces, and a weigh-in chart. Data stays in the browser on the viewer's device. Similar to a gamified training log or fitness tracker." data-k>
+<meta name="theme-color" content="#06283a" data-k>
+<meta name="apple-mobile-web-app-capable" content="yes" data-k>
+<link rel="preconnect" href="https://fonts.googleapis.com" data-k>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&display=swap" rel="stylesheet" data-k>
+<style data-k>
+:root{color-scheme:dark;--bg:#06283a;--bg2:#0b3a52;--bg3:#11506e;--ink:#eaf7f6;--mut:#9cc3c9;--acc:#ff6b4a;--swim:#3cc8e8;--bike:#f7d046;--run:#ff6b9a;--lift:#a99bff;--line:rgba(234,247,246,.14)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1.05;margin:0;font-weight:700}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+input{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+a{color:var(--swim)}
+#app{max-width:640px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 92px)}
+header.top{display:grid;gap:10px;padding:6px 0 16px}
+.tierrow{display:flex;align-items:center;gap:12px}
+.tier{width:56px;height:56px;flex:none}
+.tierrow h1{font-size:34px}
+.tierrow .sub{color:var(--mut);font-size:14px}
+.streak{margin-inline-start:auto;text-align:center;font-family:"Barlow Condensed";font-weight:800;font-size:30px;line-height:1;color:var(--acc)}
+.streak small{display:block;font:500 12px Barlow;color:var(--mut)}
+.bar{height:10px;border-radius:6px;background:var(--bg2);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#ffb08a);border-radius:6px;transition:width .5s}
+.xpline{display:flex;justify-content:space-between;font-size:13px;color:var(--mut)}
+.weeknav{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px}
+.weeknav h2{font-size:26px}
+.weeknav button{width:44px;font-size:22px;border-radius:10px;background:var(--bg2)}
+.slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.slot{position:relative;border-radius:18px;background:var(--bg2);padding:14px;min-height:178px;display:flex;flex-direction:column;gap:6px;text-align:start;border:2px solid transparent;overflow:hidden}
+.slot .ic{width:34px;height:34px}
+.slot h3{font-size:22px}
+.slot .meta{font-size:13px;color:var(--mut)}
+.slot.empty{border:2px dashed var(--line);background:transparent;align-items:flex-start;justify-content:flex-start}
+.slot.empty .meta{color:var(--mut)}
+.slot.done{background:var(--bg3)}
+.slot.done::after{content:"";position:absolute;inset:auto 10px 10px auto;width:34px;height:34px;border-radius:50%;background:var(--c) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%2306283a' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/22px no-repeat}
+.slot .stripe{position:absolute;inset:0 0 auto 0;height:6px;background:var(--c)}
+.sport{font:700 13px Barlow;color:var(--c)}
+.pips{display:inline-flex;gap:3px;vertical-align:middle}
+.pips b{width:7px;height:12px;border-radius:2px;background:var(--line)}
+.pips b.on{background:var(--c)}
+.fullweek{margin-top:14px;border-radius:16px;padding:14px 16px;background:var(--bg2);display:flex;gap:12px;align-items:center}
+.fullweek .n{font:800 30px "Barlow Condensed";color:var(--acc)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{border-radius:12px;padding:10px 16px;background:var(--acc);color:#2a0d05;font-weight:700}
+.btn.ghost{background:var(--bg2);color:var(--ink)}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:14px}
+nav.tabs{position:fixed;inset:auto 0 0 0;background:rgba(6,40,58,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:4px 2px calc(env(safe-area-inset-bottom) + 4px);z-index:5}
+nav.tabs button{display:grid;justify-items:center;gap:2px;font-size:11.5px;color:var(--mut);padding:6px 0}
+nav.tabs button svg{width:24px;height:24px}
+nav.tabs button[aria-current=true]{color:var(--acc)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px;scrollbar-width:none}
+.chip{flex:none;border-radius:999px;padding:6px 14px;min-height:40px;background:var(--bg2);font-weight:600;font-size:14px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.card{position:relative;text-align:start;border-radius:16px;background:var(--bg2);padding:14px 12px 12px;display:flex;flex-direction:column;gap:4px;overflow:hidden;min-height:150px}
+.card .stripe{position:absolute;inset:0 0 auto 0;height:5px;background:var(--c)}
+.card h3{font-size:20px}
+.card p{margin:0;font-size:13px;color:var(--mut);line-height:1.35}
+.card .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mut);padding-top:6px}
+.card .xp{color:var(--acc);font-weight:700}
+.sheetwrap{position:fixed;inset:0;background:rgba(0,10,16,.6);z-index:10;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 18px calc(env(safe-area-inset-bottom) + 18px);border-top:6px solid var(--c,var(--acc));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet h2{font-size:32px;margin:4px 0}
+.sheet .why{color:var(--mut);margin:4px 0 12px}
+.blocks{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.blocks li{background:var(--bg2);border-radius:12px;padding:10px 12px}
+.blocks b{display:block;font-size:13px;color:var(--c,var(--acc))}
+.sheethead{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.x{width:44px;border-radius:50%;background:var(--bg2);font-size:20px;flex:none}
+.stats{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mut)}
+.stats strong{color:var(--ink);font-size:18px;font-family:"Barlow Condensed"}
+.note{font-size:13px;color:var(--mut)}
+.wtop{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.wtop div{background:var(--bg2);border-radius:14px;padding:10px 12px}
+.wtop strong{display:block;font:800 28px/1.05 "Barlow Condensed"}
+.wtop span{font-size:13px;color:var(--mut)}
+#chart{width:100%;height:250px;display:block;background:var(--bg2);border-radius:16px}
+.wform{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin:14px 0;align-items:end}
+.wform label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+.hist{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.hist li{display:flex;justify-content:space-between;align-items:center;background:var(--bg2);border-radius:12px;padding:4px 6px 4px 12px}
+.ladder{display:grid;gap:8px;margin:8px 0 20px}
+.rung{display:flex;align-items:center;gap:12px;background:var(--bg2);border-radius:14px;padding:10px 12px}
+.rung svg{width:42px;height:42px;flex:none}
+.rung.lock{opacity:.45}
+.rung div{flex:1}
+.rung h3{font-size:22px}
+.badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.badge{background:var(--bg2);border-radius:14px;padding:12px;text-align:center;display:grid;justify-items:center;gap:4px}
+.badge svg{width:52px;height:52px}
+.badge h3{font-size:18px}
+.badge p{margin:0;font-size:12.5px;color:var(--mut);line-height:1.3}
+.badge.lock svg{filter:grayscale(1);opacity:.35}
+.badge.lock h3{color:var(--mut)}
+.sec{font-size:24px;margin:22px 0 10px}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--acc);color:#2a0d05;font-weight:700;padding:10px 18px;border-radius:999px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:up .25s ease-out;max-width:90vw;text-align:center}
+.roll{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px;counter-reset:r}
+.roll li{background:var(--bg3);border-radius:10px;padding:8px 12px;font-size:15px}
+.save{font-size:12px;color:var(--mut);text-align:center;margin-top:18px}
+details{background:var(--bg2);border-radius:14px;padding:10px 14px;margin-top:16px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+details ul{padding-inline-start:18px;font-size:14px}
+
+.slot{padding:0}
+.slotmain{display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:start;padding:14px;width:100%;min-height:174px}
+.lock{position:absolute;top:8px;right:6px;width:44px;border-radius:50%;color:var(--mut);display:grid;place-items:center}
+.lock[aria-pressed=true]{color:var(--bg);background:var(--ink)}
+.slot.gold{border-color:#ffd36b}
+.slot.jack{box-shadow:inset 0 0 0 2px #ffd36b}
+.jk{color:#ffd36b}
+.day{background:var(--bg);color:var(--ink);border-radius:6px;padding:1px 6px;font-size:12px;margin-inline-start:4px}
+.spinning h3{color:#ffd36b;filter:blur(.5px)}
+.spinbar{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:10px;margin-top:14px}
+.spin{font:800 28px "Barlow Condensed",sans-serif;min-height:58px}
+.goldbtn{background:#ffd36b;color:#3a2a00}
+.btn:disabled{opacity:.5}
+.goldtag{font:700 13px Barlow,sans-serif;background:#ffd36b;color:#3a2a00;border-radius:6px;padding:2px 8px;vertical-align:middle}
+.meter{background:var(--bg2);border-radius:16px;padding:12px 14px;margin-bottom:12px;display:grid;gap:6px}
+.mrow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.meter strong{font:800 28px "Barlow Condensed",sans-serif}.meter strong span{font-size:16px;color:var(--mut)}
+.meter .bar{position:relative;background:var(--bg)}.meter .bar em{position:absolute;top:0;bottom:0;width:3px;background:#ffd36b}
+.meter.g .bar i{background:linear-gradient(90deg,#ffd36b,#fff0b8)}
+.bar.thick{height:16px;border-radius:9px}
+.center{text-align:center}
+.big{font-size:34px;margin:4px 0 12px}.big .note,.sec .note{font:500 14px Barlow,sans-serif}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.tiles div{background:var(--bg2);border-radius:14px;padding:10px 12px}
+.tiles strong{display:block;font:800 26px/1.05 "Barlow Condensed",sans-serif}.tiles span{font-size:13px;color:var(--mut)}
+.wchart{background:var(--bg2);border-radius:16px;padding:14px 44px 8px 10px}
+.plot{position:relative;height:150px;display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;align-items:end}
+.plot i{display:block;border-radius:4px 4px 0 0;min-height:2px}
+.tl{position:absolute;left:0;right:0;border-top:1.5px dashed var(--acc);height:0}.tl span{position:absolute;right:-38px;top:-9px;font-size:11px;color:var(--acc)}
+.tl.g{border-color:#ffd36b}.tl.g span{color:#ffd36b}
+.lbls{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:6px;font-size:11px;color:var(--mut);text-align:center;margin-top:4px}
+.hbars{display:grid;gap:8px}.hbars>div{display:grid;grid-template-columns:44px minmax(0,1fr) 32px;gap:8px;align-items:center;font-size:14px}
+.hb{height:12px;background:var(--bg2);border-radius:6px;overflow:hidden}.hb i{display:block;height:100%}
+.prs{list-style:none;padding:0;margin:0;display:grid;gap:6px}.prs li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;background:var(--bg2);border-radius:12px;padding:8px 12px;align-items:center}
+.prs strong{font:700 20px "Barlow Condensed",sans-serif;text-align:end}.prs .note{grid-column:1/-1}
+.prform{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto;gap:8px;margin:14px 0 4px;align-items:end}
+.prform label{font-size:13px;color:var(--mut);display:grid;gap:4px}
+select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 8px;min-height:44px;width:100%}
+.jackbox{background:#ffd36b;color:#3a2a00;border-radius:12px;padding:10px 12px}
+.lbl{display:grid;gap:4px}
+@media(max-width:420px){.prform{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.prform .btn{grid-column:1/-1}}
+
+.fullweek .n{flex:none}
+.term{display:inline;min-height:0;padding:0;font:inherit;color:inherit;text-decoration:underline dotted;text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:help}
+.blocks b .term{color:inherit}
+.termbox{background:var(--bg2);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.termbox ul{margin:6px 0 0;padding-inline-start:18px;display:grid;gap:4px;color:var(--mut)}.termbox strong{color:var(--ink)}
+.pop{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 76px);max-width:560px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:16px;padding:12px 8px 12px 16px;z-index:40;display:flex;gap:8px;align-items:flex-start;box-shadow:0 10px 30px rgba(0,0,0,.4);animation:up .2s ease-out}
+.pop p{margin:4px 0 0;font-size:15px;line-height:1.4}.pop .x{background:rgba(6,40,58,.1);color:var(--bg)}
+.gloss{margin:0;display:grid;gap:8px}.gloss div{background:var(--bg2);border-radius:12px;padding:10px 12px}
+.gloss dt{font:700 20px "Barlow Condensed",sans-serif}.gloss dt span{font:500 14px Barlow,sans-serif;color:var(--mut)}.gloss dd{margin:2px 0 0;font-size:15px;color:var(--mut)}
+
+.bkb{border:1px solid var(--acc,#ff6b4a);color:var(--ink)}.bkb p{margin:0 0 8px}.bkb .actions{margin:0}
+.banner{display:block;width:100%;text-align:start;background:var(--bg2);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px;color:var(--mut);line-height:1.4}
+.banner.rec{background:#1d5a4f;color:var(--ink)}
+.gymb{color:var(--ink);border:1.5px dashed var(--acc);background:transparent}
+.lvchip{font-weight:700;color:var(--ink);background:var(--bg);border-radius:5px;padding:0 5px;margin-inline-end:2px}
+.dose{background:var(--bg2);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14.5px}
+.dose p{margin:6px 0 0}
+.lvls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.lvls span{text-align:center;border-radius:6px;padding:3px 0;font-weight:700;font-size:13px;background:var(--bg);color:var(--mut)}
+.lvls span.past{background:var(--bg3);color:var(--ink)}.lvls span.on{background:var(--c,var(--acc));color:var(--bg)}
+.swapbox{background:#3a2f12;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px}.swapbox ul{margin:4px 0 0;padding-inline-start:18px}
+details.full{margin:0 0 12px}
+.rate{border:0;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.rate legend{margin-bottom:6px}
+.rate label{position:relative}
+.rate input{position:absolute;opacity:0;width:1px;height:1px}
+.rate span{display:grid;place-items:center;min-height:48px;border-radius:12px;background:var(--bg2);font-weight:600;text-align:center;padding:4px;cursor:pointer}
+.rate input:checked+span{background:var(--c,var(--acc));color:var(--bg)}
+.rate input:focus-visible+span{outline:3px solid var(--acc);outline-offset:2px}
+.eqgrid{display:flex;flex-wrap:wrap;gap:8px}
+.eqgrid .chip[aria-pressed=false]{background:transparent;border:1px solid var(--line);color:var(--mut)}
+.deckhead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.needs{color:#ffd36b!important;font-weight:600}
+
+.implist{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}
+.imp{background:var(--bg2);border-radius:12px;padding:8px 12px;opacity:.6}.imp.on{opacity:1}
+.impchk{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.4;min-height:44px}
+.impchk input{width:22px;height:22px;min-height:0;margin-top:2px;flex:none;accent-color:var(--acc)}
+.impopts{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.impopts select{width:auto;flex:1 1 140px}
+.impbox{background:var(--bg2);border-radius:12px;padding:8px 12px;font-size:14px}
+.actions.center{justify-content:center}
+.privacy{background:var(--bg2);border-radius:14px;padding:12px 14px}.privacy p{margin:0;font-size:15px}
+
+.plain{display:block;margin-top:4px;font-size:14px;color:var(--mut);line-height:1.4}
+.targets{background:#123f3a;border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14.5px}.targets ul{margin:4px 0 0;padding-inline-start:18px;display:grid;gap:4px}
+.numgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.numcard{background:var(--bg2);border-radius:14px;padding:10px 12px;display:grid;gap:2px}
+.numcard .nh{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:13px;color:var(--mut)}
+.numcard strong{font:800 26px/1.1 "Barlow Condensed",sans-serif}.numcard em{font:500 13px Barlow,sans-serif;color:var(--mut)}
+.numcard p{margin:0}
+.spark{width:70px;height:22px;flex:none}
+.inl{display:flex;gap:6px;margin-top:6px}.inl input{flex:1}
+.zones{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-top:10px}
+.zones div{background:var(--bg3);border-radius:10px;padding:6px 8px;display:grid;font-size:13px}.zones b{font:700 16px "Barlow Condensed",sans-serif}.zones em{font-style:normal;color:var(--mut);font-size:12px}
+#liftf{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,.7fr)}#liftf .btn{grid-column:1/-1}
+details.watch{margin:0}.wgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.fan{position:fixed;inset:0;z-index:50;background:rgba(0,10,16,.7);display:grid;place-items:center;padding:20px}
+.fanbox{position:relative;background:var(--bg);border:3px solid #ffd36b;border-radius:24px;padding:28px 24px 20px;text-align:center;max-width:360px;width:100%;overflow:hidden;animation:pop .45s cubic-bezier(.2,1.6,.4,1)}
+.fanbox h2{font-size:44px;color:#ffd36b;position:relative}.fanbox p{position:relative;margin:10px 0}.fanbox b{color:#ffd36b}
+.fx{font:800 30px "Barlow Condensed",sans-serif;color:var(--acc)}
+.burst{position:absolute;inset:-40%;background:repeating-conic-gradient(rgba(255,211,107,.18) 0 10deg,transparent 10deg 20deg);animation:spin 8s linear infinite}
+@keyframes pop{from{transform:scale(.6);opacity:0}}@keyframes spin{to{transform:rotate(360deg)}}
+
+.tline{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px;font-size:14px}
+.tline li{display:grid;grid-template-columns:5.6em minmax(0,1fr);gap:8px;padding:4px 8px;border-radius:8px;background:var(--bg)}
+.tline span{font-variant-numeric:tabular-nums;color:var(--c,var(--acc));font-weight:600}
+.tline li.rep{grid-template-columns:minmax(0,1fr);color:var(--mut);font-style:italic}.tline li.rep span{display:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:40px 0;color:#9cc3c9">Loading your deck…</p></div>
+<template id="shell" data-k><nav class="tabs" aria-label="Sections">
+<button data-tab="week"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Week</button>
+<button data-tab="deck"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="6" y="3" width="13" height="17" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h10"/></svg>Deck</button>
+<button data-tab="stats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Stats</button>
+<button data-tab="weigh"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg>Weigh-in</button>
+<button data-tab="badges"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg>Badges</button>
+<button data-tab="glossary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h11a3 3 0 0 1 3 3v13H7a3 3 0 0 1-3-3z"/><path d="M4 17a3 3 0 0 1 3-3h11M8 8h6"/></svg>Glossary</button>
+</nav></template>
+
+<script id="main" data-k>
+{
+/* K(id, sport, level, minutes, name, focus, why, blocks "Label | detail ## Label | detail", sources, extra) */
+const K=(id,s,l,m,n,f,why,b,src,x)=>Object.assign({id,s,l,m,n,f,why,b:b.split(' ## ').map(p=>p.split(' | ')),src},x||{});
+const C=[
+// ---------------- SWIM (about 60 min) ----------------
+K('sw1','swim',1,60,'Long & Smooth','endurance','Aerobic base. Long, relaxed reps that teach you to hold form when tired.','Warm-up · 600 | 400 easy free, 4×50 drill (catch-up / fingertip drag), 15s rest ## Main · 1,800 | 3×600 steady (RPE 5/10), 30s rest. Middle one with pull buoy ## Cool-down · 200 | Easy choice stroke',[1],{tot:2600}),
+K('sw2','swim',1,55,'Drill Shop','skills','Technique day. Cheap speed: fix the catch and you go faster for free.','Warm-up · 300 | Easy free ## Drills · 400 | 8×50 as 25 drill / 25 swim: single-arm, 6-kick switch, fist, catch-up ## Build · 600 | 6×100 build each 100 from easy to strong, 20s rest ## Pull · 600 | 4×150 pull with paddles, long smooth strokes ## Cool-down · 300 | 8×25 fast-but-relaxed on 20s, then 100 easy',[1],{tot:2200}),
+K('sw3','swim',1,50,'Sunday Cruise','recovery','Recovery swim with variety. Good on a tired week.','Warm-up · 400 | Continuous easy, breathing every 3 ## Mix · 1,000 | 10×100 alternating free / backstroke, 20s rest ## Pull · 400 | Pull buoy, bilateral breathing ## Finish · 200 | Choice, easy',[1],{tot:2000}),
+K('sw4','swim',2,60,'CSS Ladder','threshold','Threshold work at Critical Swim Speed, the pace you can hold for about 1,500m.','Warm-up · 600 | 400 easy + 4×50 build ## Main · 1,600 | 100-200-300-400-300-200-100 at CSS +2s/100. Rest 15s per 100 swum ## Cool-down · 200 | Easy',[0],{tot:2400}),
+K('sw5','swim',2,60,'Open Water Sim','race','Race skills in the pool: sighting, dead-stop starts, surging.','Warm-up · 300 | Easy ## Main · 3 rounds | 400 continuous, sight every 6 strokes (lift eyes, not head), then 4×50 hard from a dead stop with no wall push, then 100 easy ## Cool-down · 200 | Easy backstroke / free',[1],{tot:2600}),
+K('sw6','swim',2,55,'Paddle Power','strength','Pull-heavy set that builds the lats and shoulders you use to paddle a board.','Warm-up · 400 | Easy + 4×25 fast ## Main · 1,200 | 4×300 pull with buoy + paddles, strong (RPE 6–7), 30s rest ## Kick · 400 | 8×50 kick with board, 15s rest ## Fast · 300 | 6×50 fast, 20s rest ## Cool-down · 200 | Easy',[1,10],{tot:2500}),
+K('sw7','swim',3,60,'CSS Hammer','threshold','The classic threshold builder. Holding pace on short rest is the whole game.','Warm-up · 600 | 400 easy + 4×50 descend 1→4 ## Main · 1,600 | 8×200 at CSS pace, 15s rest. Hold the same split on every rep ## Cool-down · 300 | Easy, long strokes',[0],{tot:2500}),
+K('sw8','swim',3,60,'Red Mist 100s','speed','Above-threshold reps. Short, sharp and a little bit spicy.','Warm-up · 500 | 300 easy, 4×50 build ## Main · 3 rounds | 5×100 at CSS −2s/100 on 10s rest, then 100 easy (60s between rounds) ## Cool-down · 200 | Easy',[0],{tot:2500}),
+K('sw9','swim',1,60,'Pull Buoy Long Haul','endurance','Upper-body endurance with your legs resting. Paddling stamina in disguise.','Warm-up · 400 | Easy free, last 100 build ## Main · 2,000 | 5×400 pull with buoy, steady (RPE 5), 30s rest ## Cool-down · 200 | Easy kick and swim',[1,14],{tot:2600}),
+K('sw10','swim',2,60,'Broken 400s','threshold','Race-pace 400s split into bite-size 100s, so you hold form the whole way.','Warm-up · 500 | 300 easy, 4×50 drill/swim ## Main · 1,600 | 4×400, each swum as 4×100 at CSS +3s on 5s rest. 45s between 400s ## Cool-down · 300 | Easy',[0],{tot:2400}),
+K('sw11','swim',3,60,'Descending 50s','speed','Every 50 a little faster. Teaches pacing and finishes with real speed.','Warm-up · 600 | 400 easy, 4×50 build ## Main · 3 rounds | 8×50 descend 1→4 twice on 15s rest, then 200 easy pull ## Cool-down · 200 | Easy',[0],{tot:2600}),
+K('sw12','swim',2,50,'Sight & Surge','race','Race starts are chaos. This rehearses the surge, the sighting and the settle.','Warm-up · 400 | Easy ## Main · 1,200 | 6×200 as 50 fast + 150 steady, sight every 6 strokes, 20s rest ## Polo · 200 | 8×25 head-up water-polo free, 15s rest ## Cool-down · 200 | Easy',[1],{tot:2000}),
+K('sw13','swim',1,55,'Kick Builder','skills','A stronger kick holds your body high in the water and saves the arms.','Warm-up · 300 | Easy ## Kick · 600 | 6×100 kick with fins and board, 20s rest ## Swim · 800 | 4×200 smooth, focus on a steady 2-beat kick ## Choice · 400 | 8×50 choice, 15s ## Cool-down · 200 | Easy',[1],{tot:2300}),
+K('sw14','swim',3,60,'Threshold 300s','threshold','Longer threshold reps. Builds the engine for a 1.9km race swim.','Warm-up · 600 | 400 easy + 4×50 build ## Main · 1,800 | 6×300 at CSS pace, 20s rest ## Cool-down · 200 | Easy',[0],{tot:2600}),
+K('sw15','swim',2,55,'Pyramid of Power','threshold','Up the pyramid and back down. Rest is short, so the top is the test.','Warm-up · 500 | 300 easy, 4×50 build ## Main · 1,250 | 50-100-150-200-250-200-150-100-50 at CSS +3s, 15s rest ## Pull · 400 | Easy pull ## Cool-down · 200 | Easy',[0],{tot:2350}),
+K('sw16','swim',3,55,'1500 Time Trial','race','Swim a full Olympic-distance swim at race effort and log your time as a PR.','Warm-up · 500 | 300 easy, 4×50 build ## Main · 1,500 | Continuous at race effort. Time it and log it under PRs ## Sprints · 200 | 8×25 fast, 20s rest ## Cool-down · 200 | Easy',[0],{tot:2400}),
+K('sw17','swim',1,60,'Ocean Swim','race','Open water at easy effort. Real sighting, real chop, real fun. Always with a buddy.','Safety | Bright cap, wetsuit or tow float, a buddy, and a beach with lifeguards or calm conditions ## Main · 45–55 min | Steady swim between landmarks. Sight every 6–8 strokes ## Skills | Practice 3 beach starts and 3 turns around a buoy or marker',[1],{tot:2500}),
+K('sw18','swim',2,55,'Fins & Feel','speed','Fins let you feel fast body position. Then you keep that feel without them.','Warm-up · 400 | Easy ## Fins · 1,000 | 10×100 with fins at fast pace, 20s rest ## No fins · 600 | 6×100 holding the same body line, 20s rest ## Cool-down · 200 | Easy',[1],{tot:2200}),
+K('sw19','swim',3,50,'Lactate 100s','speed','Hard 100s with full rest. Quality over quantity.','Warm-up · 600 | 400 easy, 4×50 build ## Main · 1,200 | 12×100 at CSS −3s/100, 30s rest ## Pull · 200 | Easy ## Cool-down · 300 | Easy',[0],{tot:2300}),
+K('sw20','swim',1,50,'Bilateral Builder','skills','Breathing on both sides keeps your stroke even and helps you sight in waves.','Warm-up · 400 | Easy, breathe every 3 ## Main · 800 | 8×100 breathing every 3 for 75, every 5 for 25. Relaxed, never forced ## Pull · 600 | 4×150 pull, breathe every 3 ## Cool-down · 200 | Easy',[1],{tot:2000}),
+K('sw21','swim',2,55,'Medley Mix','variety','Other strokes work different muscles and break up the black line.','Warm-up · 400 | Easy free ## Medley · 800 | 8×100 in order: back, breast, free, choice (swap fly for free), 20s rest ## Free · 800 | 4×200 steady ## Cool-down · 200 | Easy',[1],{tot:2200}),
+K('sw22','swim',3,50,'Fast Finish Ladder','speed','Each rep shorter and faster than the last. You finish at your quickest.','Warm-up · 500 | Easy + drills ## Main · 1,000 | 400-300-200-100, each faster (start CSS +3s, end CSS −3s), 30s rest ## Sprints · 400 | 8×50 hard, 20s rest ## Cool-down · 200 | Easy',[0],{tot:2100}),
+K('sw23','swim',2,50,'Arms-Only Grinder','strength','Ankle band or buoy, no kick. The closest thing to paddling out through a set.','Warm-up · 400 | Easy ## Main · 1,200 | 6×200 pull with an ankle band (or buoy), strong, 30s rest ## Fast · 300 | 6×50 fast free, 20s rest ## Cool-down · 200 | Easy',[1,14],{tot:2100}),
+K('sw24','swim',1,55,'Steady 2K','endurance','One long continuous swim. Simple, meditative and great for confidence.','Warm-up · 300 | Easy ## Main · 2,000 | Continuous at easy-moderate effort. Note your time ## Cool-down · 200 | Easy',[1],{tot:2500}),
+K('sw25','swim',3,55,'Swim Golf','skills','Strokes plus seconds per 50 is your score. Lower is better, just like golf.','Warm-up · 400 | Easy ## Golf · 400 | 8×50: count strokes, add your time in seconds. Try to beat your first score ## Main · 1,200 | 6×200 at CSS −1s, 20s rest ## Cool-down · 200 | Easy',[0],{tot:2200}),
+// ---------------- BIKE (about 60 min, % of FTP or RPE) ----------------
+K('bk1','bike',1,60,'Zone 2 Cruise','endurance','Fat-burning aerobic engine. Conversational, steady and easy to repeat.','Main · 60 min | 60–70% of FTP (RPE 3–4). Nose-breathing pace ## Every 10 min | 1 min spin-up at 100+ rpm, then settle back ## Fuel | Bottle of water. No snack needed for an hour',[4]),
+K('bk2','bike',1,60,'Spin & Skills','skills','Easy spin that sharpens your pedal stroke. Great the day after lifting.','Warm-up · 10 min | Easy ## Main · 40 min | 4 rounds: 5 min easy at 90 rpm, 3 min single-leg drills (30s each leg), 2 min high cadence 105+ ## Cool-down · 10 min | Easy spin',[4]),
+K('bk3','bike',2,60,'Sweet Spot 3×12','threshold','The most fitness per minute: hard enough to build, easy enough to recover from.','Warm-up · 10 min | Build from easy to 75% ## Main · 44 min | 3×12 min at 88–93% of FTP (RPE 6–7), 4 min easy between ## Cool-down · 6 min | Easy spin',[2,4]),
+K('bk4','bike',2,60,'Race-Pace 2×20','race','Rehearse 70.3 power. Practice sitting in aero and drinking on the move.','Warm-up · 10 min | Easy with 3×1 min at 90+ rpm ## Main · 45 min | 2×20 min at 78–83% of FTP (RPE 6), 5 min easy between. Sip every 10 min ## Cool-down · 5 min | Easy',[4]),
+K('bk5','bike',2,60,'Big Gear Climber','strength','Low-cadence reps build push for hills and headwinds without the gym.','Warm-up · 12 min | Easy, last 2 min at 85% ## Main · 40 min | 5×5 min at 85–90% of FTP at 55–65 rpm, 3 min easy spin between. Outside: 5 hill repeats ## Cool-down · 8 min | High cadence, easy ## Knees | If knees complain, raise cadence to 75',[3]),
+K('bk6','bike',2,60,'Brick Lite','race','Bike-to-run practice. Log a run the same day too and you earn Brick Layer.','Bike · 45 min | 35 min at 65–75% of FTP, then 10 min at race pace (80%) ## Transition | Shoes on fast. Under 3 min ## Run · 10–15 min | First 5 min easy with short strides, then settle. Legs feel weird, and that is the point',[4]),
+K('bk7','bike',3,60,'VO2 5×4','speed','Raises the ceiling. The session that makes every other pace feel easier.','Warm-up · 15 min | Easy, with 3×30s spin-ups ## Main · 36 min | 5×4 min at 106–120% of FTP (RPE 9), 4 min easy between ## Cool-down · 9 min | Easy spin',[3,4]),
+K('bk8','bike',3,60,'Over-Unders','threshold','Teaches you to surge above threshold and recover while still working.','Warm-up · 12 min | Build to 80% ## Main · 3 sets | 3 rounds of 2 min at 95% + 1 min at 105% (9 min per set), 5 min easy between ## Cool-down · 11 min | Easy',[3,4]),
+K('bk9','bike',3,60,'30-30 Blitz','speed','Short, sharp microbursts. Over before you get bored.','Warm-up · 12 min | Easy, 2×1 min at 100% ## Main · 3 sets | 8 rounds of 30s at 120–130% + 30s easy, 5 min easy between sets ## Cool-down · 14 min | Zone 2, settle the heart rate',[3]),
+K('bk10','bike',1,60,'Coffee Ride','recovery','Easy outdoor loop that ends at a café. Zone 2 with a reward built in.','Main · 50 min | Easy (RPE 3), flat or rolling roads ## Stop | Coffee. Earned ## Home · 10 min | Easy spin',[4]),
+K('bk11','bike',2,60,'Tempo Pyramid','threshold','Five steps of tempo work. The middle one is the longest and the hardest to hold.','Warm-up · 10 min | Easy ## Main · 45 min | 4-8-12-8-4 min at 80–85% of FTP, 2 min easy between ## Cool-down · 5 min | Easy',[4]),
+K('bk12','bike',3,60,'Threshold 2×15','threshold','Right at FTP. Mental toughness training as much as physical.','Warm-up · 15 min | Build, with 2×1 min at 100% ## Main · 35 min | 2×15 min at 95–100% of FTP (RPE 8), 5 min easy between ## Cool-down · 10 min | Easy',[3,4]),
+K('bk13','bike',3,60,'Hill Repeats','strength','Outdoor climbs at hard effort. Climb strong, roll down easy.','Warm-up · 15 min | Easy to the bottom of a 3–4 min climb ## Main · 6 reps | 3 min up at 105–110% of FTP (RPE 8–9), seated for 2, standing for 1. Roll down to recover ## Cool-down · 10 min | Easy',[3]),
+K('bk14','bike',1,60,'Cadence Pyramid','skills','Smooth pedalling at every rpm makes you efficient on any terrain.','Warm-up · 10 min | Easy ## Main · 42 min | 6 min each at 80, 90, 100, 110, 100, 90, 80 rpm. Zone 2 power the whole way ## Cool-down · 8 min | Easy',[4]),
+K('bk15','bike',1,45,'Recovery Spin','recovery','Short and easy. Flushes the legs after a hard run or a big week.','Main · 45 min | 55–65% of FTP (RPE 2–3), 90 rpm ## Rule | If it feels like training, go easier',[4]),
+K('bk16','bike',3,60,'Sprint Ladder','power','Ten all-out sprints with full recovery. Pure power and big watts.','Warm-up · 15 min | Easy, with 3 spin-ups ## Main · 30 min | 10×15s max sprint, 2:45 easy between ## Cool-down · 15 min | Zone 2',[3]),
+K('bk17','bike',2,60,'Sweet Spot 2×20','threshold','Longer sweet spot blocks. The bread and butter of 70.3 bike fitness.','Warm-up · 10 min | Build to 75% ## Main · 45 min | 2×20 min at 88–93% of FTP, 5 min easy between ## Cool-down · 5 min | Easy',[2]),
+K('bk18','bike',3,60,'Race Simulation','race','Race power with surges for passing. Practice your race-day fuel.','Warm-up · 10 min | Easy ## Main · 40 min | At 70.3 race power (78–83%), with a 1 min surge to 110% every 6 min ## Fuel | One gel or bar at 20 min, sip every 10 ## Cool-down · 10 min | Easy',[4]),
+K('bk19','bike',3,60,'Peloton Surges','speed','Like a fast group ride: steady, then repeated attacks.','Warm-up · 20 min | Zone 2 ## Main · 30 min | 10 rounds of 1 min at 110–115% + 2 min at 85% ## Cool-down · 10 min | Easy',[3,4]),
+K('bk20','bike',1,60,'Z2 + Standing Bursts','endurance','Aerobic ride with short standing efforts to wake up the legs.','Main · 60 min | Zone 2 (60–70% of FTP) ## Bursts | Every 8 min, 20s out of the saddle at 120%, then sit and settle',[4]),
+K('bk21','bike',2,60,'Negative Split Hour','endurance','Start easy, finish strong. Trains you to pace a race well.','Warm-up · 10 min | Easy ## Part 1 · 25 min | Zone 2 ## Part 2 · 20 min | Tempo at 80–85% of FTP ## Cool-down · 5 min | Easy',[4]),
+K('bk22','bike',3,60,'40/20s','speed','40 seconds hard, 20 easy. Short rest makes it sneaky-tough.','Warm-up · 12 min | Build to 80% ## Main · 3 sets | 10 rounds of 40s at 120% + 20s easy, 5 min easy between sets ## Cool-down · 13 min | Easy',[3]),
+K('bk23','bike',2,60,'Aero Endurance','race','Long blocks in aero. Builds comfort and core strength in your race position.','Warm-up · 10 min | Easy ## Main · 45 min | 3×13 min in aero at 75–80% of FTP, 2 min sitting up easy between. Drink in aero ## Cool-down · 5 min | Easy',[4]),
+K('bk24','bike',3,60,'Threshold Ladder','threshold','4-6-8-6-4 at threshold. The middle rep is the summit.','Warm-up · 12 min | Build ## Main · 40 min | 4-6-8-6-4 min at 95–100% of FTP, 3 min easy between ## Cool-down · 8 min | Easy',[3,4]),
+K('bk25','bike',1,60,'Explorer Loop','variety','Ride a road you have never ridden. Zone 2, stop for the view.','Main · 60 min | New route, easy-moderate effort ## Bonus | Photo at the best viewpoint',[4]),
+// ---------------- RUN (30–40 min, fun first) ----------------
+K('rn1','run',1,32,'Easy + Strides','endurance','Chill run that ends feeling fast. Strides fix form without fatigue.','Main · 25 min | Conversational. If you cannot talk, slow down ## Strides · 6×20s | Accelerate to fast-not-sprint, walk back to recover',[7]),
+K('rn2','run',1,35,'Beach Run & Plunge','variety','Low tide, firm sand, ocean dip at the end. Hard to call that a chore.','Main · 30 min | Easy on firm wet sand near the water line ## Finish · 5 min | 4×20s barefoot strides if the sand is smooth ## Reward | Straight into the ocean',[7]),
+K('rn3','run',1,32,'Run-Walk Reset','recovery','For heavy-leg weeks. Keeps the habit without the grind.','Main · 32 min | 8 rounds of 3 min easy run + 1 min brisk walk ## Rule | No watch pace. Effort only',[5]),
+K('rn4','run',2,33,'Lamppost Fartlek','speed','Fartlek means speed play. Let the street set the intervals.','Warm-up · 10 min | Easy ## Main · 15 min | Run hard to the next lamppost, jog the next two. Repeat ## Cool-down · 8 min | Easy',[6]),
+K('rn5','run',2,35,'Playlist Fartlek','speed','Your music runs the workout. Choruses are fast, verses are easy.','Warm-up · 2 songs | Easy ## Main · 5 songs | Push every chorus (RPE 7–8), jog every verse ## Cool-down · 1 song | Easy walk or jog',[6,7]),
+K('rn6','run',2,35,'Trail Explorer','variety','New trail every time. Run by feel, power-hike the steep bits.','Main · 35 min | Pick a trail you have not run. Easy-moderate effort ## Hills | Hike anything steep. Run the flats and downhills light ## Bonus | Stop for the view. It counts',[5]),
+K('rn7','run',2,35,'Run Roulette','speed','Tap Roll and the app deals you random intervals. No two runs the same.','Warm-up · 8 min | Easy ## Main · about 18 min | Roll below for 8 random efforts. Jog the same time after each ## Cool-down · 8 min | Easy',[5,6],{roll:1}),
+K('rn8','run',3,35,'Minute On, Minute Off','speed','Simple and brutal. Done in 20 minutes of actual work.','Warm-up · 10 min | Easy ## Main · 20 min | 10 rounds of 1 min hard (RPE 8) + 1 min jog ## Cool-down · 5 min | Easy',[6]),
+K('rn9','run',3,35,'Hill Hustle','strength','Hills are speedwork in disguise, and easier on the joints than flat sprints.','Warm-up · 10 min | Easy to the bottom of a hill ## Main · 8×45s | Hard uphill, tall posture, drive the arms. Jog down to recover ## Cool-down · 8 min | Easy',[7]),
+K('rn10','run',3,36,'Mona Fartlek','threshold','A famous coach-designed fartlek: 20 minutes of on-offs that fly by.','Warm-up · 8 min | Easy ## Main · 20 min | 2×90s, 4×60s, 4×30s, 4×15s hard, each followed by the same time as a float (steady, not walking) ## Cool-down · 8 min | Easy',[6]),
+K('rn11','run',2,35,'Map Art Run','variety','Plan a route that draws a shape on your GPS map. A wave, a fish, your initials.','Plan | Sketch a shape on a map before you go, about 5 km ## Main · 30–35 min | Easy-moderate effort while you draw it ## Share | Screenshot the result',[5]),
+K('rn12','run',3,36,'Up & Down Ladder','threshold','1-2-3-2-1 minutes hard. The top step is three minutes of focus.','Warm-up · 10 min | Easy ## Main · 16 min | 1-2-3-2-1 min hard (RPE 8), jogging half the time after each ## Cool-down · 10 min | Easy',[6]),
+K('rn13','run',1,35,'Podcast Plod','recovery','Pick an episode and run until it ends. Easy pace, zero thinking.','Main · 30–40 min | Easy, conversational. Done when the episode ends ## Rule | If you can not follow the story, you are running too fast',[5]),
+K('rn14','run',2,32,'Beat Your Ghost','threshold','Out easy, home faster. The run back is a race against the run out.','Out · 15 min | Easy, then turn around ## Back | Get home faster than you got out. Push the last 5 min ## Cool-down · 2 min | Walk',[5,7]),
+K('rn15','run',2,35,'Tempo Sandwich','threshold','Easy bread, tempo filling. The core session for running off the bike.','Warm-up · 10 min | Easy ## Tempo · 15 min | Comfortably hard (RPE 6–7). Short sentences only ## Cool-down · 10 min | Easy',[5]),
+K('rn16','run',3,32,'30-30 Shuttles','speed','Thirty seconds fast, thirty easy, on grass. Over quickly and kind to the legs.','Warm-up · 10 min | Easy ## Main · 12 min | 12 rounds of 30s fast (RPE 8–9) + 30s jog on a field ## Cool-down · 10 min | Easy',[6]),
+K('rn17','run',2,35,'Stairs & Bleachers','strength','Find a long staircase. Up quick, down slow, repeat.','Warm-up · 10 min | Easy to the stairs ## Main · 15 min | 8 rounds: climb quickly with light feet, walk down ## Cool-down · 10 min | Easy',[7]),
+K('rn18','run',1,30,'Grass Strides & Drills','skills','Better running form in half an hour. Easy on the joints.','Main · 20 min | Easy on grass or a park loop ## Drills · 5 min | A-skips, B-skips, high knees, butt kicks, 2×20m each ## Strides · 8×20s | Barefoot on grass if safe, walk back',[7]),
+K('rn19','run',3,30,'Off the Bike','race','The 70.3 secret weapon: running well on tired bike legs. Do it right after a ride.','When | Straight after any bike session ## Main · 25 min | 5 min easy, then 3×5 min at race effort with 1 min jog between ## Cool-down · 5 min | Walk and stretch',[5]),
+K('rn20','run',2,35,'Landmark Loop','variety','Pick five landmarks on a loop. Sprint the last 100m into each one.','Plan | Choose 5 landmarks about 1 km apart ## Main · 30 min | Easy between, hard for the last 100m to each landmark ## Cool-down · 5 min | Walk',[6]),
+K('rn21','run',1,40,'Trail Hike-Run','endurance','Mix of running and hiking on hilly trails. Long time on feet with low impact.','Main · 40 min | Run the flats and downhills, hike every uphill ## Effort | Easy. Enjoy the scenery',[5]),
+K('rn22','run',2,34,'Pick-Up Points','speed','Two minutes at a quick pace, two easy, six times. A classic for a reason.','Warm-up · 8 min | Easy ## Main · 24 min | 6 rounds of 2 min at 10K effort + 2 min easy ## Cool-down · 2 min | Walk',[6]),
+K('rn23','run',3,30,'Hill Sprints & Bounds','power','Ten-second hill sprints build power with almost no fatigue. Then bound like a kid.','Warm-up · 12 min | Easy ## Sprints · 10×10s | All-out up a steep hill, walk down fully recovered ## Bounds · 4×30m | Exaggerated springy strides on flat grass ## Cool-down · 6 min | Easy',[7]),
+K('rn24','run',2,35,'Countdown Fartlek','threshold','5-4-3-2-1 minutes, each one a little faster. You are always counting down.','Warm-up · 8 min | Easy ## Main · 20 min | 5-4-3-2-1 min, each faster (RPE 6 rising to 8), 1 min jog between ## Cool-down · 7 min | Easy',[6,12]),
+K('rn25','run',1,30,'Shakeout & Sunrise','recovery','An easy morning jog to catch the sunrise. Counts toward Dawn Patrol if early.','Main · 25 min | Very easy, no watch ## Finish · 5 min | 4 relaxed strides and a stretch with a view',[13]),
+// ---------------- LIFT (no heavy leg work; upper, core, surf, light plyos) ----------------
+K('lf1','lift',2,55,'Strength A: Pull Day','strength','Heavy upper pulling for a strong back and paddle. Legs only get light glute work.','Prep · 8 min | Band pull-aparts, scap pull-ups, T-spine rotations ## A · Weighted pull-up | 5×5 at RPE 7–8, 2–3 min rest ## B · Superset | Chest-supported row 4×8 + Face pulls 3×15 ## C · Superset | 1-arm cable row 3×10/side + Pallof press 3×10/side ## Legs (light) | Single-leg glute bridge 2×12/side ## Finisher | Dead hang 2× max time',[8,9],{vol:9000}),
+K('lf2','lift',2,55,'Strength B: Press Day','strength','Heavy upper pressing with core. Keeps strength while you cut, legs stay fresh.','Prep · 8 min | Band dislocates, push-up plus, dead bugs ## A · Bench press | 5×5 at RPE 7–8 ## B · Standing overhead press | 4×6 ## C · Superset | Dips 3×8–10 + Half-kneeling landmine press 3×8/side ## D · Core | Ab-wheel rollout 3×8 + Copenhagen plank 2×20s/side',[8,9],{vol:9000}),
+K('lf3','lift',2,50,'Surf Paddle Power','strength','Lats, rear delts and rotator cuff for longer paddles and quicker pop-ups.','Prep · 8 min | Wall slides, thread-the-needle, scap push-ups ## A · Pull-ups or lat pulldown | 4×8 ## B · Superset | Straight-arm cable pulldown 3×12 + Prone Y-T-W on incline bench 3×8 each ## C · Superset | Half-kneeling landmine press 3×8/side + Face pulls 3×15 ## D · Surf core | Prone paddle on a bench with light DBs 3×40s + Swiss-ball stir the pot 3×30s ## Finisher | Pop-ups 3×10, fast and quiet feet',[10,11,14],{vol:6000}),
+K('lf4','lift',2,50,'Shirtless Season','hypertrophy','Upper-body size work. Your legs are already big, so this one goes up top.','A · Incline DB press | 4×8–10 ## B · Chest-supported row | 4×10 ## C · DB lateral raise | 4×15, slow lowering ## D · Superset | Cable fly 3×12 + Push-ups to near failure ## E · Superset | DB curl 3×12 + Rope triceps pushdown 3×12 ## F · Abs | Hanging leg raise 3×10',[9],{vol:8000}),
+K('lf5','lift',3,45,'Engine Room Circuit','conditioning','Metabolic circuit for fat loss. Heart rate high, leg load light.','Prep · 6 min | Jump rope or easy row ## Main · 5 rounds | 15 KB swings (moderate bell), 12 push-ups, 10 bodyweight jump squats, 8/side renegade rows, 10 med-ball slams, 250m row. 90s rest between rounds ## Core · 6 min | Side plank 3×30s/side, hollow hold 3×20s',[11],{vol:5000}),
+K('lf6','lift',3,50,'Pop-Up Power','power','Explosive, athletic work: jumping, throwing, rotating. Light on the legs, fast on the board.','Prep · 8 min | Skips, lateral shuffles, hip airplanes ## A · Box jump | 4×4, step down ## B · Plyo push-up | 4×5 ## C · Superset | Rotational med-ball throw 3×6/side + Lateral bounds 3×5/side ## D · Turkish get-up | 3×2/side, slow ## Finisher | Surf pop-ups 3×10 for speed + Copenhagen plank 2×20s/side',[8,11],{vol:3000}),
+K('lf7','lift',1,40,'Mobility & Core Reset','mobility','Deload day. Hips, shoulders and spine that let you paddle, pop up and run without aches.','Flow · 15 min | World’s greatest stretch, 90/90 hip switches, cossack squats, T-spine rotations ## Shoulders · 10 min | Band dislocates, sleeper stretch, wall angels ## Core · 15 min | Dead bugs 3×10, bird dogs 3×8/side, side plank 3×30s, glute bridge 3×15',[10],{vol:0}),
+K('lf8','lift',3,40,'Pull-Up Pyramid','strength','Bodyweight pyramid: pull-ups and push-ups climbing up and back down.','Prep · 6 min | Hangs, scap pulls, push-up plus ## Main | Pull-ups 1-2-3-4-5-4-3-2-1 (with push-ups at double each rung: 2-4-6-8-10-8-6-4-2). Rest as needed ## Core | Hanging knee raises 3×12 ## Finisher | Max push-ups in 60s',[9],{vol:4000}),
+K('lf9','lift',2,45,'Shoulder Armor','mobility','Bulletproof the rotator cuff. Surfers and swimmers live and die by their shoulders.','A · Band external rotation | 3×15/side ## B · Cuban press | 3×10, light ## C · Prone Y-T-W | 3×8 each ## D · Landmine press | 3×8/side ## E · Scap pull-ups | 3×10 ## F · Face pulls | 3×15 ## Finisher | Wall angels 2×10',[10,14],{vol:3000}),
+K('lf10','lift',3,45,'Upper Body Power','power','Throw, press and pull with speed. Power for paddling into waves late.','Prep · 8 min | Band work, med-ball rotations ## A · Med-ball chest pass | 4×6, explosive ## B · Plyo push-ups | 4×5 ## C · Explosive pull-ups | 4×4, chest to bar ## D · Med-ball overhead slam | 3×8 ## E · Landmine push press | 3×5/side',[8],{vol:4000}),
+K('lf11','lift',2,40,'Core Crusher','core','A strong core links your paddle to your pop-up and your bike to your run.','A · Hanging leg raise | 4×10 ## B · Ab-wheel rollout | 3×10 ## C · Pallof press | 3×12/side ## D · Side plank with reach-through | 3×10/side ## E · Dragon flag negatives | 3×5 ## F · Suitcase carry | 3×30m/side',[11],{vol:2000}),
+K('lf12','lift',2,45,'Arms & Abs','hypertrophy','Pure aesthetics. Big arms and a visible midsection.','A · Superset | EZ-bar curl 4×10 + Close-grip push-up 4×12 ## B · Superset | Hammer curl 3×12 + Overhead triceps extension 3×12 ## C · Superset | Cable curl 3×15 + Rope pushdown 3×15 ## D · Abs circuit · 3 rounds | 12 cable crunches, 10 hanging knee raises, 30s plank',[9],{vol:6000}),
+K('lf13','lift',3,55,'Chest & Back Supersets','hypertrophy','Push-pull pairs with short rest. Big pump, high calorie burn.','A · Superset | Bench press 4×8 + Barbell row 4×8 ## B · Superset | Incline DB press 3×10 + Lat pulldown 3×10 ## C · Superset | Cable fly 3×12 + Seated cable row 3×12 ## D · Superset | Push-ups to failure + Inverted rows to failure',[9],{vol:12000}),
+K('lf14','lift',2,45,'Kettlebell Flow','conditioning','One moderate bell, lots of movement. Shoulders, grip, core and a hip hinge that stays light.','Prep · 5 min | Halos 10/side, prying goblet hold ## Main · 5 rounds | 10 swings, 5/side clean and press, 5/side bent-over row, 3/side windmill ## Finisher | Turkish get-up 2×2/side',[11],{vol:5000}),
+K('lf15','lift',1,35,'Hotel Room Bodyweight','conditioning','No gym needed. Push, pull with a band, plank, done.','Main · 4 rounds | 15 push-ups, 15 band rows, 10 pike push-ups, 12/side single-leg glute bridge, 40s plank ## Finisher | 3×10 pop-ups',[11],{vol:1000}),
+K('lf16','lift',3,45,'Paddle Endurance Circuit','conditioning','Simulates a long paddle-out: arms burning, core on, keep going.','Main · 4 rounds | 60s band paddle (prone on bench), 8/side renegade rows, 10 burpee pop-ups, 30s battle ropes, 30s prone Y hold. 90s rest ## Core · 5 min | Hollow rocks 3×15',[10,11,14],{vol:4000}),
+K('lf17','lift',2,50,'DB Upper Hypertrophy','hypertrophy','Dumbbells only. Fuller shoulders, chest and back.','A · Flat DB press | 4×10 ## B · 1-arm DB row | 4×10/side ## C · Arnold press | 3×10 ## D · DB pullover | 3×12 ## E · Lateral raise drop set | 2 sets ## F · Rear-delt fly | 3×15',[9],{vol:8000}),
+K('lf18','lift',1,40,'Yoga for Surfers','mobility','Hip openers, chest openers and balance. Feels great, surfs better.','Flow · 40 min | Sun salutations ×5, low lunge with twist, pigeon, cobra to child, warrior 2 to reverse warrior, tree pose, thread-the-needle, supine twist, 3 min breathing',[10],{vol:0}),
+K('lf19','lift',3,40,'Ropes & Slams','conditioning','Upper-body conditioning that torches calories and leaves the legs fresh.','Prep · 6 min | Band work, arm circles ## Main · 6 rounds | 30s battle ropes, 30s rest, 10 med-ball slams, 30s rest, 10 push-ups ## Finisher | Farmer carry 3×40m, moderate',[11],{vol:3000}),
+K('lf20','lift',2,45,'Rotational Power','power','Surf turns come from rotation. Train it with speed and control.','A · Cable woodchop | 3×10/side, high to low ## B · Landmine rotation | 3×8/side ## C · Med-ball side throw | 4×6/side ## D · Pallof press with walkout | 3×8/side ## E · Half-kneeling lift | 3×10/side',[8,11],{vol:4000}),
+K('lf21','lift',1,40,'Light Legs & Balance','mobility','The only leg day here: bodyweight and balance, to keep knees and ankles happy.','A · Single-leg balance reach | 3×8/side ## B · Bodyweight step-up | 3×10/side ## C · Lateral band walk | 3×15/side ## D · Single-leg RDL, light KB | 3×8/side ## E · Calf raise | 3×15 ## F · Copenhagen plank | 2×20s/side',[11],{vol:1500}),
+K('lf22','lift',3,45,'Gymnastic Strength','strength','Rings and bodyweight skills. Hard, humbling and great for the physique.','A · Ring rows | 4×10 ## B · Ring or bar dips | 4×8 ## C · L-sit | 5×15s ## D · Wall handstand hold | 4×30s ## E · Hollow body hold | 3×30s ## F · Arch hold | 3×30s',[9],{vol:3000}),
+K('lf23','lift',2,50,'V-Taper Back','hypertrophy','Wide lats, narrow waist. The shirtless look, built from the back.','A · Wide-grip pull-ups | 4×8 ## B · Lat pulldown | 3×12 ## C · Straight-arm pulldown | 3×15 ## D · Chest-supported row | 3×10 ## E · Rear-delt fly | 3×15 ## F · Hanging leg raise | 3×10',[9,10],{vol:8000}),
+K('lf24','lift',2,40,'Push-Pull EMOM','conditioning','Every minute on the minute for 40 minutes. The clock keeps you honest.','Main · 40 min EMOM | Minute 1: 6 pull-ups. Minute 2: 15 push-ups. Minute 3: 10 hanging knee raises. Minute 4: 20 band pull-aparts. Repeat 10 times',[9],{vol:3000}),
+K('lf25','lift',3,40,'Plyo & Pop-Up Speed','power','Springy, light-load jumping and fast pop-ups. Quick feet without heavy legs.','Prep · 8 min | Skips, pogo hops, hip mobility ## A · Pogo hops | 3×20 ## B · Skater jumps | 3×6/side ## C · Broad jump | 4×3, stick the landing ## D · Med-ball scoop toss | 3×5 ## E · Surf pop-ups | 4×8 for speed',[8,11],{vol:1500})
+];
+
+const SRC=[
+['The Triathlete: CSS threshold swim sets','https://thetriathlete.co.uk/sessions/threshold-swim-css-pace-sets/'],
+['Active.com: building swim endurance for triathlon','https://www.active.com/triathlon/articles/how-to-build-a-swim-training-plan-for-triathlon-endurance'],
+['TrainerRoad: sweet spot training','https://www.trainerroad.com/sweet-spot-training'],
+['BikeRadar: 60-minute turbo sessions','https://www.bikeradar.com/advice/fitness-and-training/60-minute-turbo-training-sessions/'],
+['TrainingPeaks: effective 60-minute cycling workouts','https://www.trainingpeaks.com/blog/effective-60-minute-cycling-workouts-for-busy-athletes/'],
+['TrainingPeaks: boredom-blasting run workouts','https://www.trainingpeaks.com/coach-blog/boredom-blasting-run-workouts/'],
+['Marathon Handbook: fartlek training, 8 creative workouts','https://marathonhandbook.com/fartlek-run-training/'],
+['Strength Running: fun running workouts','https://strengthrunning.com/2017/04/fun-running-workouts/'],
+['Luckin-Baldwin et al. 2021: strength training improves economy in triathletes','https://pubmed.ncbi.nlm.nih.gov/33571959/'],
+['Rønnestad & Mujika 2014: strength training for running and cycling','https://pubmed.ncbi.nlm.nih.gov/23914932/'],
+['The Inertia: shoulder exercises to improve paddling','https://www.theinertia.com/surf/the-top-5-shoulder-mobility-and-strengthening-exercises-to-improve-paddling/'],
+['ACE: surfing-inspired workout','https://www.acefitness.org/resources/everyone/blog/5493/surfing-inspired-workout/'],
+['Nike: what is fartlek training','https://www.nike.com/a/types-of-running-fartlek'],
+['ACE: 9 ways to make your run more fun','https://www.acefitness.org/acefit/healthy-living-article/60/6492/9-ways-to-make-your-run-more-fun'],
+['Harvard Health: exercises for paddle sports','https://www.health.harvard.edu/blog/power-your-paddle-sports-with-three-great-exercises-202204192726']
+];
+const SP={swim:{n:'Swim',c:'var(--swim)'},bike:{n:'Bike',c:'var(--bike)'},run:{n:'Run',c:'var(--run)'},lift:{n:'Lift',c:'var(--lift)'}};
+const ORDER=['swim','bike','run','lift'];
+const LV=['','Easy','Moderate','Hard'],MULT=[0,1,1.5,2];
+const TIERS=[{n:'Sprint',x:0,c:'#3cc8e8'},{n:'Olympic',x:1500,c:'#f7d046'},{n:'70.3',x:4000,c:'#ff6b9a'},{n:'Ironman',x:8000,c:'#ff6b4a'}];
+/* weight goal comes from the person's own saved data, never from the code */
+let START_LB=null,GOAL=null,MILES=[];
+function WT(){
+  const wi=[...(st.weigh||[])].sort((a,b)=>a.d<b.d?-1:1);
+  const g=st.goal||{};START_LB=g.start>0?g.start:(wi.length?wi[0].lb:null);GOAL=g.lb>0?g.lb:null;
+  if(!GOAL||!START_LB||START_LB<=GOAL){MILES=[];return}
+  const m=(g.miles||[]).filter(x=>x>GOAL&&x<START_LB).sort((a,b)=>b-a).slice(0,3);
+  MILES=m.length?m:[1,2,3].map(i=>Math.round(START_LB-(START_LB-GOAL)*i/4)).filter((x,i,a)=>x<START_LB&&x>GOAL&&a.indexOf(x)===i);
+}
+const TARGET=450,GOLD=600,GOLD_MULT=1.3,FREE_RESPINS=2,RESPIN_COST=25;
+const DAYS=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const JACK={swim:['Make it an open-water swim, with a buddy','Add 4×50 all-out at the end','Negative split every main-set rep'],bike:['Run 15 min straight off the bike','Do it before 7 AM','Add a 5 min all-out finish'],run:['Do it on the beach or a trail','Finish with 6 hill sprints','Run it within 2 hours of a ride'],lift:['Add a 100 push-up finisher','Add 3 min of total plank time','Finish with 50 pop-ups']};
+const PRS=[['swim100','Fastest 100m swim','time','low'],['css','CSS pace per 100m','time','low'],['swim1500','1,500m swim','time','low'],['run5k','5K run','time','low'],['bench','Bench press (heaviest set)','lb','high'],['wpull','Weighted pull-up (added)','lb','high'],['maxpull','Max strict pull-ups','reps','high'],['plank','Longest plank','time','high']];
+const ICON={
+swim:'<svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="21" cy="9" r="3"/><path d="M6 17l7-5 4 3 4-2"/><path d="M3 23c3 0 3-2 6-2s3 2 6 2 3-2 6-2 3 2 6 2"/></svg>',
+bike:'<svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="5"/><circle cx="24" cy="21" r="5"/><path d="M8 21l5-9h7l4 9M13 12l-2-4h-3M20 12l-3 9"/></svg>',
+run:'<svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="19" cy="6" r="3"/><path d="M12 14l5-3 4 4 4 1M17 11l-3 8 5 3-1 6M14 19l-4 6H6"/></svg>',
+lift:'<svg class="ic" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M10 16h12"/><rect x="5" y="10" width="5" height="12" rx="1.5"/><rect x="22" y="10" width="5" height="12" rx="1.5"/><path d="M3 14v4M29 14v4"/></svg>'};
+const LK=o=>'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="'+(o?'M8 11V8a4 4 0 0 1 7.6-1.7':'M8 11V8a4 4 0 0 1 8 0v3')+'"/></svg>';
+const $=s=>document.querySelector(s);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const GLOSS=[
+// [term, aliases (lowercase, regex-safe), full name, definition, group]
+['CSS',['css'],'Critical Swim Speed','Your steady, hard-but-sustainable swim pace: about what you could hold for 1,500m. To find it, swim 400m all-out, rest, then 200m all-out. CSS per 100m = (400 time − 200 time) ÷ 2. "CSS +2s" means 2 seconds per 100m slower than that.','Swim'],
+['Drill',['drill','drills'],'Technique drill','A swim exercise that exaggerates one part of the stroke. Catch-up: one arm waits out front until the other arrives. Fingertip drag: drag fingertips along the water as the arm comes forward. Fist: swim with closed fists to feel your forearm pull.','Swim'],
+['Pull buoy',['pull buoy','buoy'],'Pull buoy','A foam float held between your thighs so your legs float without kicking. "Pull" means arms only.','Swim'],
+['Paddles',['paddles'],'Hand paddles','Plastic paddles strapped to your hands. They add resistance to each stroke and build pulling strength.','Swim'],
+['Sighting',['sighting','sight'],'Sighting','Lifting your eyes just above the water every few strokes to check direction in open water.','Swim'],
+['Descend',['descend'],'Descend','Each rep in the set is a little faster than the one before.','Swim'],
+['Build',['build'],'Build','Speed up gradually within a single rep or block, from easy to strong.','General'],
+['Medley',['medley'],'Individual medley','The four strokes in order: butterfly, backstroke, breaststroke, freestyle.','Swim'],
+['FTP',['ftp'],'Functional Threshold Power','The most power (in watts) you can hold for about an hour on the bike. Sessions use % of FTP: 60% is easy, 90% is hard, 120% is very hard. This app uses heart rate zones instead, because you ride without a power meter.','Bike'],
+['Zone 2',['zone 2','z2'],'Zone 2','Easy aerobic effort: about 60–70% of FTP or RPE 3–4. You can hold a conversation. Builds endurance and burns fat.','General'],
+['Cadence',['cadence','rpm'],'Cadence (rpm)','How many times your pedals go round per minute. 85–95 is typical. Low cadence (55–65) feels like pushing a big gear; high cadence (100+) is fast spinning.','Bike'],
+['Sweet spot',['sweet spot'],'Sweet spot','Just under threshold, 88–93% of FTP. Hard enough to build fitness, easy enough to recover from quickly.','Bike'],
+['Threshold',['threshold'],'Threshold','The hardest effort you could hold for about an hour. Above it, fatigue builds fast.','General'],
+['VO2',['vo2'],'VO2 max','The most oxygen your body can use. VO2 intervals are 3–5 minute very hard efforts (RPE 9) that raise your ceiling.','General'],
+['Aero',['aero'],'Aero position','Low, tucked riding position with forearms on the aerobars. Faster, and what you race in.','Bike'],
+['Brick',['brick'],'Brick workout','A bike ride followed straight away by a run, to teach your legs the switch. Named because your legs feel like bricks.','General'],
+['70.3',['70.3'],'Half Ironman','A 1.9 km swim, 90 km bike and 21.1 km run: 70.3 miles in total.','General'],
+['Fartlek',['fartlek'],'Fartlek','Swedish for "speed play". A run mixing fast and easy bits by feel, often using landmarks or music instead of a watch.','Run'],
+['Tempo',['tempo'],'Tempo','Comfortably hard and steady, about RPE 6–7. You can speak in short sentences. Between easy and threshold.','General'],
+['Strides',['strides'],'Strides','15–20 second relaxed accelerations up to fast (not a sprint), then walk back. Improves form and leg speed with no fatigue.','Run'],
+['Float',['float'],'Float','A steady, moderate recovery between hard efforts: slower than hard, but still running.','Run'],
+['Negative split',['negative split'],'Negative split','The second half is faster than the first.','General'],
+['10K effort',['10k effort'],'10K effort','The pace you could race 10 km at: hard, about RPE 7–8.','Run'],
+['RPE',['rpe'],'Rate of Perceived Exertion','How hard it feels on a 1–10 scale. 3 = easy chat, 6 = short sentences, 8 = a few words, 10 = all-out.','General'],
+['AMRAP',['amrap'],'As Many Reps As Possible','Do as many reps (or rounds) as you can in the time given.','Lift'],
+['EMOM',['emom'],'Every Minute On the Minute','Start the set at the top of each minute and rest for whatever is left of that minute.','Lift'],
+['RIR',['rir','in the tank'],'Reps In Reserve','How many more good reps you could have done. "Leave 2 in the tank" means stop 2 reps short of failure.','Lift'],
+['Superset',['superset'],'Superset','Two exercises back to back with no rest between them, then rest after the pair.','Lift'],
+['Plyo',['plyo','plyos'],'Plyometrics','Jumping or explosive moves where a muscle stretches then fires fast. Builds spring and power, not bulk.','Lift'],
+['Deload',['deload'],'Deload','A deliberately easy session or week so your body can absorb the training.','General'],
+['KB',['kb'],'Kettlebell','A cast-iron ball with a handle.','Lift'],
+['DB',['db','dbs'],'Dumbbell','A one-hand weight.','Lift'],
+['RDL',['rdl'],'Romanian deadlift','Hinge at the hips with soft knees, weight slides down the thighs, back flat. Here only single-leg and light.','Lift'],
+['Pallof press',['pallof press','pallof'],'Pallof press','Hold a cable or band at your chest and press it straight out while resisting the sideways pull. Core anti-rotation.','Lift'],
+['Copenhagen plank',['copenhagen plank','copenhagen'],'Copenhagen plank','A side plank with your top leg resting on a bench and bottom leg hanging. Inner thigh and core.','Lift'],
+['Face pulls',['face pulls'],'Face pull','Pull a rope on a high cable toward your face with elbows high. Rear shoulders and posture.','Lift'],
+['Landmine',['landmine'],'Landmine','A barbell with one end wedged in a corner. You press, row or rotate the free end.','Lift'],
+['Renegade rows',['renegade rows'],'Renegade row','In a push-up position on two dumbbells, row one up at a time without twisting your hips.','Lift'],
+['Y-T-W',['y-t-w'],'Y-T-W raises','Lying face down on an incline bench, raise light weights in a Y, then a T, then a W shape. Keeps shoulders healthy.','Lift'],
+['Turkish get-up',['turkish get-up'],'Turkish get-up','Lie down holding a kettlebell straight up, then stand up step by step with it locked overhead, and reverse.','Lift'],
+['Pop-ups',['pop-ups','pop-up','burpee pop-ups'],'Surf pop-up','From lying face down, explode up into your surf stance in one motion.','Lift'],
+['Dead bugs',['dead bugs','dead bug'],'Dead bug','On your back with arms and knees up, slowly lower opposite arm and leg while keeping your low back flat.','Lift'],
+['Hollow hold',['hollow hold','hollow body hold','hollow rocks'],'Hollow hold','On your back, lift shoulders and legs slightly and hold a shallow banana shape with your low back pressed down.','Lift'],
+['Farmer carry',['farmer carry','suitcase carry'],'Loaded carry','Walk holding heavy weights at your sides. Suitcase carry is one side only, which works the core harder.','Lift'],
+['Stir the pot',['stir the pot'],'Stir the pot','A forearm plank on a Swiss ball, drawing small circles with your elbows.','Lift'],
+['Cuban press',['cuban press'],'Cuban press','Light shoulder move: upright row, rotate forearms up, then press overhead.','Lift'],
+['Bird dogs',['bird dogs'],'Bird dog','On hands and knees, reach one arm forward and the opposite leg back, hold, switch.','Lift'],
+['LTHR',['lthr','threshold heart rate'],'Lactate threshold heart rate','Your average heart rate during a hard effort you could hold for about an hour. The app works it out from your hardest 20 to 75 minute sessions and sets your zones from it.','General'],
+['HR zones',['hr zones','heart rate zones'],'Heart rate zones','Five effort bands based on your heart rate. Zone 1 is recovery, 2 easy, 3 steady, 4 hard, 5 very hard.','General'],
+['Max HR',['max hr','max heart rate'],'Maximum heart rate','The highest your heart rate goes. The app uses the highest value seen in any of your sessions.','General'],
+['Base, Build, Peak',['base dose','build dose','peak dose'],'Card levels','Every card starts at Base (about 60–70% of the full workout). Rate it Felt good twice and it moves up to Build, then Peak, which is the full workout.','General'],
+['Recovery week',['recovery week'],'Recovery week','Every 4th week is about 15% lighter so your body can absorb the training. Weeks 1 to 3 each add about 10%.','General'],
+['Ab-wheel rollout',['ab-wheel rollout'],'Ab-wheel rollout','Kneel with an ab wheel and roll it forward as far as you can control, then pull back with your abs.','Lift']
+];
+const GL={};GLOSS.forEach((g,i)=>g[1].concat([g[0].toLowerCase()]).forEach(a=>GL[a]=i));
+const GLRE=new RegExp('(^|[^A-Za-z0-9])('+Object.keys(GL).sort((a,b)=>b.length-a.length).map(a=>a.replace(/[.*+?^${}()|[\]\\-]/g,'\\$&')).join('|')+')(?![A-Za-z0-9])','gi');
+const gl=t=>esc(t).replace(GLRE,(m,p,w)=>p+'<button type="button" class="term" data-term="'+GL[w.toLowerCase()]+'">'+w+'</button>');
+const termsIn=t=>{const s=new Set();String(t).replace(GLRE,(m,p,w)=>{s.add(GL[w.toLowerCase()]);return m});return [...s]};
+
+const byId=id=>C.find(c=>c.id===id);
+const baseXp=c=>Math.round(c.m*MULT[c.l]);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+const wk=d=>ymd(monday(d));
+const addDays=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return ymd(d)};
+const fmtWeek=k=>{const a=parseD(k),b=parseD(addDays(k,6));const o={month:'short',day:'numeric'};return a.toLocaleDateString(undefined,o)+' – '+b.toLocaleDateString(undefined,o)};
+const pips=(l,c)=>'<span class="pips" style="--c:'+c+'" aria-label="'+LV[l]+'">'+[1,2,3].map(i=>'<b class="'+(i<=l?'on':'')+'"></b>').join('')+'</span>';
+const n1=v=>(Math.round(v*10)/10).toLocaleString();
+const estKm=c=>c.s==='swim'?(c.tot||2400)/1000:c.s==='bike'?c.m/60*[0,27,30,31][c.l]:c.s==='run'?c.m/60*[0,9.5,10.5,11][c.l]:0;
+const estLb=c=>c.s==='lift'?(c.vol!=null?c.vol:[0,1500,7000,5000][c.l]):0;
+const fmtT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+pad(m):m)+':'+pad(x)};
+const parseT=v=>{const p=String(v).trim().split(':').map(Number);if(p.some(isNaN))return NaN;return p.reduce((a,b)=>a*60+b,0)};
+const slotXp=(w,sl)=>{const c=byId(sl.id);if(!c)return 0;return Math.round(baseXp(c)*(w.gold?GOLD_MULT:1)*(sl.x2?2:1))};
+
+/* ---------- state: phone-only, kept in this browser's localStorage, never uploaded ---------- */
+const KEY='trainingDeck.v1';
+const fresh=()=>({v:1,updated:0,weeks:{},weigh:[],badges:{}});
+let st=fresh(),canStore=true;
+try{const loc=JSON.parse(localStorage.getItem(KEY)||'null');if(loc&&typeof loc==='object')st=loc}catch(e){canStore=false}
+try{localStorage.setItem(KEY+'.probe','1');localStorage.removeItem(KEY+'.probe')}catch(e){canStore=false}
+function norm(){if(st.badges){const ks=Object.keys(st.badges).filter(k=>/^m\d{3}$/.test(k)).sort().reverse();ks.forEach((k,i)=>{if(i<4){st.badges['wm'+(i+1)]=st.badges[k]}delete st.badges[k]})}st.weeks=st.weeks||{};st.weigh=st.weigh||[];st.badges=st.badges||{};st.prs=st.prs||{};st.spent=st.spent||0;st.spins=st.spins||0}
+norm();
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
+const VIEWS=['week','deck','stats','weigh','badges','glossary'];
+let acted=false,logSp=null,view='week',curWeek=wk(new Date()),filt={s:'all',l:0,q:''},saveMsg=canStore?'Saved on this phone only':'This browser is not letting the app save. Export a backup after each session.',spinning=false,DL=null;
+try{const t=sessionStorage.getItem('td.tab');if(VIEWS.includes(t))view=t}catch(e){}
+if(VIEWS.includes(location.hash.slice(1)))view=location.hash.slice(1);
+if(window.claude&&claude.use){claude.use('downloads').then(d=>{DL=d;if(view==='stats')render()}).catch(()=>{})}
+function save(){
+  st.updated=Date.now();
+  try{localStorage.setItem(KEY,JSON.stringify(st));saveMsg='Saved on this phone only'}catch(e){saveMsg='Could not save on this phone. Export a backup now.'}
+  renderSave();
+}
+function backupText(){return JSON.stringify(Object.assign({app:'training-deck',exported:new Date().toISOString()},st))}
+async function exportBackup(){
+  const name='training-deck-backup-'+ymd(new Date())+'.json';
+  if(DL){try{await DL.save({filename:name,data:new Blob([backupText()],{type:'application/json'})});st.lastExport=Date.now();save();render();toast('Backup saved');return}catch(e){}}
+  try{await navigator.clipboard.writeText(backupText());st.lastExport=Date.now();save();render();toast('Backup copied. Paste it into a note to keep it safe')}catch(e){toast('Could not export here. Try again from the Claude app')}
+}
+function restoreFrom(txt){
+  let o;try{o=JSON.parse(txt)}catch(e){toast('That is not a Swole Foods or Training Deck backup');return}
+  if(o&&o.app==='swole-foods'){o=o.trainingDeck;if(typeof o==='string'){try{o=JSON.parse(o)}catch(e){o=null}}if(o&&typeof o==='object')o.app='training-deck'}
+  if(!o||typeof o!=='object'||!o.weeks||o.app!=='training-deck'){toast('That backup has no workout data in it');return}
+  delete o.app;delete o.exported;
+  const n=Object.keys(o.weeks).length;
+  sheet('<div class="sheethead"><h2>Restore backup?</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">The backup has '+n+' week'+(n===1?'':'s')+' of training and '+(o.weigh||[]).length+' weigh-ins. <strong>Add it in</strong> keeps everything already here and fills in what the backup has that this phone is missing. <strong>Replace</strong> swaps this phone\'s data for the backup.</p><div class="actions"><button class="btn" data-restoreok="merge">Add it in</button><button class="btn ghost" data-restoreok="replace">Replace</button><button class="btn ghost" data-close>Cancel</button></div>');
+  pendingRestore=o;
+}
+/* merge a backup into the current state: keep what's here, fill gaps from the backup */
+function mergeIn(o){
+  const c=JSON.parse(JSON.stringify(st));
+  for(const [w,wb] of Object.entries(o.weeks||{})){
+    const cw=c.weeks[w];if(!cw){c.weeks[w]=wb;continue}
+    for(const k of Object.keys(wb)){const bv=wb[k],cv=cw[k];
+      if(cv===undefined||cv===null){cw[k]=bv;continue}
+      if(bv&&typeof bv==='object'&&bv.id&&cv&&typeof cv==='object'){if(!cv.done&&bv.done)cw[k]=bv}
+      else if(typeof bv==='number'&&typeof cv==='number')cw[k]=Math.max(cv,bv)}}
+  const byKey=(x,y,f)=>{const m=new Map();for(const i of x||[])m.set(f(i),i);for(const i of y||[])if(!m.has(f(i)))m.set(f(i),i);return [...m.values()]};
+  c.weigh=byKey(c.weigh,o.weigh,i=>i.d).sort((a,b)=>a.d<b.d?-1:1);
+  c.extra=byKey(c.extra,o.extra,i=>i.ts+'|'+i.s);
+  c.lifts=byKey(c.lifts,o.lifts,i=>i.k+'|'+i.d+'|'+i.w+'|'+i.r);
+  c.impKeys=[...new Set([...(c.impKeys||[]),...(o.impKeys||[])])];
+  c.badges=Object.assign({},o.badges||{},c.badges||{});
+  c.prs=c.prs||{};for(const [k,l] of Object.entries(o.prs||{}))c.prs[k]=byKey(c.prs[k],l,i=>i.d+'|'+i.v);
+  c.numHist=c.numHist||{};for(const [k,l] of Object.entries(o.numHist||{}))if(!c.numHist[k]||l.length>c.numHist[k].length)c.numHist[k]=l;
+  if(!(c.gym&&c.gym.set)&&o.gym)c.gym=o.gym;
+  if(!c.restHr&&o.restHr)c.restHr=o.restHr;
+  for(const k of ['spent','spins','lastExport'])if(typeof o[k]==='number')c[k]=Math.max(c[k]||0,o[k]);
+  for(const k of Object.keys(o))if(c[k]===undefined)c[k]=o[k];
+  return c;
+}
+let pendingRestore=null;
+function hasData(){return Object.keys(st.weeks||{}).length>0||(st.weigh||[]).length>0||(st.gym&&st.gym.set)}
+function backupBanner(){
+  if(!hasData())return '<div class="banner bkb"><p><strong>Starting fresh?</strong> If you had data before, it was probably saved in another app or browser. Restore your last backup to bring it back.</p><div class="actions"><button class="btn" data-restore>Restore from backup</button></div></div>';
+  let le=st.lastExport||0;try{le=Math.max(le,+localStorage.getItem('swoleFoods.lastExportAll')||0)}catch(e){}
+  const d=le?Math.floor((Date.now()-le)/864e5):null;
+  if(d!==null&&d<3)return '';
+  return '<div class="banner bkb"><p><strong>'+(d===null?'You haven\'t backed up yet.':'Last backup was '+d+' days ago.')+'</strong> Your data lives only in this browser, which can clear it. Save a backup to Files so you never lose a week.</p><div class="actions"><button class="btn" data-export>Back up now</button></div></div>';
+}
+function renderSave(){const e=$('#save');if(e)e.textContent=saveMsg}
+
+/* ---------- derived stats ---------- */
+function weekXp(k){
+  const w=st.weeks[k]||{};
+  let xp=0,n=0,hard=0;
+  for(const s of ORDER){const sl=w[s];if(sl&&sl.done&&byId(sl.id)){xp+=slotXp(w,sl);n++;if(byId(sl.id).l===3)hard++}}
+  if(n===4)xp+=100;
+  (st.extra||[]).forEach(e=>{if(wk(new Date(e.ts))===k)xp+=Math.round(e.min||0)});
+  return {xp,n,hard};
+}
+function stats(){
+  let xp=0,done=[],full=[],gold=[],wx={},km={swim:0,bike:0,run:0},lb=0,min=0,jack=0,noRespinFull=0,allHard=0;
+  const wkeys=new Set(Object.keys(st.weeks));(st.extra||[]).forEach(e=>wkeys.add(wk(new Date(e.ts))));
+  for(const k of wkeys){
+    const w=st.weeks[k]||{},r=weekXp(k);wx[k]=r.xp;xp+=r.xp;
+    for(const s of ORDER){const sl=w[s];if(sl&&sl.done){const c=byId(sl.id);if(!c)continue;
+      done.push({c,ts:sl.done,wk:k,x2:sl.x2,r:sl.r});min+=c.m*mf(sl.f);
+      if(c.s==='lift')lb+=sl.lb!=null?sl.lb:estLb(c)*mf(sl.f);else km[c.s]+=sl.km!=null?sl.km:estKm(c)*mf(sl.f);
+      if(sl.x2)jack++}}
+    if(r.n===4){full.push(k);if(!(w.spins>1))noRespinFull++;if(r.hard===4)allHard++}
+    if(r.xp>=GOLD)gold.push(k);
+  }
+  let extraN=0;(st.extra||[]).forEach(e=>{extraN++;min+=e.min||0;if(e.s!=='lift')km[e.s]+=e.km||0});
+  WT();const wi=[...st.weigh].sort((a,b)=>a.d<b.d?-1:1);
+  xp+=wi.length*25;
+  const low=wi.length?Math.min(...wi.map(w=>w.lb)):(START_LB||0);
+  if(GOAL&&wi.length){MILES.forEach((m,i)=>{if(low<=m)xp+=[150,200,300][i]||0});if(low<=GOAL)xp+=500}
+  const prCount=Object.values(st.prs).reduce((a,l)=>a+l.length,0);
+  xp+=prCount*20+numXp();
+  xp-=st.spent;xp=Math.max(0,xp);
+  const fs=new Set(full);let streak=0,k=wk(new Date());if(!fs.has(k))k=addDays(k,-7);
+  while(fs.has(k)){streak++;k=addDays(k,-7)}
+  let best=0,run=0;[...full].sort().forEach((f,i,a)=>{run=(i&&addDays(a[i-1],7)===f)?run+1:1;best=Math.max(best,run)});
+  let ti=0;TIERS.forEach((t,i)=>{if(xp>=t.x)ti=i});
+  done.sort((a,b)=>a.ts-b.ts);
+  const last=wi.length?wi[wi.length-1].lb:START_LB;
+  return {extraN,xp,done,full,gold,wx,km,lb,min,jack,noRespinFull,allHard,streak,best,wi,low,last,ti,prCount};
+}
+const cnt=(s,sp)=>s.done.filter(x=>x.c.s===sp).length;
+const dayOf=x=>ymd(new Date(x.ts));
+const inMonth=(x,m)=>new Date(x.ts).getMonth()===m;
+const BADGES=[
+// set, id, name, description, test, colour, secret
+['Getting started','first','First Splash','Log your first workout',s=>s.done.length>=1,'#3cc8e8'],
+['Getting started','full1','Full Week','All four slots done in one week',s=>s.full.length>=1,'#ff6b4a'],
+['Getting started','spin1','Feeling Lucky','Spin your first week',s=>st.spins>=1,'#ffd36b'],
+['Getting started','firstwi','Step on It','Log a weigh-in',s=>s.wi.length>=1,'#9cc3c9'],
+['Consistency','hat','Hat Trick','Three Full Weeks in a row',s=>s.best>=3,'#ff6b4a'],
+['Consistency','six','Six Pack','Six Full Weeks in a row',s=>s.best>=6,'#ff6b4a'],
+['Consistency','twelve','Season Pass','Twelve Full Weeks total',s=>s.full.length>=12,'#ff6b4a'],
+['Consistency','fifty','Half Century','Fifty workouts logged',s=>s.done.length>=50,'#a99bff'],
+['Consistency','hundred','Centurion','One hundred workouts logged',s=>s.done.length>=100,'#a99bff'],
+['Consistency','scale','Honest Scale','Four weigh-ins logged',s=>s.wi.length>=4,'#9cc3c9'],
+['Consistency','dawn','Dawn Patrol','Finish a workout before 7 AM',s=>s.done.some(x=>new Date(x.ts).getHours()<7),'#f7d046'],
+['Consistency','brick','Brick Layer','Bike and run on the same day',s=>{const b=new Set(s.done.filter(x=>x.c.s==='bike').map(dayOf));return s.done.some(x=>x.c.s==='run'&&b.has(dayOf(x)))},'#f7d046'],
+['Sport','fish','Fish Mode','Ten swims logged',s=>cnt(s,'swim')>=10,'#3cc8e8'],
+['Sport','saddle','Saddle Time','Ten rides logged',s=>cnt(s,'bike')>=10,'#f7d046'],
+['Sport','convert','Reluctant Runner','Ten runs logged. Maybe running is fine?',s=>cnt(s,'run')>=10,'#ff6b9a'],
+['Sport','iron','Iron Paddler','Ten lift sessions logged',s=>cnt(s,'lift')>=10,'#a99bff'],
+['Sport','explore','Collector','Complete 25 different cards',s=>new Set(s.done.map(x=>x.c.id)).size>=25,'#a99bff'],
+['Sport','fullset','Full Deck','Complete 75 different cards',s=>new Set(s.done.map(x=>x.c.id)).size>=75,'#a99bff'],
+['Distance','imswim','Ironman Swim','Swim 3.8 km in total',s=>s.km.swim>=3.8,'#3cc8e8'],
+['Distance','channel','English Channel','Swim 34 km in total, the width of the Channel',s=>s.km.swim>=34,'#3cc8e8'],
+['Distance','imbike','Ironman Bike','Ride 180 km in total',s=>s.km.bike>=180,'#f7d046'],
+['Distance','thousand','Thousand Club','Ride 1,000 km in total',s=>s.km.bike>=1000,'#f7d046'],
+['Distance','marathon','Marathon in Pieces','Run 42.2 km in total',s=>s.km.run>=42.2,'#ff6b9a'],
+['Distance','ultra','Ultra in Pieces','Run 100 km in total',s=>s.km.run>=100,'#ff6b9a'],
+['Distance','imfull','Full Ironman','Reach 3.8 swim, 180 bike and 42.2 run in total',s=>s.km.swim>=3.8&&s.km.bike>=180&&s.km.run>=42.2,'#ff6b4a'],
+['Distance','humpback','Lifted a Humpback','Lift 60,000 lb in total, about one humpback whale',s=>s.lb>=60000,'#a99bff'],
+['Distance','hours','Century of Hours','Train for 100 hours',s=>s.min>=6000,'#ff6b4a'],
+['Intensity','pain','Pain Cave','Ten Hard cards completed',s=>s.done.filter(x=>x.c.l===3).length>=10,'#ff6b4a'],
+['Intensity','goldw','Gold Week','Earn 600 XP in a single week',s=>s.gold.length>=1,'#ffd36b'],
+['Intensity','gold5','Gold Standard','Five Gold Weeks',s=>s.gold.length>=5,'#ffd36b'],
+['Intensity','pr3','Record Breaker','Log 3 personal records',s=>s.prCount>=3,'#3cc8e8'],
+['Intensity','pr10','PR Machine','Log 10 personal records',s=>s.prCount>=10,'#3cc8e8'],
+['Spin','roller','High Roller','Spin 10 times',s=>st.spins>=10,'#ffd36b'],
+['Spin','locked','Locked In','Finish a Full Week with no respins',s=>s.noRespinFull>=1,'#ffd36b'],
+['Spin','jack','Jackpot','Complete a jackpot card',s=>s.jack>=1,'#ffd36b'],
+['Spin','jack5','Lucky Streak','Complete five jackpot cards',s=>s.jack>=5,'#ffd36b'],
+['Weight','wm1','First Notch','Reach your first weight milestone',s=>s.wi.length&&MILES[0]&&s.low<=MILES[0],'#3cc8e8'],
+['Weight','wm2','Halfway Club','Reach your second weight milestone',s=>s.wi.length&&MILES[1]&&s.low<=MILES[1],'#f7d046'],
+['Weight','wm3','Final Stretch','Reach your third weight milestone',s=>s.wi.length&&MILES[2]&&s.low<=MILES[2],'#ff6b9a'],
+['Weight','wm4','Goal Weight','Hit the goal weight you set',s=>s.wi.length&&GOAL&&s.low<=GOAL,'#ff6b4a'],
+['Weight','ironman','Ironman Tier','Reach 8,000 XP',s=>s.xp>=8000,'#ff6b4a'],
+['Seasonal','winter','Winter Warrior','A Full Week in December',s=>s.full.some(k=>parseD(k).getMonth()===11||parseD(addDays(k,6)).getMonth()===11),'#bfe9ff'],
+['Seasonal','holiday','Holiday Hustle','Train on December 24, 25 or 26',s=>s.done.some(x=>{const d=new Date(x.ts);return d.getMonth()===11&&d.getDate()>=24&&d.getDate()<=26}),'#bfe9ff'],
+['Seasonal','newyear','New Year Engine','Train in the first week of January',s=>s.done.some(x=>{const d=new Date(x.ts);return d.getMonth()===0&&d.getDate()<=7}),'#bfe9ff'],
+['Seasonal','spring','Spring Swell','Four Full Weeks between March and May',s=>s.full.filter(k=>{const m=parseD(k).getMonth();return m>=2&&m<=4}).length>=4,'#bfe9ff'],
+['Seasonal','summer','Summer Session','Twelve workouts in July',s=>s.done.filter(x=>inMonth(x,6)).length>=12,'#bfe9ff'],
+['Secret','owl','Night Owl','Finish a workout after 9 PM',s=>s.done.some(x=>new Date(x.ts).getHours()>=21),'#a99bff',1],
+['Secret','fullhouse','Full House','Four Hard cards in one Full Week',s=>s.allHard>=1,'#ff6b4a',1],
+['Secret','triple','Triathlon Day','Swim, bike and run on the same day',s=>{const m={};s.done.forEach(x=>{const d=dayOf(x);(m[d]=m[d]||new Set).add(x.c.s)});return Object.values(m).some(v=>v.has('swim')&&v.has('bike')&&v.has('run'))},'#ffd36b',1],
+['Secret','comeback','Comeback Kid','Train again after a 14-day break',s=>s.done.some((x,i)=>i&&x.ts-s.done[i-1].ts>14*864e5),'#3cc8e8',1],
+['Secret','double','Double Day','Two workouts on the same day',s=>{const m={};return s.done.some(x=>(m[dayOf(x)]=(m[dayOf(x)]||0)+1)>=2)},'#f7d046',1]
+].map(a=>({set:a[0],id:a[1],n:a[2],d:a[3],t:a[4],c:a[5],secret:!!a[6]}));
+function medal(c,lbl){return '<svg viewBox="0 0 52 52" aria-hidden="true"><path d="M18 30l-6 18 8-4 5 6 4-14M34 30l6 18-8-4-5 6-4-14" fill="'+c+'" opacity=".55"/><circle cx="26" cy="22" r="17" fill="'+c+'"/><circle cx="26" cy="22" r="12" fill="none" stroke="#06283a" stroke-width="2" opacity=".5"/><text x="26" y="27" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="'+(lbl.length>2?11:15)+'" fill="#06283a">'+esc(lbl)+'</text></svg>'}
+function tierIcon(i,cls){const t=TIERS[i];const lbl=['S','O','70.3','IM'][i];return '<svg class="'+(cls||'')+'" viewBox="0 0 56 56" aria-hidden="true"><path d="M28 3l22 9v15c0 13-9 22-22 26C15 49 6 40 6 27V12z" fill="'+t.c+'"/><path d="M6 31c5 0 7-3 11-3s6 3 11 3 7-3 11-3 6 3 11 3v4c-5 0-7-3-11-3s-6 3-11 3-7-3-11-3-6 3-11 3z" fill="#06283a" opacity=".35"/><text x="28" y="'+(lbl.length>2?27:30)+'" text-anchor="middle" font-family="Barlow Condensed" font-weight="800" font-size="'+(lbl.length>2?15:22)+'" fill="#06283a">'+lbl+'</text></svg>'}
+function checkBadges(s){
+  let got=[];for(const b of BADGES)if(!st.badges[b.id]&&b.t(s)){st.badges[b.id]=Date.now();got.push(b.n)}
+  if(got.length)toast('Badge unlocked: '+got.join(', '));
+  return got.length>0;
+}
+function toast(msg){const n=document.querySelectorAll('.toast').length;const t=document.createElement('div');t.className='toast';t.style.marginBottom=(n*52)+'px';t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+
+/* ---------- spin ---------- */
+const pickR=a=>a[Math.floor(Math.random()*a.length)];
+function recentIds(){const s=new Set();for(let i=1;i<=2;i++){const w=st.weeks[addDays(curWeek,-7*i)];if(w)ORDER.forEach(sp=>{if(w[sp])s.add(w[sp].id)})}return s}
+function assignDays(w,free){
+  const used=ORDER.filter(s=>w[s]&&!free.includes(s)&&w[s].day!=null);
+  let best=null,bs=-1e9;
+  for(let t=0;t<400;t++){
+    const a={};used.forEach(s=>a[s]=w[s].day);
+    const pool=[0,1,2,3,4,5,6].filter(d=>!used.some(s=>a[s]===d)).sort(()=>Math.random()-.5);
+    let ok=true;free.forEach(s=>{const d=pool.shift();if(d==null)ok=false;a[s]=d});
+    if(!ok)continue;
+    const L=s=>w[s]?byId(w[s].id).l:0;let sc=0;
+    if(w.bike&&w.run&&L('bike')===3&&L('run')===3&&a.run===a.bike+1)continue;
+    if(w.run&&w.bike&&L('run')===3&&L('bike')===3&&a.bike===a.run+1)sc-=4;
+    if(w.lift&&w.swim&&L('swim')===3&&a.swim===a.lift+1)sc-=4;
+    const ds=ORDER.filter(s=>w[s]).map(s=>a[s]).sort((x,y)=>x-y);
+    let mg=9;for(let i=1;i<ds.length;i++)mg=Math.min(mg,ds[i]-ds[i-1]);
+    sc+=Math.min(mg,2)*3+Math.random();
+    if(sc>bs){bs=sc;best=a}
+  }
+  if(best)free.forEach(s=>w[s].day=best[s]);
+}
+function spin(gold){
+  const w=st.weeks[curWeek]=st.weeks[curWeek]||{};
+  const anyDone=ORDER.some(s=>w[s]&&w[s].done);
+  if(anyDone&&!!w.gold!==gold){toast(w.gold?'This is a Golden week now that a session is logged':'Golden spin only works before your first session of the week');return}
+  const free=ORDER.filter(s=>!(w[s]&&(w[s].lock||w[s].done)));
+  if(!free.length){toast('Every reel is locked or done');return}
+  const spins=w.spins||0;
+  if(spins>FREE_RESPINS){st.spent+=RESPIN_COST}
+  w.spins=spins+1;st.spins++;w.gold=gold;
+  const rec=isRecovery(curWeek),recent=recentIds(),target=(gold?GOLD:TARGET-(rec?70:0))-100;
+  const fixed=ORDER.filter(s=>!free.includes(s)&&w[s]);
+  let cands=[];
+  for(let t=0;t<600;t++){
+    const pick={};
+    free.forEach(s=>{let pool=C.filter(c=>c.s===s&&usable(c));if(gold)pool=pool.filter(c=>c.l>=2);if(!pool.length)pool=C.filter(c=>c.s===s);pick[s]=pickR(pool)});
+    let sum=0,focus=new Set(),hard=0,sc=0;
+    ORDER.forEach(s=>{const c=pick[s]||(w[s]&&byId(w[s].id));if(!c)return;sum+=baseXp(c)*(gold?GOLD_MULT:1);focus.add(c.f);if(c.l===3)hard++;if(pick[s]&&recent.has(c.id))sc-=25});
+    sc-=Math.abs(sum-target);
+    sc+=focus.size*12;
+    if(gold&&hard<2)sc-=60;if(rec&&!gold)sc-=hard*30;
+    cands.push([sc,pick]);
+  }
+  cands.sort((a,b)=>b[0]-a[0]);
+  const chosen=pickR(cands.slice(0,8))[1];
+  free.forEach(s=>{w[s]={id:chosen[s].id,done:null}});
+  const jack=Math.random()<(gold?.15:.1);
+  if(jack){const s=pickR(free);w[s].x2=1;w[s].ch=pickR(JACK[s])}
+  assignDays(w,free);
+  save();animate(free,()=>{render();if(jack)toast('JACKPOT! '+SP[free.find(s=>w[s].x2)].n+' card pays 2× XP');else toast(gold?'Golden week dealt. Every card pays 1.3×':'Week dealt. Target '+TARGET+' XP')});
+}
+function animate(free,done){
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduce){done();return}
+  spinning=true;const els=free.map(s=>[s,document.querySelector('[data-reel="'+s+'"]')]).filter(x=>x[1]);
+  els.forEach(([s,e])=>e.closest('.slot').classList.add('spinning'));
+  const start=performance.now();
+  const tick=()=>{const t=performance.now()-start;let live=false;
+    els.forEach(([s,e],i)=>{if(t<700+i*260){live=true;e.textContent=pickR(C.filter(c=>c.s===s)).n}else e.closest('.slot').classList.remove('spinning')});
+    if(live)requestAnimationFrame(()=>setTimeout(tick,60));else{spinning=false;done()}};
+  tick();
+}
+
+/* ---------- progression & gym ---------- */
+const LVL=['Base','Build','Peak'],LBASE=[0.6,0.75,0.9],RAMP=[1,1.1,1.2,0.85];
+const LIFTNOTE=['Base: pick weights you could lift about 4 more times (4 reps in reserve). Smooth reps, no grinding.','Build: about 3 reps left in the tank (3 reps in reserve).','Peak: about 2 reps left in the tank (2 reps in reserve). Still never to failure.'];
+const EQ=[['pool','Pool'],['spinbike','Spin bikes'],['db','Dumbbells','resistance bands or kettlebells'],['barbell','Barbell and plates','dumbbells'],['bench','Adjustable bench','the floor or a sturdy box'],['cable','Cable machine','resistance bands'],['pullup','Pull-up bar','band rows or a lat pulldown'],['dip','Dip bars','bench dips'],['kb','Kettlebells','a dumbbell'],['medball','Medicine balls','a dumbbell or slam ball'],['bands','Resistance bands','the cable machine or light dumbbells'],['box','Plyo box','a sturdy step or bench'],['rower','Rowing machine','the ski erg, a bike or a jump rope'],['skierg','Ski erg','the rower'],['trx','TRX or rings','inverted rows under a bar'],['ropes','Battle ropes','med-ball slams or burpees'],['landmine','Landmine','a single dumbbell'],['abwheel','Ab wheel','barbell rollouts or plank walkouts'],['swiss','Swiss ball','a forearm plank'],['ezbar','EZ curl bar','dumbbells']];
+const CEQ={lf1:'pullup cable db bench bands',lf2:'barbell bench dip landmine abwheel',lf3:'pullup cable bench db landmine swiss',lf4:'db bench cable pullup',lf5:'kb medball rower',lf6:'box medball kb',lf7:'bands',lf8:'pullup',lf9:'bands db landmine cable pullup',lf10:'medball pullup landmine',lf11:'pullup abwheel cable db',lf12:'ezbar db cable pullup',lf13:'barbell bench db cable',lf14:'kb',lf15:'bands',lf16:'bench bands db ropes',lf17:'db bench',lf18:'',lf19:'ropes medball',lf20:'cable landmine medball',lf21:'bands kb',lf22:'trx dip',lf23:'pullup cable bench db',lf24:'pullup bands',lf25:'medball'};
+C.forEach(c=>{c.eq=c.s==='swim'?(c.id==='sw17'?[]:['pool']):(CEQ[c.id]||'').split(' ').filter(Boolean)});
+const eqRow=k=>EQ.find(e=>e[0]===k)||[k,k];
+const missing=c=>st.gym&&st.gym.set?c.eq.filter(k=>!st.gym.have[k]):[];
+const usable=c=>missing(c).every(k=>eqRow(k)[2]);
+function progIdx(k){const ks=Object.keys(st.weeks).filter(x=>ORDER.some(s=>st.weeks[x][s])).sort();const s0=ks.length&&ks[0]<k?ks[0]:k;return Math.max(0,Math.round((parseD(k)-parseD(s0))/6048e5))}
+const cyc=k=>progIdx(k)%4;
+const isRecovery=k=>cyc(k)===3;
+function levels(){const m={},all=[];for(const k of Object.keys(st.weeks))for(const s of ORDER){const sl=st.weeks[k][s];if(sl&&sl.done)all.push(sl)}all.sort((a,b)=>a.done-b.done);
+  all.forEach(sl=>{const p=m[sl.id]=m[sl.id]||{lvl:0,g:0};if(sl.r==='good'){p.g++;if(p.g>=2&&p.lvl<2){p.lvl++;p.g=0}}else if(sl.r==='hard')p.g=0});return m}
+let LVM=levels();
+const lvlOf=id=>LVM[id]||{lvl:0,g:0};
+const doseOf=(id,k)=>Math.min(1,LBASE[lvlOf(id).lvl]*RAMP[cyc(k)]);
+const mf=f=>0.35+0.65*(f==null?1:f);
+const SKIP=/warm|cool|prep|plan|safety|rule|fuel|knees|reward|bonus|transition|when|share|effort|hills|home|stop|legs|finisher|drills|strides|sprints|fast|skills|golf|out|back|reward/i;
+function scaleBlock(b,f){
+  let [lbl,det]=b;det=det||'';
+  if(f>=0.995||SKIP.test(lbl.split('·')[0]))return [lbl,det];
+  const sc=n=>Math.max(1,Math.round(n*f));let ch=false;
+  det=det.replace(/(\d+)×(\d+)( min)?/g,(m,n,d,u)=>{n=+n;d=+d;if(n<2)return m;ch=true;if(n<=3&&u)return n+'×'+Math.max(2,Math.round(d*f))+u;if(n<=3&&d>=50)return n+'×'+Math.max(50,Math.round(d*f/25)*25);return sc(n)+'×'+d+(u||'')}).replace(/\b(\d+) (rounds|sets|times)\b/g,(m,n,w)=>{ch=true;return sc(+n)+' '+w});
+  lbl=lbl.replace(/(\d+)×/g,(m,n)=>{n=+n;if(n<2)return m;ch=true;return sc(n)+'×'}).replace(/\b(\d+) (rounds|sets|reps)\b/g,(m,n,w)=>{ch=true;return sc(+n)+' '+w});
+  if(ch)lbl=lbl.replace(/ · [\d,]{3,}$/,'');
+  else lbl=lbl.replace(/ · (\d+) min$/,(m,n)=>' · '+Math.max(5,Math.round(n*f))+' min').replace(/ · ([\d,]{3,})$/,(m,n)=>' · about '+(Math.round(+n.replace(/,/g,'')*f/50)*50).toLocaleString());
+  return [lbl,det];
+}
+function doseBox(c,k){
+  const lv=lvlOf(c.id),f=doseOf(c.id,k),left=2-lv.g;
+  return '<div class="dose"><div class="lvls">'+LVL.map((n,i)=>'<span class="'+(i===lv.lvl?'on':i<lv.lvl?'past':'')+'">'+n+'</span>').join('')+'</div><p><strong>'+LVL[lv.lvl]+' dose: '+Math.round(f*100)+'% of the full workout</strong>'+(isRecovery(k)?', lighter because it is a recovery week':'')+'. '+(lv.lvl<2?'Rate it Felt good '+left+' more time'+(left>1?'s':'')+' to move up to '+LVL[lv.lvl+1]+'.':'Top level.')+'</p>'+(c.s==='lift'?'<p>'+esc(LIFTNOTE[lv.lvl])+'</p>':'')+(f<1?'<p class="note">Sets and intervals below are already scaled. For ladders and pyramids, stop at about '+Math.round(f*100)+'% of the work.</p>':'')+'</div>';
+}
+function swapBox(c){const m=missing(c);if(!m.length)return '';return '<div class="swapbox"><b>Gym swaps</b><ul>'+m.map(k=>'<li>No '+esc(eqRow(k)[1].toLowerCase())+'? '+(eqRow(k)[2]?'Use '+esc(eqRow(k)[2])+'.':'You will need another venue for this one.')+'</li>').join('')+'</ul></div>'}
+let gymTmp=null;
+function gymSheet(){
+  if(!gymTmp)gymTmp=JSON.parse(JSON.stringify(st.gym&&st.gym.set?st.gym:{set:false,have:Object.fromEntries(EQ.map(e=>[e[0],true])),dbmax:''}));
+  const n=C.filter(c=>c.s==='lift'&&!c.eq.every(k=>gymTmp.have[k])).length;
+  sheet('<div class="sheethead"><div><span class="sport">Equipment checklist</span><h2>My gym</h2></div><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Tick what your gym has. Spins only deal cards you can do there, and cards show a swap when one piece is missing.</p><div class="eqgrid">'+EQ.map(e=>'<button class="chip" data-eq="'+e[0]+'" aria-pressed="'+(!!gymTmp.have[e[0]])+'">'+(gymTmp.have[e[0]]?'✓ ':'')+esc(e[1])+'</button>').join('')+'</div><label class="note lbl" style="margin-top:12px">Heaviest dumbbell pair (lb)<input type="number" id="dbmax" inputmode="numeric" min="0" step="5" value="'+esc(gymTmp.dbmax||'')+'" placeholder="for example 70"></label><p class="note">'+(n?n+' lift cards will use a swap with this setup.':'Every lift card works with this setup.')+'</p><div class="actions"><button class="btn" data-gymsave>Save my gym</button></div>');
+}
+
+/* ---------- Garmin import: parsed on this device, only summary numbers kept ---------- */
+function hav(a,b){const R=6371,r=x=>x*Math.PI/180;const dl=r(b[0]-a[0]),dn=r(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.min(1,Math.sqrt(h)))}
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+function sportOf(t){t=String(t||'').toLowerCase();if(/swim|pool|open.?water/.test(t))return 'swim';if(/run|jog|walk|hik/.test(t))return 'run';if(/cycl|bik|ride|spin/.test(t))return 'bike';if(/strength|train|fitness|gym|cardio|hiit|yoga|lift|weight/.test(t))return 'lift';return null}
+function byTag(el,name){return [...el.getElementsByTagName('*')].filter(e=>e.localName===name)}
+function parseGPX(txt){
+  const x=new DOMParser().parseFromString(txt,'application/xml');
+  const pts=byTag(x,'trkpt');if(!pts.length)throw new Error('No track points found');
+  let km=0,prev=null,hr=[],pw=[],t0=null,t1=null;
+  pts.forEach(p=>{const c=[+p.getAttribute('lat'),+p.getAttribute('lon')];if(prev)km+=hav(prev,c);prev=c;
+    const t=byTag(p,'time')[0];if(t){const v=Date.parse(t.textContent);if(!t0)t0=v;t1=v}
+    const h=byTag(p,'hr')[0];if(h)hr.push(+h.textContent);const w=byTag(p,'power')[0];if(w)pw.push(+w.textContent)});
+  const ty=byTag(x,'type')[0];
+  return [{src:'GPX',sport:sportOf(ty&&ty.textContent),ts:t0||Date.now(),min:t0&&t1?(t1-t0)/6e4:null,km,hr:avg(hr),mx:hr.length?Math.max(...hr):null,pw:avg(pw)}];
+}
+function parseTCX(txt){
+  const x=new DOMParser().parseFromString(txt,'application/xml');
+  return byTag(x,'Activity').map(a=>{
+    let sec=0,m=0,hr=[],pw=[],mxh=0;
+    byTag(a,'Lap').forEach(l=>{const t=byTag(l,'TotalTimeSeconds')[0],d=byTag(l,'DistanceMeters')[0];if(t)sec+=+t.textContent;if(d&&d.parentNode===l)m+=+d.textContent;const mh=byTag(l,'MaximumHeartRateBpm')[0];if(mh)mxh=Math.max(mxh,+mh.textContent.trim())});
+    byTag(a,'Trackpoint').forEach(p=>{const h=byTag(p,'HeartRateBpm')[0];if(h)hr.push(+h.textContent.trim());const w=byTag(p,'Watts')[0];if(w)pw.push(+w.textContent)});
+    const id=byTag(a,'Id')[0];
+    return {src:'TCX',sport:sportOf(a.getAttribute('Sport')),ts:id?Date.parse(id.textContent):Date.now(),min:sec/60,km:m/1000,hr:avg(hr),mx:mxh||(hr.length?Math.max(...hr):null),pw:avg(pw)};
+  });
+}
+function parseFIT(buf){
+  const v=new DataView(buf),hs=v.getUint8(0),end=Math.min(buf.byteLength,hs+v.getUint32(4,true));
+  if(String.fromCharCode(v.getUint8(8),v.getUint8(9),v.getUint8(10),v.getUint8(11))!=='.FIT')throw new Error('Not a FIT file');
+  let o=hs;const defs={},out=[];
+  const rd=(sz,le,bt)=>{let n=null;if(sz===1)n=v.getUint8(o);else if(sz===2)n=v.getUint16(o,le);else if(sz===4)n=v.getUint32(o,le);o+=sz;
+    const inv={1:0xFF,2:0xFFFF,4:0xFFFFFFFF}[sz];return (n===inv||((bt&0x1F)===2&&n===0xFF))?null:n};
+  while(o<end-1){
+    const h=v.getUint8(o++);
+    if(h&0x80){const d=defs[(h>>5)&3];if(!d)break;o+=d.len;continue}
+    const lt=h&15;
+    if(h&0x40){o++;const le=v.getUint8(o++)===0;const g=v.getUint16(o,le);o+=2;const n=v.getUint8(o++);const f=[];let len=0;
+      for(let i=0;i<n;i++){f.push([v.getUint8(o),v.getUint8(o+1),v.getUint8(o+2)]);len+=v.getUint8(o+1);o+=3}
+      if(h&0x20){const nd=v.getUint8(o++);for(let i=0;i<nd;i++){len+=v.getUint8(o+1);o+=3}}
+      defs[lt]={g,le,f,len};continue}
+    const d=defs[lt];if(!d)break;
+    if(d.g===18){const r={};const s=o;d.f.forEach(([num,sz,bt])=>{const p=o;r[num]=[1,2,4].includes(sz)?rd(sz,d.le,bt):null;o=p+sz});o=s+d.len;
+      const ts=r[2]!=null?(r[2]+631065600)*1000:Date.now();
+      const sp={1:'run',2:'bike',5:'swim',4:'lift',10:'lift',20:'lift'}[r[5]]||null;
+      out.push({src:'FIT',sport:sp,ts,min:r[8]!=null?r[8]/6e4:(r[7]!=null?r[7]/6e4:null),km:r[9]!=null?r[9]/1e5:0,hr:r[16],mx:r[17],pw:r[20]});
+    }else o+=d.len;
+  }
+  if(!out.length)throw new Error('No session summary in this FIT file');
+  return out;
+}
+function csvRows(txt){const rows=[];let row=[],cell='',q=false;for(let i=0;i<txt.length;i++){const ch=txt[i];
+  if(q){if(ch==='"'){if(txt[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+  else if(ch==='"')q=true;else if(ch===','){row.push(cell);cell=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&txt[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}else cell+=ch}
+  if(cell||row.length){row.push(cell);rows.push(row)}return rows.filter(r=>r.some(c=>c.trim()))}
+function parseCSV(txt,mi){
+  const rows=csvRows(txt);if(rows.length<2)throw new Error('No activities in this CSV');
+  const H=rows[0].map(h=>h.trim().toLowerCase());const col=re=>H.findIndex(h=>re.test(h));
+  const cT=col(/^activity type$/),cD=col(/^date$/),cDist=col(/^distance$/),cTime=col(/^(time|elapsed time|moving time)$/),cHr=col(/^avg hr$/),cMx=col(/^max hr$/),cPw=col(/avg.*power/);
+  if(cT<0||cD<0)throw new Error('This does not look like a Garmin Connect activities CSV');
+  const num=s=>{const n=parseFloat(String(s||'').replace(/,/g,''));return isNaN(n)?null:n};
+  return rows.slice(1).map(r=>{const sport=sportOf(r[cT]);let d=num(r[cDist]);
+    if(d!=null){if(sport==='swim'&&d>20)d=d/1000;else if(mi)d=d*1.609344}
+    const t=cTime>=0?parseT(String(r[cTime]).split('.')[0]):NaN;
+    return {src:'CSV',sport,ts:Date.parse(String(r[cD]).replace(' ','T'))||Date.now(),min:isNaN(t)?null:t/60,km:d||0,hr:num(r[cHr]),mx:cMx>=0?num(r[cMx]):null,pw:cPw>=0?num(r[cPw]):null,title:r[col(/^title$/)]||''}}).filter(a=>a.sport);
+}
+let impList=[],impCsv=null,impMi=false;
+async function readImport(file){
+  try{
+    const name=file.name.toLowerCase();let list;
+    if(name.endsWith('.fit')){list=parseFIT(await file.arrayBuffer())}
+    else{const txt=await file.text();
+      if(name.endsWith('.gpx'))list=parseGPX(txt);else if(name.endsWith('.tcx'))list=parseTCX(txt);else if(name.endsWith('.csv')){impCsv=txt;list=parseCSV(txt,impMi)}else throw new Error('Use a .fit, .gpx, .tcx or .csv file')}
+    if(!name.endsWith('.csv'))impCsv=null;
+    prepImport(list);
+  }catch(e){toast('Could not read that file: '+(e.message||e))}
+}
+function prepImport(list){
+  const seen=new Set(st.impKeys||[]);
+  impList=list.filter(a=>a.sport&&a.min).sort((a,b)=>b.ts-a.ts).slice(0,30).map(a=>{
+    a.key=Math.round(a.ts/6e4)+'|'+a.sport;a.dup=seen.has(a.key);
+    const k=wk(new Date(a.ts)),sl=(st.weeks[k]||{})[a.sport];
+    a.wk=k;a.canMatch=!!(sl&&!sl.done);a.to=a.canMatch?'slot':'extra';a.r='right';
+    a.on=!a.dup&&(list.length===1||Date.now()-a.ts<15*864e5);return a});
+  if(!impList.length){toast('No swim, bike, run or strength sessions found');return}
+  importSheet();
+}
+function impLine(a){const p=[fmtT(a.min*60)];if(a.km)p.push(n1(a.sport==='swim'?a.km*1000:a.km)+(a.sport==='swim'?' m':' km'));if(a.hr)p.push('HR '+Math.round(a.hr));if(a.pw)p.push(Math.round(a.pw)+' W');return p.join(' · ')}
+function importSheet(){
+  const rows=impList.map((a,i)=>{const sl=(st.weeks[a.wk]||{})[a.sport],c=sl&&byId(sl.id);
+    return '<li class="imp'+(a.on?' on':'')+'"><label class="impchk"><input type="checkbox" data-impon="'+i+'"'+(a.on?' checked':'')+'><span><strong style="color:'+SP[a.sport].c+'">'+SP[a.sport].n+'</strong> · '+new Date(a.ts).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+(a.dup?' · <em>already imported</em>':'')+'<br>'+esc(impLine(a))+'</span></label>'+
+    '<div class="impopts"><select data-impto="'+i+'" aria-label="Where it goes">'+(a.canMatch?'<option value="slot"'+(a.to==='slot'?' selected':'')+'>Log as '+esc(c.n)+'</option>':'')+'<option value="extra"'+(a.to==='extra'?' selected':'')+'>Extra session (1 XP a minute)</option></select>'+
+    (a.to==='slot'?'<select data-impr="'+i+'" aria-label="How did it feel"><option value="hard"'+(a.r==='hard'?' selected':'')+'>Too hard</option><option value="right"'+(a.r==='right'?' selected':'')+'>Just right</option><option value="good"'+(a.r==='good'?' selected':'')+'>Felt good</option></select>':'')+'</div></li>'}).join('');
+  const n=impList.filter(a=>a.on).length;
+  sheet('<div class="sheethead"><div><span class="sport">Garmin import</span><h2>Check before saving</h2></div><button class="x" data-close aria-label="Close">✕</button></div>'+
+  '<p class="note">Read on this device. Only the summary numbers below are kept, never the GPS track or the file.</p>'+
+  (impCsv?'<div class="chips" role="group" aria-label="CSV distance units"><button class="chip" data-impmi="0" aria-pressed="'+!impMi+'">Distances in km</button><button class="chip" data-impmi="1" aria-pressed="'+impMi+'">Distances in miles</button></div>':'')+
+  '<ul class="implist">'+rows+'</ul><div class="actions"><button class="btn" data-impsave'+(n?'':' disabled')+'>Save '+n+' session'+(n===1?'':'s')+'</button></div>',null);
+}
+function saveImport(){
+  let xp=0,n=0;st.impKeys=st.impKeys||[];st.extra=st.extra||[];
+  impList.filter(a=>a.on).forEach(a=>{
+    const w=st.weeks[a.wk],sl=w&&w[a.sport];
+    const sum={min:Math.round(a.min*10)/10,hr:a.hr?Math.round(a.hr):null,mx:a.mx?Math.round(a.mx):null,pw:a.pw?Math.round(a.pw):null};
+    if(a.to==='slot'&&sl&&!sl.done){sl.f=Math.round(doseOf(sl.id,a.wk)*100)/100;sl.done=a.ts;sl.r=a.r;sl.imp=sum;if(a.sport!=='lift'&&a.km)sl.km=Math.round(a.km*100)/100;xp+=slotXp(w,sl)}
+    else{st.extra.push({ts:a.ts,s:a.sport,km:a.sport!=='lift'?Math.round(a.km*100)/100:0,...sum});xp+=Math.round(a.min)}
+    if(a.sport==='run'&&a.km>=4.95&&a.km<=5.5){const p=PRS.find(x=>x[0]==='run5k'),v=Math.round(a.min*60*5/a.km),b=bestPr(p);if(!b||v<b.v){(st.prs.run5k=st.prs.run5k||[]).push({d:ymd(new Date(a.ts)),v});toast('New 5K PR from import: '+fmtT(v))}}
+    st.impKeys.push(a.key);n++;
+  });
+  st.impKeys=st.impKeys.slice(-400);
+  save();closeSheet();render();toast('Imported '+n+' session'+(n===1?'':'s')+' · +'+xp+' XP');
+}
+
+/* ---------- My Numbers: worked out from logged and imported sessions ---------- */
+const pctZone=p=>p<56?1:p<=75?2:p<=90?3:p<=104?4:5;
+const ZRPE=['','RPE 2, very easy','RPE 3–4, easy chat','RPE 5–6, steady','RPE 7–8, hard','RPE 9, very hard'];
+C.forEach(c=>{if(c.s!=='bike')return;const f=t=>String(t).replace(/(\d+)(?:–(\d+))?%(?: of FTP)?/g,(m,a,b)=>'Zone '+pctZone(b?(+a+ +b)/2:+a)).replace(/race power/g,'race effort').replace(/\bpower\b/g,'effort').replace(/ \(RPE [^)]*\)/g,'');c.b=c.b.map(b=>[f(b[0]),f(b[1]||'')])});
+const fmtP=s=>Math.floor(s/60)+':'+pad(Math.round(s%60));
+function sessions(){
+  const out=[];
+  for(const k of Object.keys(st.weeks))for(const s of ORDER){const sl=st.weeks[k][s];if(sl&&sl.done&&sl.imp)out.push({s,ts:sl.done,min:sl.imp.min,km:sl.km,hr:sl.imp.hr,mx:sl.imp.mx,r:sl.r})}
+  (st.extra||[]).forEach(e=>out.push({s:e.s,ts:e.ts,min:e.min,km:e.km,hr:e.hr,mx:e.mx}));
+  return out;
+}
+const best=(a,lo)=>a.length?a.reduce((x,y)=>(lo?y.v<x.v:y.v>x.v)?y:x):null;
+const LIFTS=[['bench','Bench press'],['ohp','Overhead press'],['wpull','Weighted pull-up (added lb)'],['row','Barbell row']];
+function computeNums(){
+  const ss=sessions(),n={};
+  const mx=ss.filter(x=>x.mx).map(x=>({v:x.mx,ts:x.ts}));if(mx.length)n.maxHr=best(mx);
+  if(st.restHr)n.restHr={v:st.restHr,ts:0};
+  const lr=ss.filter(x=>x.s==='run'&&x.hr&&x.min>=20&&x.min<=75).map(x=>({v:Math.round(x.hr),ts:x.ts}));if(lr.length)n.lthrRun=best(lr);
+  const lb=ss.filter(x=>x.s==='bike'&&x.hr&&x.min>=20&&x.min<=90).map(x=>({v:Math.round(x.hr),ts:x.ts}));if(lb.length)n.lthrBike=best(lb);
+  else if(n.lthrRun)n.lthrBike={v:n.lthrRun.v-5,ts:n.lthrRun.ts,est:1};
+  const cs=ss.filter(x=>x.s==='swim'&&x.km>=0.8&&x.min).map(x=>({v:Math.round(x.min*60/(x.km*10)),ts:x.ts}));
+  (st.prs.css||[]).forEach(p=>cs.push({v:p.v,ts:parseD(p.d).getTime()}));
+  (st.prs.swim1500||[]).forEach(p=>cs.push({v:Math.round(p.v/15),ts:parseD(p.d).getTime()}));
+  if(cs.length)n.css=best(cs,1);
+  const rt=ss.filter(x=>x.s==='run'&&x.km>=2&&x.min>=15).map(x=>({v:Math.round(x.min*60/x.km*Math.pow(60/x.min,0.06)),ts:x.ts}));
+  (st.prs.run5k||[]).forEach(p=>rt.push({v:Math.round(p.v/5*Math.pow(3600/p.v,0.06)),ts:parseD(p.d).getTime()}));
+  if(rt.length)n.runThr=best(rt,1);
+  LIFTS.forEach(([k])=>{const l=(st.lifts||[]).filter(x=>x.k===k).map(x=>({v:Math.round(x.w*(1+x.r/30)),ts:parseD(x.d).getTime()}));if(l.length)n[k]=best(l)});
+  return n;
+}
+let NUMS={};
+const NUMDEF={css:['Swim CSS','lo',v=>fmtP(v)+' /100 m'],runThr:['Run threshold pace','lo',v=>fmtP(v)+' /km'],lthrRun:['Run threshold heart rate','hi',v=>v+' bpm'],lthrBike:['Bike threshold heart rate','hi',v=>v+' bpm'],maxHr:['Max heart rate','hi',v=>v+' bpm',1],bench:['Bench press max','hi',v=>v+' lb'],ohp:['Overhead press max','hi',v=>v+' lb'],wpull:['Weighted pull-up max','hi',v=>'+'+v+' lb'],row:['Barbell row max','hi',v=>v+' lb']};
+function checkNums(){
+  const n=computeNums();st.numHist=st.numHist||{};let wins=[],firsts=[];
+  for(const k of Object.keys(NUMDEF)){const x=n[k];if(!x||x.est)continue;const h=st.numHist[k]=st.numHist[k]||[];const last=h[h.length-1];
+    if(!last){h.push({d:ymd(new Date()),v:x.v});firsts.push(k)}
+    else if(NUMDEF[k][1]==='lo'?x.v<last.v:x.v>last.v){h.push({d:ymd(new Date()),v:x.v});if(!NUMDEF[k][3])wins.push([k,last.v,x.v])}}
+  NUMS=n;
+  if(wins.length)fanfare(wins);else if(firsts.length)toast('New number: '+firsts.map(k=>NUMDEF[k][0]+' '+NUMDEF[k][2](n[k].v)).join(', '));
+  return wins.length+firsts.length>0;
+}
+function numXp(){let x=0;for(const k of Object.keys(st.numHist||{})){const l=st.numHist[k].length;if(l)x+=20+(NUMDEF[k]&&NUMDEF[k][3]?0:(l-1)*50)}return x}
+function fanfare(wins){
+  const f=document.createElement('div');f.className='fan';f.setAttribute('role','dialog');
+  f.innerHTML='<div class="fanbox"><div class="burst"></div><h2>New record!</h2>'+wins.map(([k,a,b])=>'<p><strong>'+esc(NUMDEF[k][0])+'</strong><br>'+esc(NUMDEF[k][2](a))+' → <b>'+esc(NUMDEF[k][2](b))+'</b></p>').join('')+'<p class="fx">+'+(wins.length*50)+' XP</p><button class="btn" data-fanclose>Nice</button></div>';
+  document.body.appendChild(f);
+}
+/* heart rate zones */
+function hrZones(){const mx=NUMS.maxHr&&NUMS.maxHr.v,rs=NUMS.restHr&&NUMS.restHr.v;if(!mx)return null;
+  const b=[.5,.6,.7,.8,.9,1];return [1,2,3,4,5].map(z=>{const f=p=>Math.round(rs?rs+(mx-rs)*p:mx*p);return [f(b[z-1]),f(b[z])]})}
+function lthrZones(l,sp){const c=sp==='bike'?[.65,.81,.9,.94,1,1.06]:[.7,.85,.9,.95,1,1.06];return [1,2,3,4,5].map(z=>[Math.round(l*c[z-1]),Math.round(l*c[z])-(z<5?1:0)])}
+function zonesFor(sp){if(sp==='bike'&&NUMS.lthrBike)return [lthrZones(NUMS.lthrBike.v,'bike'),NUMS.lthrBike.est?'estimated from your runs':'from your rides'];if(sp==='run'&&NUMS.lthrRun)return [lthrZones(NUMS.lthrRun.v,'run'),'from your runs'];const z=hrZones();return z?[z,'from your max heart rate']:null}
+const runPaces=()=>{const t=NUMS.runThr&&NUMS.runThr.v;if(!t)return null;return {easy:[t*1.22,t*1.32],tempo:[t*1.06,t*1.1],hard:[t*.95,t*.99]}};
+const pr=([a,b])=>fmtP(a)+'–'+fmtP(b);
+/* plain words for set shorthand */
+const NUMW=['zero','one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];
+const nw=n=>NUMW[+n]||n;
+function plain(t,sp){
+  const css=NUMS.css&&NUMS.css.v,zs=zonesFor(sp);let o=String(t);
+  o=o.replace(/CSS ([+−-])(\d+)s(?:\/100)?/g,(m,sg,x)=>{const sl=sg==='+';return x+' sec per 100 m '+(sl?'slower':'faster')+' than your CSS'+(css?' (about '+fmtP(css+(sl?+x:-x))+' per 100 m)':'')});
+  o=o.replace(/(at )?CSS pace/g,(m,a)=>(a||'')+'your CSS pace'+(css?' ('+fmtP(css)+' per 100 m)':'')).replace(/at CSS\b(?! pace| \+| −)/g,'at your CSS pace'+(css?' ('+fmtP(css)+' per 100 m)':''));
+  if(sp==='swim')o=o.replace(/\b(\d{2,4}) (easy|steady|smooth|choice|fast|hard|pull|kick)\b/g,'$1 m $2').replace(/\b(\d+)×(\d{2,4}) build\b/g,(m,n,d)=>d+' m '+nw(n)+' times, speeding up within each one').replace(/\b(\d+)×(\d{2,4})\b/g,(m,n,d)=>d+' m '+nw(n)+' times');
+  if(sp==='lift')o=o.replace(/\b(\d+)×(\d+)m\b/g,(m,n,d)=>nw(n)+' trips of '+d+' m').replace(/\b(\d+)×(\d+)s\b/g,(m,n,d)=>nw(n)+' holds of '+d+' seconds').replace(/\b(\d+)×(\d+(?:–\d+)?)(\/side)?(?![\d–])/g,(m,n,r,sd)=>nw(n)+' sets of '+r+' reps'+(sd?' each side':''));
+  o=o.replace(/\b(\d+)×(\d+(?:–\d+)?) min\b/g,(m,n,d)=>nw(n)+' rounds of '+d+' minutes').replace(/\b(\d+)×(\d+)s\b/g,(m,n,d)=>nw(n)+' efforts of '+d+' seconds');
+  o=o.replace(/\bon (\d+)s rest\b/g,'with $1 seconds rest after each').replace(/\b(\d+)s rest\b/g,'$1 seconds rest').replace(/\bon (\d+)s\b/g,'with $1 seconds rest after each').replace(/descend 1→4/g,'each one faster than the last').replace(/\b(\d+)s\b/g,'$1 seconds');
+  o=o.replace(/RPE (\d+)(?:–(\d+))?(?:\/10)?/g,(m,a,b)=>m+', '+(['','very easy','very easy','easy, can chat','easy, can chat','steady','short sentences','short sentences, hard','a few words, hard','very hard','all-out'][+(b||a)]));
+  o=o.replace(/Zone (\d)–(\d)/g,(m,a,b)=>'Zones '+a+' to '+b+(zs?' (under '+zs[0][+b-1][1]+' bpm)':' (easy, you can chat)'));
+  o=o.replace(/Zone (\d)(?!\d)/g,(m,z)=>'Zone '+z+(zs?' ('+zs[0][z-1][0]+(z==='5'?'+':'–'+zs[0][z-1][1])+' bpm)':' ('+ZRPE[z]+')'));
+  return o;
+}
+function targetsBox(c){
+  let li=[];
+  if(c.s==='swim')li.push(NUMS.css?'Your CSS is <strong>'+fmtP(NUMS.css.v)+' per 100 m</strong>, worked out from your swims.':'Your CSS fills in once you log a swim of 800 m or more with its time (Garmin import or the optional fields when you log).');
+  if(c.s==='run'){const p=runPaces();li.push(p?'Your paces: easy <strong>'+pr(p.easy)+'</strong>, tempo <strong>'+pr(p.tempo)+'</strong>, hard <strong>'+pr(p.hard)+'</strong> per km.':'Your paces fill in once you log a run of 15+ minutes with distance and time.')}
+  if(c.s==='run'||c.s==='bike'){const z=zonesFor(c.s);li.push(z?'Heart rate zones ('+z[1]+'): '+z[0].map((r,i)=>'Z'+(i+1)+' '+r[0]+(i===4?'+':'–'+r[1])).join(' · '):'Heart rate zones fill in after a '+(c.s==='bike'?'ride':'run')+' of 20+ minutes with heart rate. Until then, go by the RPE in brackets.');
+    if(c.s==='bike'&&c.b.some(b=>/Zone 5/.test(b[1])))li.push('Efforts under 2 minutes: heart rate lags behind, so go by feel (RPE 9).')}
+  if(c.s==='lift'){const txt=c.b.map(b=>b.join(' ')).join(' ');const map=[['bench',/bench press/i],['ohp',/overhead press/i],['wpull',/weighted (pull|chin)/i],['row',/barbell row/i]];
+    const f=[0.7,0.75,0.8][lvlOf(c.id).lvl];
+    map.forEach(([k,re])=>{if(re.test(txt))li.push(NUMS[k]?LIFTS.find(l=>l[0]===k)[1]+' for sets of 5: about <strong>'+(k==='wpull'?'+':'')+Math.round(NUMS[k].v*f/5)*5+' lb</strong> ('+Math.round(f*100)+'% of your estimated max).':LIFTS.find(l=>l[0]===k)[1]+': log a set under My Numbers to get suggested weights.')})}
+  return li.length?'<div class="targets"><b>Your targets</b><ul>'+li.map(x=>'<li>'+x+'</li>').join('')+'</ul></div>':'';
+}
+function spark(h,lo){if(!h||h.length<2)return '';const vs=h.map(x=>x.v),mn=Math.min(...vs),mxv=Math.max(...vs),W=120,H=32;
+  const pts=vs.map((v,i)=>(i/(vs.length-1)*W).toFixed(1)+','+(mxv===mn?H/2:(lo?(v-mn)/(mxv-mn):(mxv-v)/(mxv-mn))*(H-6)+3).toFixed(1)).join(' ');
+  return '<svg class="spark" viewBox="0 0 '+W+' '+H+'" aria-hidden="true"><polyline points="'+pts+'" fill="none" stroke="var(--acc)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/></svg>'}
+function numCard(k,hint,extra){const d=NUMDEF[k],x=NUMS[k],h=(st.numHist||{})[k];
+  return '<div class="numcard"><div class="nh"><span>'+esc(d[0])+'</span>'+spark(h,d[1]==='lo')+'</div><strong>'+(x?esc(d[2](x.v))+(x.est?' <em>est.</em>':''):'Not yet')+'</strong><p class="note">'+(x?(h&&h.length>1?'Started at '+esc(d[2](h[0].v))+' on '+parseD(h[0].d).toLocaleDateString(undefined,{month:'short',day:'numeric'}):x.est?'Estimated from your runs until you log a ride with heart rate':'Worked out from your sessions'):hint)+'</p>'+(extra||'')+'</div>'}
+function numbersView(){
+  const z=hrZones(),p=runPaces(),bz=zonesFor('bike');
+  return '<p class="note">These fill in by themselves as you log and import workouts. No tests needed. When one improves you get a record and +50 XP.</p>'+
+  '<h3 class="sec">Heart</h3><div class="numgrid">'+numCard('maxHr','Fills in from the highest heart rate in any session')+
+  '<div class="numcard"><div class="nh"><span>Resting heart rate</span></div><strong>'+(st.restHr?st.restHr+' bpm':'Not set')+'</strong><form id="restf" class="inl"><input id="resthr" type="number" inputmode="numeric" min="30" max="100" placeholder="e.g. 55" aria-label="Resting heart rate"><button class="btn sm" type="submit">Save</button></form></div></div>'+
+  (z?'<div class="zones">'+z.map((r,i)=>'<div><b>Z'+(i+1)+'</b><span>'+r[0]+(i===4?'+':'–'+r[1])+' bpm</span><em>'+['Recovery','Easy','Steady','Hard','Max'][i]+'</em></div>').join('')+'</div>':'')+
+  '<h3 class="sec">Swim</h3><div class="numgrid">'+numCard('css','Log a swim of 800 m or more with its time, or import one from Garmin')+'</div>'+
+  '<h3 class="sec">Run</h3><div class="numgrid">'+numCard('runThr','Log a run of 15+ minutes with time and distance')+numCard('lthrRun','Log a run of 20+ minutes with average heart rate')+'</div>'+
+  (p?'<div class="zones">'+[['Easy',p.easy],['Tempo',p.tempo],['Hard',p.hard]].map(([n,r])=>'<div><b>'+n+'</b><span>'+pr(r)+' /km</span></div>').join('')+'</div>':'')+
+  '<h3 class="sec">Bike</h3><div class="numgrid">'+numCard('lthrBike','Log a ride of 20+ minutes with average heart rate')+'</div>'+
+  (bz&&NUMS.lthrBike?'<div class="zones">'+bz[0].map((r,i)=>'<div><b>Z'+(i+1)+'</b><span>'+r[0]+(i===4?'+':'–'+r[1])+' bpm</span></div>').join('')+'</div>':'')+
+  '<h3 class="sec">Lift</h3><div class="numgrid">'+LIFTS.map(([k])=>numCard(k,'Log a set below')).join('')+'</div>'+
+  '<form class="prform" id="liftf"><label>Lift<select id="lk2">'+LIFTS.map(l=>'<option value="'+l[0]+'">'+l[1]+'</option>').join('')+'</select></label><label>Weight (lb)<input id="lw" type="number" inputmode="decimal" min="0" step="2.5" required></label><label>Reps<input id="lr" type="number" inputmode="numeric" min="1" max="15" value="5" required></label><button class="btn" type="submit">Log set</button></form><p class="note">Your max is estimated from any set of 1 to 15 reps. Cards then suggest weights for your level.</p>';
+}
+
+/* ---------- minute-by-minute timelines for timed bike and run blocks ---------- */
+const clk=t=>{t=Math.round(t*60);const m=Math.floor(t/60),s=t%60;return s?m+':'+pad(s):String(m)};
+const dur=m=>{const s=Math.round(m*60);return s<60?s+' sec':s%60?Math.floor(s/60)+' min '+s%60+' sec':s/60+' min'};
+const toM=(n,u)=>/^s/.test(u)?+n/60:+n;
+const EASY={bike:'Easy spin, Zone 1–2',run:'Easy jog, Zone 1–2'};
+const ZW=['','Recovery','Easy','Steady','Hard','Very hard'];
+const lc=x=>/^(Zone|RPE)/.test(x)?x:x.charAt(0).toLowerCase()+x.slice(1);
+function effText(t,sp){t=t.trim().replace(/^at /,'');{const z=t.match(/^Zone (\d)(.*)$/);if(z)return ZW[z[1]]+', Zone '+z[1]+z[2]}if(/rpm$/.test(t))return 'Fast pedalling at '+t+', easy effort';if(/^(easy|easy spin)$/i.test(t))return EASY[sp];if(/^jog$/i.test(t))return 'Easy jog';return t.charAt(0).toUpperCase()+t.slice(1)}
+function timeline(lbl,det,sp,f){f=f||1;
+  if(sp!=='bike'&&sp!=='run')return null;
+  const L=lbl.toLowerCase(),T=+((lbl.match(/· (\d+) min$/)||[])[1])||0,warm=/warm/.test(L),cool=/cool|home/.test(L);
+  const d=det.replace(/\. (Sip|Drink|Outside)[^.]*\.?$/,'').trim();let m,S=[],t=0;
+  const add=(len,txt)=>{S.push([t,t+len,txt]);t+=len};
+  if(warm||cool){
+    if(!T)return null;
+    if((m=d.match(/(\d+)×(\d+)(s| min)(?: at ([^,.]+))?|(\d+) spin-ups/))){
+      const n=+(m[1]||m[5]),e=m[1]?toM(m[2],m[3]):0.5,what=m[4]?effText(m[4],sp):/90\+ rpm/.test(d)?'Fast pedalling, 90+ rpm':'Spin-up: pedal as fast as you can, light gear';
+      const rec=Math.max(1,e*2),block=n*e+(n-1)*rec,tail=Math.max(2,Math.round(T*0.2)),lead=Math.max(1,T-tail-block);
+      add(lead,/build/i.test(d)?'Easy, building gradually through Zone 1–2':EASY[sp]);
+      for(let i=0;i<n;i++){add(e,what);if(i<n-1)add(rec,EASY[sp])}
+      if(t<T)add(T-t,EASY[sp]+', ready for the main set');return S;
+    }
+    if((m=d.match(/last (\d+) min at ([^,.]+)/))){add(T-+m[1],EASY[sp]);add(+m[1],effText(m[2],sp));return S}
+    if((m=d.match(/^build(?: from easy)?(?: to ([^,.]+))?$/i))){const h=Math.round(T/2);add(h,EASY[sp]);add(T-h,'Build gradually'+(m[1]?' up to '+m[1]:' to steady, Zone 3'));return S}
+    add(T,cool?(sp==='bike'?'Easy spin, let your heart rate settle':'Easy jog or walk, let your heart rate settle'):/^zone/i.test(d)?d:EASY[sp]+(d.length>12?'. '+d:''));return S;
+  }
+  const pre=d.match(/^(\d+) min easy, then (.*)$/);let body=d;if(pre){add(+pre[1],EASY[sp]);body=pre[2]}
+  if((m=body.match(/^(\d+)×(\d+(?::\d+)?)(s| min) (?:at |in aero at )?([^,]+?)(?:,| with) (\d+(?::\d+)?)(s| min)? ?([a-z ]+?) between/))){
+    const n=+m[1],e=toM(m[2],m[3]),r=m[5].includes(':')?parseT(m[5])/60:toM(m[5],m[6]||' min'),what=effText(m[4],sp),rt=/jog/.test(m[7])?'Easy jog':EASY[sp];
+    if(n>6){add(n*e+(n-1)*r,'Repeat '+nw(n)+' times: '+dur(e)+' '+lc(what)+', then '+dur(r)+' easy');return S}
+    for(let i=0;i<n;i++){add(e,what+(n>1?' · rep '+(i+1)+' of '+n:''));if(i<n-1)add(r,rt)}return S;
+  }
+  if((m=body.match(/^(\d+) min each at ([\d, ]+) rpm\. (.+?) the whole way$/))){m[2].split(',').forEach(x=>add(+m[1],effText(m[3],sp)+', cadence '+x.trim()+' rpm'));return S}
+  if((m=body.match(/^(\d+) rounds of (\d+)(s| min) (?:at )?(.+?) \+ (\d+)(s| min) (?:at )?([^,(]+?)(?: on a field)?(?: \((\d+) min per set\))?(?:, (\d+) min easy between(?: sets)?)?$/))){
+    const n=+m[1],a=toM(m[2],m[3]),b=toM(m[5],m[6]),sets=+((lbl.match(/(\d+) sets/)||[])[1])||1,gap=+m[9]||0;
+    for(let s=0;s<sets;s++){add(n*(a+b),(sets>1?'Set '+(s+1)+'. ':'')+'Repeat '+nw(n)+' times: '+dur(a)+' '+lc(effText(m[4],sp))+', then '+dur(b)+' '+lc(effText(m[7],sp)));if(s<sets-1&&gap)add(gap,EASY[sp]+', recover')}
+    return S;
+  }
+  if((m=body.match(/^(\d+(?:-\d+)+) min(?: at ([^,]+?))?(?: (?:hard|fast))?(?:, each faster \(([^)]+)\))?(?: \(([^)]+)\))?, (?:(\d+) min (?:easy|jog) between|jogging half the time after each)/))){
+    const steps=m[1].split('-').map(x=>Math.max(1,Math.round(+x*f))),what=m[2]?effText(m[2],sp):'Hard'+(m[4]?' ('+m[4]+')':''),rr=m[5]?+m[5]:null;
+    steps.forEach((x,i)=>{add(x,what+(m[3]?(i?', a little faster':' ('+m[3]+')'):''));if(i<steps.length-1)add(rr!=null?rr:x/2,sp==='run'?'Easy jog':EASY[sp])});return S;
+  }
+  if(/each followed by the same time/.test(body)){
+    const gs=[...body.matchAll(/(\d+)×(\d+)s/g)];if(!gs.length)return null;
+    gs.forEach(g=>{const n=+g[1],e=+g[2]/60;add(n*e*2,'Repeat '+nw(n)+' times: '+dur(e)+' hard, then '+dur(e)+' steady float')});return S;
+  }
+  if((m=body.match(/^(\d+) rounds: (.+)$/))){
+    const parts=[...m[2].matchAll(/(\d+) min ([^,]+)/g)];if(parts.length<2)return null;
+    parts.forEach(p=>add(+p[1],effText(p[2],sp)));const one=t;S.push([0,one*+m[1],'Repeat this '+one+'-minute block '+nw(+m[1])+' times',1]);return S;
+  }
+  if((m=body.match(/^(\d+) min at ([^,]+), then (\d+) min at (.+)$/))){add(+m[1],effText(m[2],sp));add(+m[3],effText(m[4],sp));return S}
+  if((m=body.match(/^At (.+?), with a (\d+) min surge to ([^ ]+ \d) every (\d+) min$/))&&T){
+    const k=+m[4],s=+m[2];let n=0;while(t+k<=T){add(k-s,effText(m[1],sp));add(s,'Surge: '+m[3]);n++}if(t<T)add(T-t,effText(m[1],sp));
+    return [[0,T,'Every '+k+' min: '+(k-s)+' min at '+m[1]+', then a '+s+' min surge to '+m[3]+' ('+nw(n)+' surges). Finish steady.']];
+  }
+  return S.length>1?S:null;
+}
+function tlHtml(S,sp){return '<ol class="tline">'+S.map(s=>s[3]?'<li class="rep"><span></span>'+esc(s[2])+'</li>':'<li><span>'+clk(s[0])+'–'+clk(s[1])+' min</span>'+esc(plain(s[2],sp))+'</li>').join('')+'</ol>'}
+
+function swimCoach(det){
+  const m=det.match(/^(\d+)×(\d+)\s+(.*)$/);if(!m)return null;
+  let rest=m[3],rs=null;rest=rest.replace(/,?\s*(?:on )?(\d+)s rest/,(x,s)=>{rs=s;return ''});
+  const parts=rest.split('. ');let tp=parts[0].split(', then ');let tgt=plain(tp[0],'swim').replace(/^[ ,]+|[ ,]+$/g,'');const thenTxt=tp.slice(1).join(', then ');const more=parts.slice(1).join('. ');
+  return 'Swim '+m[2]+' m, '+nw(m[1])+' times'+(tgt?', '+tgt:'')+'.'+(rs?' Rest '+rs+' seconds after each one.':'')+(thenTxt?' Then '+plain(thenTxt,'swim')+'.':'')+(more?' '+plain(more,'swim').replace(/^./,c=>c.toUpperCase())+(/\.$/.test(more)?'':'.'):'');
+}
+
+/* ---------- views ---------- */
+function header(s){
+  const t=TIERS[s.ti],nx=TIERS[s.ti+1];
+  const pct=nx?Math.round((s.xp-t.x)/(nx.x-t.x)*100):100;
+  return '<header class="top"><div class="tierrow">'+tierIcon(s.ti,'tier')+'<div><h1>'+t.n+' tier</h1><div class="sub">'+s.xp.toLocaleString()+' XP · Level '+(Math.floor(s.xp/500)+1)+'</div></div><div class="streak">'+s.streak+'<small>week streak</small></div></div>'+
+  '<div class="bar" role="progressbar" aria-label="Progress to next tier" aria-valuenow="'+pct+'" aria-valuemin="0" aria-valuemax="100"><i style="width:'+pct+'%"></i></div>'+
+  '<div class="xpline"><span>'+(nx?(nx.x-s.xp).toLocaleString()+' XP to '+nx.n:'Top tier reached')+'</span><span>'+(nx?nx.x.toLocaleString():'')+'</span></div></header>';
+}
+function weekView(s){
+  const w=st.weeks[curWeek]||{};const r=weekXp(curWeek);
+  const rec=isRecovery(curWeek),tgt=w.gold?GOLD:TARGET-(rec?70:0),pct=Math.min(100,Math.round(r.xp/tgt*100));
+  let potential=0;ORDER.forEach(sp=>{if(w[sp])potential+=slotXp(w,w[sp])});if(ORDER.every(sp=>w[sp]))potential+=100;
+  const slots=ORDER.map(sp=>{
+    const sl=w[sp],c=sl&&byId(sl.id),col=SP[sp].c;
+    if(!c)return '<div class="slot empty" style="--c:'+col+'"><button class="slotmain" data-pick="'+sp+'"><span style="color:'+col+'">'+ICON[sp]+'</span><span class="sport">'+SP[sp].n+'</span><h3 data-reel="'+sp+'">Pick a card</h3><span class="meta">Spin, or tap to choose from '+C.filter(x=>x.s===sp).length+'</span></button></div>';
+    const x=slotXp(w,sl),f=sl.done?(sl.f==null?1:sl.f):doseOf(c.id,curWeek),lv=lvlOf(c.id).lvl;
+    return '<div class="slot'+(sl.done?' done':'')+(w.gold?' gold':'')+(sl.x2?' jack':'')+'" style="--c:'+col+'"><span class="stripe"></span><button class="slotmain" data-open="'+c.id+'"><span style="color:'+col+'">'+ICON[sp]+'</span><span class="sport">'+SP[sp].n+' '+pips(c.l,col)+(sl.day!=null?' <span class="day">'+DAYS[sl.day]+'</span>':'')+'</span><h3 data-reel="'+sp+'">'+esc(c.n)+'</h3><span class="meta"><b class="lvchip">'+LVL[lv]+'</b> ~'+Math.round(c.m*mf(f))+' min · '+(sl.done?'+'+x+' XP earned':x+' XP')+(sl.x2?' · <b class="jk">2× jackpot</b>':'')+'</span></button>'+
+    (sl.done?'':'<button class="lock" data-lock="'+sp+'" aria-pressed="'+(!!sl.lock)+'" aria-label="'+(sl.lock?'Unlock ':'Lock ')+SP[sp].n+'">'+LK(!sl.lock)+'</button>')+'</div>';
+  }).join('');
+  const isNow=curWeek===wk(new Date());
+  const spins=w.spins||0,left=Math.max(0,FREE_RESPINS-Math.max(0,spins-1));
+  const spinNote=!spins?'First spin is free, then '+FREE_RESPINS+' free respins a week':left?left+' free respin'+(left>1?'s':'')+' left this week':'Respins cost '+RESPIN_COST+' XP each now';
+  return '<div class="weeknav"><button id="prev" aria-label="Previous week">‹</button><div style="text-align:center"><h2>'+(isNow?'This week':fmtWeek(curWeek))+(w.gold?' <span class="goldtag">Golden</span>':'')+'</h2><div class="note">'+(isNow?fmtWeek(curWeek):'')+'</div></div><button id="next" aria-label="Next week">›</button></div>'+
+  '<div class="meter'+(w.gold?' g':'')+'"><div class="mrow"><strong>'+r.xp+' <span>/ '+tgt+' XP</span></strong><span class="note">'+(r.xp>=GOLD?'Gold Week!':w.gold?'Golden target':'Weekly target · Gold at '+GOLD)+'</span></div><div class="bar"><i style="width:'+pct+'%"></i>'+(w.gold?'':'<em style="left:'+Math.min(100,TARGET/GOLD*100)+'%"></em>')+'</div><div class="note">'+(potential?potential+' XP on the table if you finish every card':'Spin to deal a week that fits together')+'</div></div>'+
+  '<p class="banner'+(rec?' rec':'')+'">'+(rec?'Recovery week (week 4 of 4). Every card is about 15% lighter and SPIN leans easier. Let your body catch up.':'Week '+(cyc(curWeek)+1)+' of 4 in this block. Each week adds about 10%, then week 4 eases off.')+'</p>'+backupBanner()+(st.gym&&st.gym.set?'':'<button class="banner gymb" data-gym>Set up My Gym so spins only deal what your gym has</button>')+'<div class="slots">'+slots+'</div>'+
+  '<div class="spinbar"><button class="btn spin" id="spin"'+(spinning?' disabled':'')+'>SPIN</button><button class="btn goldbtn" id="goldspin"'+(spinning?' disabled':'')+'>Golden spin</button></div>'+
+  '<p class="note center">'+spinNote+'. Tap the lock on a card to keep it.</p>'+'<div class="actions center"><button class="btn ghost sm" data-imp>Import from Garmin</button></div>'+
+  '<div class="fullweek"><div class="n">'+r.n+'/4</div><div><strong>'+(r.n===4?'Full Week. +100 XP bonus banked.':'Finish all four for a Full Week')+'</strong><div class="note">'+gl('SPIN aims for about '+TARGET+' XP. Golden spin deals tougher cards at 1.3× XP, aiming for '+GOLD+'. Each spin checks the week fits: no Hard run the day after a Hard ride, a mix of goals, and no repeats from the last two weeks.')+'</div></div></div>'+
+  (Object.keys(w).some(k=>ORDER.includes(k))?'<div class="actions"><button class="btn ghost sm" id="clear">Clear unfinished cards</button></div>':'');
+}
+function deckView(){
+  const sps=['all',...ORDER],q=filt.q.toLowerCase();
+  const list=C.filter(c=>(filt.s==='all'||c.s===filt.s)&&(!filt.l||c.l===filt.l)&&(!q||(c.n+' '+c.why+' '+c.f).toLowerCase().includes(q)));
+  return '<div class="deckhead"><h2 class="big">The deck <span class="note">'+C.length+' cards</span></h2><button class="btn ghost sm" data-gym>My gym</button></div>'+
+  '<input id="q" type="search" placeholder="Search: hills, beach, core, paddle…" value="'+esc(filt.q)+'" aria-label="Search cards" style="margin-bottom:10px">'+
+  '<div class="chips" role="group" aria-label="Sport">'+sps.map(s=>'<button class="chip" data-fs="'+s+'" aria-pressed="'+(filt.s===s)+'">'+(s==='all'?'All':SP[s].n+' '+C.filter(c=>c.s===s).length)+'</button>').join('')+'</div>'+
+  '<div class="chips" role="group" aria-label="Intensity">'+[0,1,2,3].map(l=>'<button class="chip" data-fl="'+l+'" aria-pressed="'+(filt.l===l)+'">'+(l?LV[l]:'Any intensity')+'</button>').join('')+'</div>'+
+  '<div class="cards" id="cardlist">'+(list.map(cardTile).join('')||'<p class="note">No cards match.</p>')+'</div>'+
+  '<details><summary>Intensity guide and sources</summary><ul><li><strong>Easy</strong>: RPE 3–4/10, you can chat. <strong>Moderate</strong>: RPE 5–7, short sentences. <strong>Hard</strong>: RPE 8–9, a few words at a time.</li><li><strong>CSS</strong> (Critical Swim Speed): swim a 400 and a 200 time trial with rest between. CSS per 100 = (400 time − 200 time) ÷ 2.</li><li><strong>FTP</strong>: the power you can hold for about an hour. No power meter? Use the RPE numbers on each card.</li><li><strong>Lifting</strong>: no heavy leg work. Your legs stay fresh for riding and running; lift days are upper body, core, surf paddling and light plyos.</li><li><strong>XP</strong> = minutes × 1 (Easy), 1.5 (Moderate) or 2 (Hard). Golden week ×1.3, jackpot card ×2. Full Week +100, weigh-in +25, PR +20, weight milestones +150 to +500.</li></ul><ul>'+SRC.map(s=>'<li><a href="'+s[1]+'" target="_blank" rel="noopener">'+esc(s[0])+'</a></li>').join('')+'</ul></details>';
+}
+function cardTile(c){const col=SP[c.s].c;return '<button class="card" data-open="'+c.id+'" style="--c:'+col+'"><span class="stripe"></span><span class="sport">'+SP[c.s].n+' · '+LV[c.l]+' · '+LVL[lvlOf(c.id).lvl]+'</span><h3>'+esc(c.n)+'</h3><p>'+esc(c.why)+'</p>'+(missing(c).length?'<p class="needs">'+(usable(c)?'Uses a swap at your gym':'Needs gear your gym lacks')+'</p>':'')+'<span class="foot"><span>'+c.m+' min '+pips(c.l,col)+'</span><span class="xp">'+baseXp(c)+' XP</span></span></button>'}
+function statsView(s){
+  const sv=filt.sv||'nums';const head='<div class="chips" role="group" aria-label="Stats view"><button class="chip" data-sv="nums" aria-pressed="'+(sv==='nums')+'">My numbers</button><button class="chip" data-sv="totals" aria-pressed="'+(sv==='totals')+'">Totals and records</button></div>';
+  if(sv==='nums')return '<h2 class="big">My numbers</h2>'+head+numbersView();
+  const hasG=GOAL&&START_LB&&START_LB>GOAL&&s.wi.length,lost=hasG?Math.max(0,START_LB-s.last):0,pct=hasG?Math.min(100,Math.round(lost/(START_LB-GOAL)*100)):0;
+  const tiles=[['Workouts',s.done.length+s.extraN],['Hours',n1(s.min/60)],['Swim km',n1(s.km.swim)],['Bike km',n1(s.km.bike)],['Run km',n1(s.km.run)],['Lifted lb',Math.round(s.lb).toLocaleString()],['Full Weeks',s.full.length],['Gold Weeks',s.gold.length],['Best streak',s.best],['Jackpots',s.jack],['Spins',st.spins],['Badges',Object.keys(st.badges).length+'/'+BADGES.length]];
+  const weeks=[];for(let i=9;i>=0;i--)weeks.push(addDays(wk(new Date()),-7*i));
+  const mx=Math.max(GOLD+50,...weeks.map(k=>s.wx[k]||0));
+  const sc=ORDER.map(sp=>[sp,cnt(s,sp)]),smx=Math.max(1,...sc.map(x=>x[1]));
+  return (hasG?'<h2 class="big">'+pct+'% of the way to '+GOAL+'</h2>':'<h2 class="big">Totals and records</h2>')+head+
+  (hasG?'<div class="bar thick"><i style="width:'+pct+'%"></i></div><p class="note">'+n1(lost)+' lb down from '+START_LB+', '+n1(Math.max(0,s.last-GOAL))+' to go.</p>':'<p class="note"><a href="#weigh">Set a goal weight</a> on the Weigh-in tab to track progress here.</p>')+
+  '<div class="tiles">'+tiles.map(t=>'<div><strong>'+t[1]+'</strong><span>'+t[0]+'</span></div>').join('')+'</div>'+
+  '<h3 class="sec">Weekly XP, last 10 weeks</h3><div class="wchart"><div class="plot">'+weeks.map(k=>{const v=s.wx[k]||0;return '<i style="height:'+(v/mx*100)+'%;background:'+(v>=GOLD?'#ffd36b':v>=TARGET?'var(--acc)':'var(--bg3)')+'"></i>'}).join('')+'<b class="tl" style="bottom:'+(TARGET/mx*100)+'%"><span>'+TARGET+'</span></b><b class="tl g" style="bottom:'+(GOLD/mx*100)+'%"><span>'+GOLD+'</span></b></div><div class="lbls">'+weeks.map(k=>'<span>'+parseD(k).toLocaleDateString(undefined,{month:'numeric',day:'numeric'})+'</span>').join('')+'</div></div>'+
+  '<h3 class="sec">Sessions by sport</h3><div class="hbars">'+sc.map(([sp,n])=>'<div><span>'+SP[sp].n+'</span><div class="hb"><i style="width:'+(n/smx*100)+'%;background:'+SP[sp].c+'"></i></div><b>'+n+'</b></div>').join('')+'</div>'+
+  '<div class="actions"><button class="btn ghost" data-imp>Import from Garmin</button></div>'+'<h3 class="sec">Personal records</h3><ul class="prs">'+PRS.map(p=>{const l=st.prs[p[0]]||[];const b=bestPr(p);return '<li><span>'+p[1]+'</span><strong>'+(b?fmtPr(p,b.v):'–')+'</strong><span class="note">'+(b?parseD(b.d).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'not set')+'</span></li>'}).join('')+'</ul>'+
+  '<form class="prform" id="prform"><label>Record<select id="prk">'+PRS.map(p=>'<option value="'+p[0]+'">'+p[1]+'</option>').join('')+'</select></label><label>Value<input id="prv" inputmode="decimal" placeholder="1:32 or 250" required></label><button class="btn" type="submit">Log PR</button></form><p class="note">Times as m:ss (or h:mm:ss). Power in watts, lifts in lb. Each PR is +20 XP.</p>'+'<h3 class="sec">Your data</h3><div class="privacy"><p><strong>Everything stays on this phone.</strong> Workouts, weigh-ins, stats and Garmin imports are saved only in this browser and never uploaded. Each app keeps its own copy: Safari and the Claude app don\'t share, and the Claude app can clear its copy. Open Swole Foods the same way every time (a Safari bookmark works best), and back up now and then.</p>'+(st.lastExport?'<p class="note">Last backup: '+new Date(st.lastExport).toLocaleDateString()+'</p>':'')+'<div class="actions"><button class="btn" data-export>Export backup</button><button class="btn ghost" data-restore>Restore from file</button></div></div>';
+}
+function bestPr(p){const l=st.prs[p[0]]||[];if(!l.length)return null;return l.reduce((a,b)=>(p[3]==='low'?b.v<a.v:b.v>a.v)?b:a)}
+function fmtPr(p,v){return p[2]==='time'?fmtT(v):v.toLocaleString()+' '+(p[2]==='reps'?'reps':p[2])}
+function goalForm(){const g=st.goal||{};return '<h3 class="sec">Your goal</h3><form class="wform" id="goalf"><label>Goal weight (lb)<input type="number" id="gl" step="0.1" min="80" max="400" inputmode="decimal" value="'+(g.lb||'')+'" required></label><label>Milestones (optional)<input id="gm" inputmode="decimal" placeholder="e.g. three numbers, comma separated" value="'+(g.miles||[]).join(', ')+'"></label><button class="btn" type="submit">Save goal</button></form><p class="note">Your starting point is your first weigh-in. Leave milestones blank and the app spaces three evenly between start and goal. Saved only on this device.</p>'}
+function weighView(s){
+  const last=s.last,hasW=s.wi.length>0;
+  const form='<form class="wform" id="wform"><label>Date<input type="date" id="wd" value="'+ymd(new Date())+'" required></label><label>Weight (lb)<input type="number" id="wl" step="0.1" min="60" max="500" inputmode="decimal" placeholder="'+(hasW?last:'')+'" required></label><button class="btn" type="submit">Log</button></form>';
+  const hist='<h3 class="sec">History</h3><ul class="hist">'+[...s.wi].reverse().map(w=>'<li><span>'+parseD(w.d).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+' · <strong>'+w.lb+' lb</strong></span><button class="btn ghost sm" data-del="'+w.d+'" aria-label="Delete weigh-in">Delete</button></li>').join('')+'</ul>';
+  if(!GOAL||!hasW){
+    return '<h2 class="big">'+(hasW?'Set your goal':'Log your first weigh-in')+'</h2>'+
+    '<p class="banner bkb">'+(hasW?'Pick a goal weight and the chart, milestones and badges switch on. Each milestone is worth bonus XP.':'Your first weigh-in becomes your starting point. Then set a goal weight below.')+'</p>'+form+goalForm()+(hasW?hist:'');
+  }
+  const next=MILES.find(m=>last>m)||GOAL;
+  const toNext=n1(Math.max(0,last-next));
+  const diff=START_LB-last;
+  const weeks=Math.max(1,Math.round(START_LB-GOAL));
+  return '<h2 class="big">'+(last<=GOAL?'Goal weight reached':n1(Math.max(0,last-GOAL))+' lb to '+GOAL)+'</h2>'+
+  '<div class="wtop"><div><strong>'+last+'</strong><span>latest lb</span></div><div><strong style="color:var(--acc)">'+(diff===0?'0':(diff>0?'−':'+')+n1(Math.abs(diff)))+'</strong><span>since '+START_LB+'</span></div><div><strong>'+toNext+'</strong><span>lb to '+next+'</span></div></div>'+
+  '<svg id="chart" role="img" aria-label="Weight over time with milestone lines and your goal"></svg>'+form+
+  '<p class="note">One weigh-in per week counts (a new one in the same week replaces it). Same scale, morning, before food. Plan line is about 1 lb a week, reaching '+GOAL+' in roughly '+weeks+' weeks.</p>'+hist+goalForm();
+}
+function badgeView(s){
+  const sets=[...new Set(BADGES.map(b=>b.set))];
+  return '<h2 class="big">'+Object.keys(st.badges).length+' of '+BADGES.length+' badges</h2>'+
+  '<h3 class="sec" style="margin-top:4px">Tier ladder</h3><div class="ladder">'+TIERS.map((t,i)=>'<div class="rung'+(i>s.ti?' lock':'')+'">'+tierIcon(i)+'<div><h3>'+t.n+'</h3><span class="note">'+(t.x?t.x.toLocaleString()+' XP':'Where everyone starts')+'</span></div>'+(i===s.ti?'<strong style="color:var(--acc)">You</strong>':'')+'</div>').join('')+'</div>'+
+  sets.map(set=>{const bs=BADGES.filter(b=>b.set===set);const g=bs.filter(b=>st.badges[b.id]).length;return '<h3 class="sec">'+set+' <span class="note">'+g+'/'+bs.length+'</span></h3><div class="badges">'+bs.map(b=>{const got=st.badges[b.id];const hide=b.secret&&!got;const lbl=/^m1\d\d$/.test(b.id)?b.id.slice(1):hide?'?':b.n.split(' ').map(w=>w[0]).join('').slice(0,2);return '<div class="badge'+(got?'':' lock')+'">'+medal(hide?'#9cc3c9':b.c,lbl)+'<h3>'+(hide?'Secret badge':esc(b.n))+'</h3><p>'+(hide?'Keep training to find out':esc(b.d))+'</p>'+(got?'<p style="color:var(--acc)">'+new Date(got).toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</p>':'')+'</div>'}).join('')+'</div>'}).join('');
+}
+function render(){
+  WT();LVM=levels();
+  if(acted){if(checkNums())save()}else NUMS=computeNums();
+  const s=stats();
+  if(checkBadges(s)&&acted)save();
+  const body=view==='deck'?deckView():view==='stats'?statsView(s):view==='weigh'?weighView(s):view==='badges'?badgeView(s):view==='glossary'?glossView():weekView(s);
+  $('#app').innerHTML=header(s)+'<main>'+body+'</main><p class="save" id="save"></p>';
+  $('#app').appendChild($('#shell').content.cloneNode(true));
+  document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===view));
+  renderSave();
+  if(view==='weigh'){chartRO.disconnect();chartRO.observe($('#chart'))}
+}
+/* ---------- chart ---------- */
+function drawChart(){
+  const svg=$('#chart');if(!svg)return;
+  const W=svg.clientWidth||340,H=250,P={l:34,r:60,t:16,b:28};
+  const wi=[...st.weigh].sort((a,b)=>a.d<b.d?-1:1);
+  const t0=parseD(wi.length?wi[0].d:ymd(new Date())).getTime(),WK=6048e5;
+  if(!GOAL||!START_LB)return;const goalT=t0+Math.max(1,Math.round(START_LB-GOAL))*WK,lastT=wi.length?parseD(wi[wi.length-1].d).getTime():t0;
+  const t1=Math.max(goalT,lastT+2*WK);
+  const hi=Math.max(START_LB+2,...wi.map(w=>w.lb+1)),lo=Math.min(GOAL-2,...wi.map(w=>w.lb-1));
+  const X=t=>P.l+(t-t0)/(t1-t0)*(W-P.l-P.r),Y=v=>P.t+(hi-v)/(hi-lo)*(H-P.t-P.b);
+  let g='';
+  for(let v=Math.ceil(lo/5)*5;v<=hi;v+=5)g+='<text x="'+(P.l-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="11" fill="#9cc3c9">'+v+'</text>';
+  const months=[];const d=new Date(t0);d.setDate(1);d.setMonth(d.getMonth()+1);
+  while(d.getTime()<=t1){months.push(d.getTime());d.setMonth(d.getMonth()+1)}
+  months.forEach(m=>{g+='<line x1="'+X(m)+'" x2="'+X(m)+'" y1="'+P.t+'" y2="'+(H-P.b)+'" stroke="rgba(234,247,246,.08)"/><text x="'+X(m)+'" y="'+(H-8)+'" text-anchor="middle" font-size="11" fill="#9cc3c9">'+new Date(m).toLocaleDateString(undefined,{month:'short'})+'</text>'});
+  const low=wi.length?Math.min(...wi.map(w=>w.lb)):START_LB;
+  [...MILES.map(m=>[m,'#9cc3c9','4 4']),[GOAL,'#ff6b4a','']].forEach(([m,c,da])=>{const hit=low<=m;g+='<line x1="'+P.l+'" x2="'+(W-P.r)+'" y1="'+Y(m)+'" y2="'+Y(m)+'" stroke="'+(hit?'#f7d046':c)+'" stroke-width="'+(m===GOAL?2:1)+'" stroke-dasharray="'+da+'"/><text x="'+(W-P.r+6)+'" y="'+(Y(m)+(m===GOAL?11:(MILES.some(o=>o!==m&&o<m&&Math.abs(Y(o)-Y(m))<12)?-3:4)))+'" font-size="12" font-weight="600" fill="'+(hit?'#f7d046':c)+'">'+m+(m===GOAL?' goal':'')+(hit?' ✓':'')+'</text>'});
+  g+='<line x1="'+X(t0)+'" y1="'+Y(START_LB)+'" x2="'+X(goalT)+'" y2="'+Y(GOAL)+'" stroke="rgba(234,247,246,.35)" stroke-width="1.5" stroke-dasharray="2 5"/><text x="'+(X(goalT)-4)+'" y="'+(Y(GOAL)-8)+'" text-anchor="end" font-size="11" fill="#9cc3c9">plan</text>';
+  if(wi.length){
+    const pts=wi.map(w=>X(parseD(w.d).getTime()).toFixed(1)+','+Y(w.lb).toFixed(1)).join(' ');
+    g+='<polyline points="'+pts+'" fill="none" stroke="#3cc8e8" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+    wi.forEach((w,i)=>{const x=X(parseD(w.d).getTime()),y=Y(w.lb);g+='<circle cx="'+x+'" cy="'+y+'" r="'+(i===wi.length-1?6:4)+'" fill="#3cc8e8" stroke="#0b3a52" stroke-width="2"/>'});
+    const lw=wi[wi.length-1];g+='<text x="'+(X(parseD(lw.d).getTime())+8)+'" y="'+(Y(lw.lb)-10)+'" font-size="13" font-weight="700" fill="#eaf7f6">'+lw.lb+'</text>';
+  }
+  svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML=g;
+}
+const chartRO=new ResizeObserver(drawChart);
+
+/* ---------- sheets ---------- */
+function closeSheet(){const s=$('.sheetwrap');if(s)s.remove()}
+function sheet(html,col){closeSheet();const w=document.createElement('div');w.className='sheetwrap';w.innerHTML='<div class="sheet" role="dialog" aria-modal="true" style="--c:'+(col||'var(--acc)')+'">'+html+'</div>';w.addEventListener('click',e=>{if(e.target===w)closeSheet()});document.body.appendChild(w);const f=w.querySelector('button,input');if(f)f.focus()}
+function openCard(id){
+  const c=byId(id);if(!c)return;const col=SP[c.s].c;const w=st.weeks[curWeek]||{};const sl=w[c.s];const inSlot=sl&&sl.id===c.id;const done=inSlot&&sl.done;
+  let btns='';
+  if(!inSlot)btns='<button class="btn" data-use="'+c.id+'">'+(sl?'Swap into this week':'Put in this week')+'</button>';
+  else if(!done)btns='<button class="btn" data-log="'+c.s+'">Log it done</button><button class="btn ghost" data-pick="'+c.s+'">Swap card</button><button class="btn ghost" data-remove="'+c.s+'">Remove</button>';
+  else btns='<button class="btn ghost" data-undo="'+c.s+'">Undo done</button>';
+  const x=inSlot?slotXp(w,sl):baseXp(c),f=done?(sl.f==null?1:sl.f):doseOf(c.id,curWeek),sb=c.b.map(b=>scaleBlock(b,f));
+  sheet('<div class="sheethead"><div><span class="sport" style="color:'+col+'">'+SP[c.s].n+' · '+LV[c.l]+' '+pips(c.l,col)+'</span><h2>'+esc(c.n)+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div>'+
+  '<div class="stats"><span><strong>~'+Math.round(c.m*mf(f))+'</strong> min</span><span><strong style="color:var(--acc)">'+x+'</strong> XP</span>'+(c.tot?'<span><strong>~'+(Math.round(c.tot*mf(f)/100)*100).toLocaleString()+'</strong> m</span>':'')+'<span><strong>'+c.f+'</strong></span>'+(inSlot&&sl.day!=null?'<span>Suggested <strong>'+DAYS[sl.day]+'</strong></span>':'')+'</div>'+
+  (done&&sl.imp?'<p class="impbox">From Garmin: '+esc(impLine({min:sl.imp.min,km:sl.km,sport:c.s,hr:sl.imp.hr,pw:sl.imp.pw}))+'</p>':'')+(inSlot&&sl.x2?'<p class="jackbox"><strong>Jackpot challenge, 2× XP:</strong> '+esc(sl.ch||'')+'</p>':'')+
+  '<p class="why">'+gl(c.why)+'</p>'+doseBox(c,curWeek)+targetsBox(c)+swapBox(c)+'<ol class="blocks">'+sb.map(b=>{const det=b[1]||'',S=timeline(b[0],det,c.s,f);let ex='';if(S)ex=tlHtml(S,c.s);else{const pl=(c.s==='swim'&&swimCoach(det))||plain(det,c.s);if(pl!==det)ex='<span class="plain">In plain words: '+esc(pl.charAt(0).toUpperCase()+pl.slice(1))+'</span>'}return '<li><b>'+gl(b[0])+'</b>'+gl(det)+ex+'</li>'}).join('')+'</ol>'+(f<1?'<details class="full"><summary>See the full Peak version</summary><ol class="blocks">'+c.b.map(b=>'<li><b>'+gl(b[0])+'</b>'+gl(b[1]||'')+'</li>').join('')+'</ol></details>':'')+termBox(c)+
+  (c.roll?'<button class="btn ghost" id="roll">Roll the dice</button><ol class="roll" id="rolled"></ol>':'')+
+  '<div class="actions">'+btns+'</div>'+
+  '<p class="note" style="margin-top:12px">Built from: '+c.src.map(i=>'<a href="'+SRC[i][1]+'" target="_blank" rel="noopener">'+esc(SRC[i][0])+'</a>').join(', ')+'</p>',col);
+}
+function termBox(c){const ids=termsIn(c.why+' '+c.b.map(b=>b.join(' ')).join(' '));if(!ids.length)return '';return '<div class="termbox"><b>Terms on this card</b><ul>'+ids.map(i=>'<li><strong>'+esc(GLOSS[i][0])+'</strong>'+(GLOSS[i][2]!==GLOSS[i][0]?' ('+esc(GLOSS[i][2])+')':'')+': '+esc(GLOSS[i][3])+'</li>').join('')+'</ul></div>'}
+function glossView(){
+  const groups=['General','Swim','Bike','Run','Lift'],q=(filt.gq||'').toLowerCase();
+  return '<h2 class="big">Glossary <span class="note">'+GLOSS.length+' terms</span></h2><input id="gq" type="search" placeholder="Search terms" value="'+esc(filt.gq||'')+'" aria-label="Search glossary" style="margin-bottom:10px"><div id="glist">'+glossList(q)+'</div>';
+}
+function glossList(q){
+  return ['General','Swim','Bike','Run','Lift'].map(gp=>{const l=GLOSS.filter(g=>g[4]===gp&&(!q||(g[0]+' '+g[2]+' '+g[3]).toLowerCase().includes(q)));if(!l.length)return '';return '<h3 class="sec">'+gp+'</h3><dl class="gloss">'+l.map(g=>'<div><dt>'+esc(g[0])+(g[2]!==g[0]?' <span>'+esc(g[2])+'</span>':'')+'</dt><dd>'+esc(g[3])+'</dd></div>').join('')+'</dl>'}).join('')||'<p class="note">No terms match.</p>';
+}
+function showTerm(i){
+  const g=GLOSS[i];let p=$('#pop');if(!p){p=document.createElement('div');p.id='pop';p.className='pop';p.setAttribute('role','dialog');document.body.appendChild(p)}
+  p.innerHTML='<div><strong>'+esc(g[0])+(g[2]!==g[0]?' · '+esc(g[2]):'')+'</strong><p>'+esc(g[3])+'</p></div><button class="x" data-popclose aria-label="Close definition">✕</button>';
+}
+function pickSheet(sp){
+  const col=SP[sp].c;
+  sheet('<div class="sheethead"><h2>Pick a '+SP[sp].n.toLowerCase()+' card</h2><button class="x" data-close aria-label="Close">✕</button></div><div class="cards" style="margin-top:12px">'+C.filter(c=>c.s===sp).sort((a,b)=>a.l-b.l).map(cardTile).join('')+'</div>',col);
+}
+function logSheet(sp){
+  const sl=(st.weeks[curWeek]||{})[sp];const c=sl&&byId(sl.id);if(!c)return;logSp=sp;
+  let def=new Date();
+  if(curWeek!==wk(new Date())){def=parseD(addDays(curWeek,sl.day!=null?sl.day:0));def.setHours(12)}
+  const v=ymd(def)+'T'+pad(def.getHours())+':'+pad(def.getMinutes());
+  const f=doseOf(c.id,curWeek);const extra=(sp==='lift'?'<label class="note lbl">Total lifted (lb, estimate, change it if you tracked it)<input type="number" id="lv" inputmode="numeric" min="0" step="100" value="'+Math.round(estLb(c)*mf(f)/100)*100+'"></label>':'<label class="note lbl">Distance (km, estimate, change it if you tracked it)<input type="number" id="lk" inputmode="decimal" min="0" step="0.1" value="'+n1(estKm(c)*mf(f)).replace(/,/g,'')+'"></label>')+'<details class="watch"><summary>Add watch numbers (optional)</summary><div class="wgrid"><label class="note lbl">Time (h:mm:ss)<input id="ltm" inputmode="numeric" placeholder="45:00"></label><label class="note lbl">Avg heart rate<input id="lhr" type="number" inputmode="numeric" min="40" max="230"></label><label class="note lbl">Max heart rate<input id="lmx" type="number" inputmode="numeric" min="40" max="240"></label></div><p class="note">These help My Numbers fill in. Garmin import does this for you.</p></details><fieldset class="rate"><legend class="note">How did it feel?</legend>'+[['hard','Too hard'],['right','Just right'],['good','Felt good']].map(r=>'<label><input type="radio" name="rate" value="'+r[0]+'"'+(r[0]==='right'?' checked':'')+'><span>'+r[1]+'</span></label>').join('')+'</fieldset><p class="note">Felt good twice moves this card up a level. Too hard keeps it where it is.</p>';
+  sheet('<div class="sheethead"><div><span class="sport" style="color:'+SP[sp].c+'">Log it</span><h2>'+esc(c.n)+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div><form id="logf" style="display:grid;gap:12px;margin-top:8px"><label class="note lbl">When did you finish?<input type="datetime-local" id="lt" value="'+v+'" required></label>'+extra+'<button class="btn" type="submit">Bank '+slotXp(st.weeks[curWeek],sl)+' XP</button></form>',SP[sp].c);
+}
+function rollRun(){
+  const secs=[20,30,45,60,60,90],moves=['Hard effort','Sprint to the next landmark','Race pace','Hill if you can find one','Fast and light, quick feet','Strong, tall posture','Chase down the next runner or cyclist you see'];
+  const r=Array.from({length:8},()=>{const s=pickR(secs);return [s,pickR(moves)]});
+  $('#rolled').innerHTML=r.map(x=>'<li><strong>'+x[0]+'s</strong> · '+esc(x[1])+' → '+x[0]+'s jog</li>').join('');
+}
+function useCard(c){
+  const w=st.weeks[curWeek]=st.weeks[curWeek]||{};
+  const old=w[c.s];w[c.s]={id:c.id,done:null,day:old&&old.day!=null?old.day:null};
+  if(w[c.s].day==null)assignDays(w,[c.s]);
+  save();closeSheet();if(view!=='week')toast(c.n+' added to '+(curWeek===wk(new Date())?'this week':fmtWeek(curWeek)));render();
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click',e=>{
+  acted=true;const t=e.target.closest('button');if(!t||t.disabled){if(!e.target.closest('#pop')){const p=$('#pop');if(p)p.remove()}return}const d=t.dataset;
+  if(d.term!==undefined){showTerm(+d.term);return}
+  if(d.popclose!==undefined){$('#pop').remove();return}
+  {const p=$('#pop');if(p)p.remove()}
+  if(d.tab){view=d.tab;try{sessionStorage.setItem('td.tab',view)}catch(x){}history.replaceState(null,'','#'+view);closeSheet();render();scrollTo(0,0);return}
+  if(d.imp!==undefined){const i=document.createElement('input');i.type='file';i.accept='.fit,.gpx,.tcx,.csv';i.addEventListener('change',()=>{if(i.files[0])readImport(i.files[0])});i.click();return}
+  if(d.impmi!==undefined){impMi=d.impmi==='1';try{prepImport(parseCSV(impCsv,impMi))}catch(x){}return}
+  if(d.impsave!==undefined){saveImport();return}
+  if(d.export!==undefined){exportBackup();return}
+  if(d.restore!==undefined){const i=document.createElement('input');i.type='file';i.accept='.json,application/json,text/plain';i.addEventListener('change',async()=>{if(i.files[0])restoreFrom(await i.files[0].text())});i.click();return}
+  if(d.restoreok!==undefined&&pendingRestore){st=d.restoreok==='merge'?mergeIn(pendingRestore):pendingRestore;pendingRestore=null;norm();save();closeSheet();render();toast('Backup restored');return}
+  if(d.fanclose!==undefined){const f=$('.fan');if(f)f.remove();return}
+  if(d.sv){filt.sv=d.sv;render();return}
+  if(d.close!==undefined){closeSheet();gymTmp=null;return}
+  if(d.gym!==undefined){gymTmp=null;gymSheet();return}
+  if(d.eq){gymTmp.have[d.eq]=!gymTmp.have[d.eq];const v=$('#dbmax');if(v)gymTmp.dbmax=v.value;gymSheet();return}
+  if(d.gymsave!==undefined){const v=$('#dbmax');gymTmp.dbmax=v?v.value:'';gymTmp.set=true;st.gym=gymTmp;gymTmp=null;save();closeSheet();render();toast('Gym saved. Spins now match your equipment');return}
+  if(d.pick){pickSheet(d.pick);return}
+  if(d.open){openCard(d.open);return}
+  if(d.use){useCard(byId(d.use));return}
+  if(d.lock){const sl=st.weeks[curWeek][d.lock];sl.lock=!sl.lock;save();render();return}
+  if(d.log){logSheet(d.log);return}
+  if(d.remove){delete st.weeks[curWeek][d.remove];save();closeSheet();render();return}
+  if(d.undo){const sl=st.weeks[curWeek][d.undo];sl.done=null;delete sl.km;delete sl.lb;delete sl.r;delete sl.f;save();closeSheet();render();return}
+  if(d.fs){filt.s=d.fs;render();return}
+  if(d.fl!==undefined){filt.l=+d.fl;render();return}
+  if(d.del){st.weigh=st.weigh.filter(w=>w.d!==d.del);save();render();return}
+  if(t.id==='prev'){curWeek=addDays(curWeek,-7);render();return}
+  if(t.id==='next'){curWeek=addDays(curWeek,7);render();return}
+  if(t.id==='spin'){spin(false);return}
+  if(t.id==='goldspin'){spin(true);return}
+  if(t.id==='clear'){const w=st.weeks[curWeek];for(const s of ORDER)if(w[s]&&!w[s].done)delete w[s];if(!ORDER.some(s=>w[s]))delete w.gold;save();render();return}
+  if(t.id==='roll'){rollRun();return}
+});
+document.addEventListener('change',e=>{const d=e.target.dataset;if(!d)return;
+  if(d.impon!==undefined){impList[+d.impon].on=e.target.checked;importSheet();return}
+  if(d.impto!==undefined){impList[+d.impto].to=e.target.value;importSheet();return}
+  if(d.impr!==undefined){impList[+d.impr].r=e.target.value;return}
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='gq'){filt.gq=e.target.value;$('#glist').innerHTML=glossList(filt.gq.toLowerCase());return}
+  if(e.target.id==='q'){filt.q=e.target.value;const q=filt.q.toLowerCase();const list=C.filter(c=>(filt.s==='all'||c.s===filt.s)&&(!filt.l||c.l===filt.l)&&(!q||(c.n+' '+c.why+' '+c.f).toLowerCase().includes(q)));$('#cardlist').innerHTML=list.map(cardTile).join('')||'<p class="note">No cards match.</p>'}
+});
+document.addEventListener('submit',e=>{
+  e.preventDefault();acted=true;
+  if(e.target.id==='logf'){
+    const w=st.weeks[curWeek],sp=logSp&&w&&w[logSp]?logSp:null;if(!sp)return;
+    const v=$('#lt').value;const ts=v?new Date(v).getTime():Date.now();
+    const sl=w[sp];const before=lvlOf(sl.id).lvl;sl.f=Math.round(doseOf(sl.id,curWeek)*100)/100;sl.done=ts;const rr=document.querySelector('input[name=rate]:checked');sl.r=rr?rr.value:'right';{const tm=$('#ltm')&&parseT($('#ltm').value),hr=$('#lhr')&&parseFloat($('#lhr').value),mx=$('#lmx')&&parseFloat($('#lmx').value);if(tm>0||hr>0||mx>0)sl.imp={min:tm>0?Math.round(tm/6)/10:Math.round(byId(sl.id).m*mf(sl.f)),hr:hr>0?hr:null,mx:mx>0?mx:null}}
+    if($('#lk')){const k=parseFloat($('#lk').value);if(k>=0)sl.km=k}
+    if($('#lv')){const k=parseFloat($('#lv').value);if(k>=0)sl.lb=k}
+    const c=byId(sl.id);save();closeSheet();render();const after=lvlOf(sl.id).lvl;toast(after>before?'Level up! '+c.n+' is now '+LVL[after]:'+'+slotXp(w,sl)+' XP · '+c.n);
+    if(ORDER.every(s=>w[s]&&w[s].done))setTimeout(()=>toast(weekXp(curWeek).xp>=GOLD?'GOLD WEEK! '+weekXp(curWeek).xp+' XP':'Full Week! +100 XP and your streak grows'),1400);
+  }
+  if(e.target.id==='goalf'){const v=parseFloat($('#gl').value);if(!(v>0))return;const miles=($('#gm').value||'').split(/[,\s]+/).map(parseFloat).filter(x=>x>0).slice(0,3);st.goal={lb:Math.round(v*10)/10,miles};save();render();toast('Goal saved');return}
+  if(e.target.id==='wform'){
+    const d=$('#wd').value,lb=parseFloat($('#wl').value);if(!d||!(lb>0))return;
+    const k=wk(parseD(d));st.weigh=st.weigh.filter(w=>wk(parseD(w.d))!==k);st.weigh.push({d,lb:Math.round(lb*10)/10});
+    save();render();toast('Weigh-in logged · +25 XP');
+  }
+  if(e.target.id==='restf'){const v=parseFloat($('#resthr').value);if(v>=30&&v<=110){st.restHr=Math.round(v);save();render();toast('Resting heart rate saved. Zones updated')}return}
+  if(e.target.id==='liftf'){const k=$('#lk2').value,w=parseFloat($('#lw').value),r=parseInt($('#lr').value);if(!(w>0)||!(r>=1&&r<=15))return;(st.lifts=st.lifts||[]).push({k,w,r,d:ymd(new Date())});save();render();return}
+  if(e.target.id==='prform'){
+    const p=PRS.find(x=>x[0]===$('#prk').value),raw=$('#prv').value;
+    const v=p[2]==='time'?parseT(raw):parseFloat(raw);
+    if(!(v>0)){toast(p[2]==='time'?'Enter a time like 1:32':'Enter a number');return}
+    const prev=bestPr(p);const better=!prev||(p[3]==='low'?v<prev.v:v>prev.v);
+    if(!better){toast('Not a PR yet. Best is '+fmtPr(p,prev.v));return}
+    (st.prs[p[0]]=st.prs[p[0]]||[]).push({d:ymd(new Date()),v});
+    save();render();toast('New PR! '+p[1]+': '+fmtPr(p,v)+' · +20 XP');
+  }
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.includes(h)&&h!==view){view=h;render()}});
+render();
+
+}
+</script>
+</body></html>
