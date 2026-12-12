@@ -195,6 +195,9 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 @keyframes ray{0%{opacity:1;transform:rotate(var(--a)) translateY(-4px) scaleY(.4)}60%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(-1 * var(--d))) scaleY(1)}}
 .burst .glow{position:absolute;left:-40px;top:-40px;width:80px;height:80px;border-radius:50%;background:radial-gradient(circle,rgba(255,230,140,.95),rgba(255,211,107,.35) 45%,transparent 70%);animation:glow .9s ease-out forwards}
 @keyframes glow{0%{transform:scale(.2);opacity:1}100%{transform:scale(1.9);opacity:0}}
+#savedflash{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translate(-50%,8px);background:var(--veg);color:#06283a;font:700 14px system-ui,sans-serif;padding:6px 14px;border-radius:999px;opacity:0;pointer-events:none;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+#savedflash.bad{background:var(--acc);color:#2a0d05}#savedflash.show{animation:sflash 1.6s ease forwards}
+@keyframes sflash{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,0)}}
 .stars{display:flex;gap:4px}.stars button{width:44px;font-size:26px;color:var(--line)}.stars button.on{color:var(--gold)}
 .privacy{background:var(--bg2);border-radius:14px;padding:12px 14px}.privacy p{margin:0;font-size:15px}
 .match{font-size:13px;margin:0;padding-inline-start:18px;color:var(--mut)}.match b{color:var(--ink)}.match .no{color:var(--gold)}
@@ -536,9 +539,11 @@ const VIEWS=['week','recipes','shop','prep','trophies','glossary'];
 let view='week',curWeek=(()=>{const d=new Date();return d.getDay()>=5?addDays(sunday(d),7):sunday(d)})(),filt={t:'all',sort:'bingo'},saveMsg=canStore?'Saved on this phone only':'This browser is not letting the app save. Export a backup after each session.',DL=null,pendingRestore=null,pendingTD=null,acted=false;
 try{const t=sessionStorage.getItem('pk.tab');if(VIEWS.includes(t))view=t}catch(e){}
 if(VIEWS.includes(location.hash.slice(1)))view=location.hash.slice(1);
-const LOGONLY=location.hash==='#log';if(LOGONLY)view='log';
+const LOGONLY=location.hash==='#log',PWA=/[?&]pwa=1/.test(location.search);let shellRestore=false,lastFlash=0;if(LOGONLY)view='log';
 if(window.claude&&claude.use){claude.use('downloads').then(d=>{DL=d;if(view==='trophies')render()}).catch(()=>{})}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(st));saveMsg='Saved on this phone only'}catch(e){saveMsg='Could not save on this phone. Export a backup now.'}const e=$('#save');if(e)e.textContent=saveMsg}
+function save(){st.savedAt=Date.now();let ok=true;try{localStorage.setItem(KEY,JSON.stringify(st));saveMsg='Saved on this phone only'}catch(e){ok=false;saveMsg='Could not save on this phone. Export a backup now.'}const e=$('#save');if(e)e.textContent=saveMsg;savedFlash(ok)}
+function savedFlash(ok){const now=Date.now();if(now-lastFlash<600&&ok)return;lastFlash=now;let f=document.getElementById('savedflash');if(!f){f=document.createElement('div');f.id='savedflash';f.setAttribute('role','status');document.body.appendChild(f)}
+  f.className=ok?'':'bad';f.textContent=ok?'Saved ✓ '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'Not saved! Export a backup';f.classList.remove('show');void f.offsetWidth;f.classList.add('show')}
 const W=k=>st.weeks[k]=st.weeks[k]||{rid:null,shop:{},steps:{},prepped:null,eaten:[null,null,null,null,null]};
 const peekW=k=>st.weeks[k]||{shop:{},steps:{},eaten:[]};
 
@@ -1133,7 +1138,7 @@ function trophiesView(s){
   const sets=[...new Set(BADGES.map(b=>b.set))];
   h+='<h2 class="sec">Badges<span class="note">'+Object.keys(st.badges).length+' of '+BADGES.length+'</span></h2>';
   sets.forEach(set=>{h+='<h3 class="aisle">'+set+'</h3><div class="badges">'+BADGES.filter(b=>b.set===set).map(b=>{const got=st.badges[b.id];const hid=b.secret&&!got;return '<div class="badge'+(got?'':' lock')+'">'+medal(b.c,hid?'?':b.n.split(' ').map(x=>x[0]).join('').slice(0,3))+'<h3>'+(hid?'Secret':esc(b.n))+'</h3><p>'+(hid?'Keep cooking to find out':esc(b.d))+'</p></div>'}).join('')+'</div>'});
-  h+='<h2 class="sec">Backup</h2><div class="privacy"><p>'+esc(saveMsg)+'. Nothing is sent anywhere. Export a backup now and then, and use Restore on a new phone.</p></div><div class="actions"><button class="btn" data-export>Export backup</button><button class="btn ghost" data-restore>Restore</button><input type="file" id="rfile" accept=".json,application/json" hidden></div>';
+  if(PWA)h+='<h2 class="sec">Backup</h2><div class="privacy"><p>'+esc(saveMsg)+'. Export all and Restore live under ⚙ at the top.</p></div>';else h+='<h2 class="sec">Backup</h2><div class="privacy"><p>'+esc(saveMsg)+'. Nothing is sent anywhere. Export a backup now and then, and use Restore on a new phone.</p></div><div class="actions"><button class="btn" data-export>Export backup</button><button class="btn ghost" data-restore>Restore</button><input type="file" id="rfile" accept=".json,application/json" hidden></div>';
   return h;
 }
 function glossaryView(){
@@ -1162,8 +1167,8 @@ function kitSheet(){
 }
 
 /* ---------- sheets ---------- */
-function sheet(html,c){closeSheet();const w=document.createElement('div');w.className='sheetwrap';w.innerHTML='<div class="sheet" role="dialog" aria-modal="true" style="--c:'+(c||'var(--acc)')+'">'+html+'</div>';document.body.appendChild(w);w.querySelector('.x,button,input')?.focus({preventScroll:true})}
-function closeSheet(){document.querySelectorAll('.sheetwrap').forEach(e=>e.remove())}
+function sheet(html,c){document.querySelectorAll('.sheetwrap').forEach(e=>e.remove());const w=document.createElement('div');w.className='sheetwrap';w.innerHTML='<div class="sheet" role="dialog" aria-modal="true" style="--c:'+(c||'var(--acc)')+'">'+html+'</div>';document.body.appendChild(w);w.querySelector('.x,button,input')?.focus({preventScroll:true})}
+function closeSheet(){document.querySelectorAll('.sheetwrap').forEach(e=>e.remove());if(shellRestore){shellRestore=false;try{window.parent.postMessage({wbrestored:1},'*')}catch(e){}}}
 function cfgSheet(){const c=st.cfg;const f=(id,l,v)=>'<label>'+l+'<input type="number" inputmode="numeric" id="c_'+id+'" value="'+esc(v)+'"></label>';
   sheet('<div class="sheethead"><div><span class="tag">Your numbers</span><h2>Daily targets</h2></div><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Starting points for cutting about 1 lb a week. Exercise you log is added on top of the base budget that day.</p><div class="form"><div class="row2">'+f('kcal','Base calories (before exercise)',c.kcal)+f('prot','Protein a day (g)',c.prot)+f('lb','Body weight (lb)',c.lb)+f('fat','Fat a day (g)',c.fat)+'</div><h3 class="aisle">Breakfast</h3><div class="row2">'+f('smk','Smoothie kcal',c.smk)+f('smp','Smoothie protein (g)',c.smp)+f('egk','Egg kcal',c.egk)+f('egp','Egg protein (g)',c.egp)+'</div><h3 class="aisle">Lunch</h3><div class="row2">'+f('sak','Greek salad kcal',c.sak)+f('sap','Greek salad protein (g)',c.sap)+f('suk','Soup kcal',c.suk)+f('sup','Soup protein (g)',c.sup)+'</div><label>Usual lunch<select id="c_lunch"><option value="salad"'+(c.lunch==='salad'?' selected':'')+'>Greek salad</option><option value="soup"'+(c.lunch==='soup'?' selected':'')+'>Soup</option></select></label></div><div class="actions"><button class="btn" data-cfgsave>Save</button></div><p class="note">'+gl('Protein: 1.6 to 2.2 g per kg helps keep muscle on a cut, which is '+r0(c.lb/2.2046*1.6)+' to '+r0(c.lb/2.2046*2.2)+' g at '+r0(c.lb)+' lb. Calories: set the base about 500 under what you burn on a desk day without training to lose about 1 lb a week. Workouts you log add to that day\u2019s budget. If you lose faster than 2 lb a week or feel flat in training, eat more.')+'</p>')}
 function staplesSheet(){sheet('<div class="sheethead"><div><span class="tag">Shopping list</span><h2>Staples</h2></div><button class="x" data-close aria-label="Close">✕</button></div><p class="why">One item per line. Put the amount after a | if you like, for example: Frozen berries | 1,050 g</p><textarea id="stx" rows="12">'+esc(st.cfg.staples||'')+'</textarea><label class="impchk" style="display:flex;gap:10px;align-items:center;margin-top:10px"><input type="checkbox" id="stuse" style="width:22px;height:22px;min-height:0"'+(st.cfg.useStaples?' checked':'')+'> Show staples on the list</label><div class="actions"><button class="btn" data-stsave>Save</button><button class="btn ghost" data-stdef>Reset to starter list</button></div>')}
@@ -1239,17 +1244,19 @@ function mergeSt(cur,bk){
 }
 function restoreSheet(){sheet('<div class="sheethead"><h2>Restore</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Choose a backup file, or paste the backup text.</p><div class="actions" style="margin-top:0"><button class="btn ghost" data-rpick>Choose file</button></div><textarea id="rtx" rows="6" placeholder="Paste backup text here" style="margin-top:10px"></textarea><div class="actions"><button class="btn" data-rpaste>Restore from text</button></div>')}
 function restoreFrom(txt){
-  let o;try{o=JSON.parse(txt)}catch(e){toast('That is not a Swole Foods backup');return}
+  const bad=m=>{toast(m);if(shellRestore){shellRestore=false;window.parent.postMessage({wbrestored:1,err:1},'*')}};
+  let o;try{o=JSON.parse(txt)}catch(e){bad('That is not a Swole Foods backup');return}
   let td=null;if(o&&o.app==='swole-foods'){td=o.trainingDeck||null;o=o.prepKitchen}
-  else if(!o||o.app!=='prep-kitchen'){toast('That is not a Swole Foods backup');return}
-  if(!o||typeof o!=='object'||!o.weeks){toast('That backup has no Dinners or My Day data');return}
+  else if(!o||o.app!=='prep-kitchen'){bad('That is not a Swole Foods backup');return}
+  if(!o||typeof o!=='object'||!o.weeks){bad('That backup has no Dinners or My Day data');return}
   delete o.app;delete o.exported;pendingRestore=o;pendingTD=td;
   const n=Object.keys(o.weeks).length,dn=Object.keys(o.day||{}).length,tdHere=!!tdState();
-  sheet('<div class="sheethead"><h2>Restore backup?</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">The backup has '+n+' week'+(n===1?'':'s')+' of dinners, '+dn+' day'+(dn===1?'':'s')+' of My Day and '+(o.custom||[]).length+' recipes of your own'+(td?', plus your workouts':'')+'. <b>Add to what’s here</b> keeps everything on this phone and fills in anything missing from the backup.'+(td&&tdHere?' Workouts already on this phone stay as they are: to bring back workouts from this file, use Restore in the Workouts tab.':'')+'</p><div class="actions"><button class="btn" data-restoremerge>Add to what’s here</button><button class="btn ghost" data-restoreok>Replace instead</button><button class="btn ghost" data-close>Cancel</button></div>');
+  sheet('<div class="sheethead"><h2>Restore backup?</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">The backup has '+n+' week'+(n===1?'':'s')+' of dinners, '+dn+' day'+(dn===1?'':'s')+' of My Day and '+(o.custom||[]).length+' recipes of your own'+(td?', plus your workouts':'')+'. <b>Add to what’s here</b> keeps everything on this phone and fills in anything missing from the backup.'+(td&&shellRestore?' Workouts come next.':td&&tdHere?' Workouts already on this phone stay as they are: to bring back workouts from this file, use Restore in the Workouts tab.':'')+'</p><div class="actions"><button class="btn" data-restoremerge>Add to what’s here</button><button class="btn ghost" data-restoreok>Replace instead</button><button class="btn ghost" data-close>Cancel</button></div>');
 }
 
 function hasData(){return Object.values(st.weeks).some(w=>w.rid)||Object.keys(st.day||{}).length>0||Object.values(st.log||{}).some(L=>L&&L.length)||(st.books||[]).length>0||(st.ev||[]).length>0||(st.custom||[]).length>0}
 function backupBanner(){
+  if(PWA)return hasData()?'':'<div class="privacy" style="margin-bottom:12px"><p><b>Starting fresh?</b> To bring your data over, tap ⚙ at the top, then Restore.</p></div>';
   if(!hasData())return '<div class="privacy" style="margin-bottom:12px"><p><b>Starting fresh?</b> If you used Swole Foods before and your data is gone, restore it from a backup.</p><div class="actions" style="margin-top:8px"><button class="btn sm" data-restore>Restore from backup</button></div>'+(LOGONLY?'':'<input type="file" id="rfile" accept=".json,application/json" hidden>')+'</div>';
   const last=+st.lastExport||+st.firstUse||Date.now(),days=Math.floor((Date.now()-last)/864e5);
   if(days<3||(+st.bkSnooze||0)>Date.now()-864e5)return '';
@@ -1259,7 +1266,7 @@ function backupBanner(){
 function render(){
   const s=stats();
   let h=view==='glossary'||view==='recipes'?'':header(s);
-  if(LOGONLY){view='log';h=backupBanner()+'<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:6px"><button class="btn ghost sm" style="border:1.5px solid var(--line)" data-restore>Restore</button><button class="btn sm" data-exportall>Export all</button><input type=\"file\" id=\"rfile\" accept=\".json,application/json\" hidden></div>'+dayView()}else if(view==='week')h=backupBanner()+h;if(!LOGONLY)
+  if(LOGONLY){view='log';h=backupBanner()+(PWA?'':'<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:6px"><button class="btn ghost sm" style="border:1.5px solid var(--line)" data-restore>Restore</button><button class="btn sm" data-exportall>Export all</button><input type=\"file\" id=\"rfile\" accept=\".json,application/json\" hidden></div>')+dayView()}else if(view==='week')h=backupBanner()+h;if(!LOGONLY)
   h+=view==='week'?weekView(s):view==='recipes'?recipesView():view==='shop'?shopView():view==='prep'?prepView():view==='trophies'?trophiesView(s):glossaryView();
   const sy=scrollY;$('#app').innerHTML=h;if(!acted)scrollTo(0,0);else scrollTo(0,sy);acted=false;
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.tab===view));
@@ -1324,7 +1331,7 @@ document.addEventListener('click',e=>{
   if(d.rpick!=null){$('#rfile').click();return}
   if(d.rpaste!=null){restoreFrom($('#rtx').value);return}
   if((d.restoreok!=null||d.restoremerge!=null)&&pendingRestore){st=d.restoremerge!=null?mergeSt(st,pendingRestore):pendingRestore;pendingRestore=null;norm();save();
-    if(pendingTD&&!tdState()){try{localStorage.setItem('trainingDeck.v1',JSON.stringify(pendingTD));const fr=window.parent!==window&&window.parent.document.getElementById('workouts');if(fr)fr.contentWindow.location.reload()}catch(e){}}
+    if(pendingTD&&!tdState()&&!shellRestore){try{localStorage.setItem('trainingDeck.v1',JSON.stringify(pendingTD));const fr=window.parent!==window&&window.parent.document.getElementById('workouts');if(fr)fr.contentWindow.location.reload()}catch(e){}}
     pendingTD=null;closeSheet();acted=true;render();checkDayBadges&&checkDayBadges();toast('Backup restored');return}
   if(d.exportall!=null){exportAll();return}
 });
@@ -1340,7 +1347,7 @@ document.addEventListener('input',e=>{if(e.target.id==='o_i')showMatch()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(document.querySelector('.pop'))document.querySelectorAll('.pop').forEach(p=>p.remove());else closeSheet()}});
 document.getElementById('tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){e.stopPropagation();closeSheet();go(b.dataset.tab)}});
 addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.includes(h)&&h!==view)go(h)});
-addEventListener('message',e=>{if(e.source===window.parent&&e.data&&e.data.wbshow&&(view==='week'||view==='log')){acted=true;render()}});
+addEventListener('message',e=>{if(e.source===window.parent&&e.data&&e.data.wbrestore&&LOGONLY){closeSheet();shellRestore=true;restoreFrom(String(e.data.text||''));return}if(e.source===window.parent&&e.data&&e.data.wbshow&&(view==='week'||view==='log')){acted=true;render()}});
 addEventListener('storage',e=>{if(e.key==='trainingDeck.v1'&&(view==='week'||view==='log')){acted=true;render();return}if(e.key===KEY){try{st=JSON.parse(e.newValue)||fresh();norm();render()}catch(x){}}});
 if(LOGONLY)document.getElementById('tabs').style.display='none';
 render();if(!LOGONLY)checkBadges();

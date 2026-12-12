@@ -115,6 +115,7 @@ nav.tabs button[aria-current=true]{color:var(--acc)}
 .badge.lock svg{filter:grayscale(1);opacity:.35}
 .badge.lock h3{color:var(--mut)}
 .sec{font-size:24px;margin:22px 0 10px}
+.savedf{position:fixed;top:calc(env(safe-area-inset-top) + 10px);right:12px;background:var(--bg2);color:var(--ink);font-size:13px;font-weight:600;padding:5px 12px;border-radius:999px;z-index:21;opacity:0;pointer-events:none}.savedf.on{animation:sf 1.6s ease-out}@keyframes sf{0%,70%{opacity:1}100%{opacity:0}}@media(prefers-reduced-motion:reduce){.savedf.on{animation:none}}
 .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%);background:var(--acc);color:#2a0d05;font-weight:700;padding:10px 18px;border-radius:999px;z-index:20;box-shadow:0 8px 24px rgba(0,0,0,.35);animation:up .25s ease-out;max-width:90vw;text-align:center}
 .roll{list-style:none;padding:0;margin:8px 0;display:grid;gap:6px;counter-reset:r}
 .roll li{background:var(--bg3);border-radius:10px;padding:8px 12px;font-size:15px}
@@ -494,7 +495,7 @@ if(window.claude&&claude.use){claude.use('downloads').then(d=>{DL=d;if(view==='s
 function save(){
   st.updated=Date.now();
   try{localStorage.setItem(KEY,JSON.stringify(st));saveMsg='Saved on this phone only'}catch(e){saveMsg='Could not save on this phone. Export a backup now.'}
-  renderSave();
+  renderSave();if(acted)savedFlash();
 }
 function backupText(){return JSON.stringify(Object.assign({app:'training-deck',exported:new Date().toISOString()},st))}
 async function exportBackup(){
@@ -534,15 +535,20 @@ function mergeIn(o){
   for(const k of Object.keys(o))if(c[k]===undefined)c[k]=o[k];
   return c;
 }
-let pendingRestore=null;
+let pendingRestore=null,shellRestore=false;
+const PWA=/[?&]pwa=1/.test(location.search);
+function restoreDone(){if(shellRestore){shellRestore=false;try{window.parent.postMessage({wbrestored:1},'*')}catch(e){}}}
+addEventListener('message',e=>{if(e.source!==window.parent||!e.data||!e.data.wbrestore)return;shellRestore=true;if(VIEWS.includes('week')&&view!=='week'){view='week';render()}restoreFrom(String(e.data.text||''));if(!pendingRestore)restoreDone()});
 function hasData(){return Object.keys(st.weeks||{}).length>0||(st.weigh||[]).length>0||(st.gym&&st.gym.set)}
 function backupBanner(){
+  if(PWA)return '';
   if(!hasData())return '<div class="banner bkb"><p><strong>Starting fresh?</strong> If you had data before, it was probably saved in another app or browser. Restore your last backup to bring it back.</p><div class="actions"><button class="btn" data-restore>Restore from backup</button></div></div>';
   let le=st.lastExport||0;try{le=Math.max(le,+localStorage.getItem('swoleFoods.lastExportAll')||0)}catch(e){}
   const d=le?Math.floor((Date.now()-le)/864e5):null;
   if(d!==null&&d<3)return '';
   return '<div class="banner bkb"><p><strong>'+(d===null?'You haven\'t backed up yet.':'Last backup was '+d+' days ago.')+'</strong> Your data lives only in this browser, which can clear it. Save a backup to Files so you never lose a week.</p><div class="actions"><button class="btn" data-export>Back up now</button></div></div>';
 }
+function savedFlash(){if(!PWA&&!acted)return;let f=$('#savedf');if(!f){f=document.createElement('div');f.id='savedf';f.className='savedf';f.setAttribute('role','status');document.body.appendChild(f)}f.textContent='Saved ✓';f.classList.remove('on');void f.offsetWidth;f.classList.add('on')}
 function renderSave(){const e=$('#save');if(e)e.textContent=saveMsg}
 
 /* ---------- derived stats ---------- */
@@ -1086,7 +1092,7 @@ function statsView(s){
   '<h3 class="sec">Weekly XP, last 10 weeks</h3><div class="wchart"><div class="plot">'+weeks.map(k=>{const v=s.wx[k]||0;return '<i style="height:'+(v/mx*100)+'%;background:'+(v>=GOLD?'#ffd36b':v>=TARGET?'var(--acc)':'var(--bg3)')+'"></i>'}).join('')+'<b class="tl" style="bottom:'+(TARGET/mx*100)+'%"><span>'+TARGET+'</span></b><b class="tl g" style="bottom:'+(GOLD/mx*100)+'%"><span>'+GOLD+'</span></b></div><div class="lbls">'+weeks.map(k=>'<span>'+parseD(k).toLocaleDateString(undefined,{month:'numeric',day:'numeric'})+'</span>').join('')+'</div></div>'+
   '<h3 class="sec">Sessions by sport</h3><div class="hbars">'+sc.map(([sp,n])=>'<div><span>'+SP[sp].n+'</span><div class="hb"><i style="width:'+(n/smx*100)+'%;background:'+SP[sp].c+'"></i></div><b>'+n+'</b></div>').join('')+'</div>'+
   '<div class="actions"><button class="btn ghost" data-imp>Import from Garmin</button></div>'+'<h3 class="sec">Personal records</h3><ul class="prs">'+PRS.map(p=>{const l=st.prs[p[0]]||[];const b=bestPr(p);return '<li><span>'+p[1]+'</span><strong>'+(b?fmtPr(p,b.v):'–')+'</strong><span class="note">'+(b?parseD(b.d).toLocaleDateString(undefined,{month:'short',day:'numeric'}):'not set')+'</span></li>'}).join('')+'</ul>'+
-  '<form class="prform" id="prform"><label>Record<select id="prk">'+PRS.map(p=>'<option value="'+p[0]+'">'+p[1]+'</option>').join('')+'</select></label><label>Value<input id="prv" inputmode="decimal" placeholder="1:32 or 250" required></label><button class="btn" type="submit">Log PR</button></form><p class="note">Times as m:ss (or h:mm:ss). Power in watts, lifts in lb. Each PR is +20 XP.</p>'+'<h3 class="sec">Your data</h3><div class="privacy"><p><strong>Everything stays on this phone.</strong> Workouts, weigh-ins, stats and Garmin imports are saved only in this browser and never uploaded. Each app keeps its own copy: Safari and the Claude app don\'t share, and the Claude app can clear its copy. Open Swole Foods the same way every time (a Safari bookmark works best), and back up now and then.</p>'+(st.lastExport?'<p class="note">Last backup: '+new Date(st.lastExport).toLocaleDateString()+'</p>':'')+'<div class="actions"><button class="btn" data-export>Export backup</button><button class="btn ghost" data-restore>Restore from file</button></div></div>';
+  '<form class="prform" id="prform"><label>Record<select id="prk">'+PRS.map(p=>'<option value="'+p[0]+'">'+p[1]+'</option>').join('')+'</select></label><label>Value<input id="prv" inputmode="decimal" placeholder="1:32 or 250" required></label><button class="btn" type="submit">Log PR</button></form><p class="note">Times as m:ss (or h:mm:ss). Power in watts, lifts in lb. Each PR is +20 XP.</p>'+'<h3 class="sec">Your data</h3><div class="privacy"><p><strong>Everything stays on this phone.</strong> Workouts, weigh-ins, stats and Garmin imports are saved only in this browser and never uploaded. Each app keeps its own copy: Safari and the Claude app don\'t share, and the Claude app can clear its copy. Open Swole Foods the same way every time (a Safari bookmark works best), and back up now and then.</p>'+(st.lastExport?'<p class="note">Last backup: '+new Date(st.lastExport).toLocaleDateString()+'</p>':'')+''+(PWA?'<p class="note">Backup and restore live in ⚙ settings.</p>':'<div class="actions"><button class="btn" data-export>Export backup</button><button class="btn ghost" data-restore>Restore from file</button></div>')+'</div>';
 }
 function bestPr(p){const l=st.prs[p[0]]||[];if(!l.length)return null;return l.reduce((a,b)=>(p[3]==='low'?b.v<a.v:b.v>a.v)?b:a)}
 function fmtPr(p,v){return p[2]==='time'?fmtT(v):v.toLocaleString()+' '+(p[2]==='reps'?'reps':p[2])}
@@ -1155,8 +1161,8 @@ function drawChart(){
 const chartRO=new ResizeObserver(drawChart);
 
 /* ---------- sheets ---------- */
-function closeSheet(){const s=$('.sheetwrap');if(s)s.remove()}
-function sheet(html,col){closeSheet();const w=document.createElement('div');w.className='sheetwrap';w.innerHTML='<div class="sheet" role="dialog" aria-modal="true" style="--c:'+(col||'var(--acc)')+'">'+html+'</div>';w.addEventListener('click',e=>{if(e.target===w)closeSheet()});document.body.appendChild(w);const f=w.querySelector('button,input');if(f)f.focus()}
+function closeSheet(){const s=$('.sheetwrap');if(s)s.remove();if(pendingRestore){pendingRestore=null}restoreDone()}
+function sheet(html,col){{const o=$('.sheetwrap');if(o)o.remove()}const w=document.createElement('div');w.className='sheetwrap';w.innerHTML='<div class="sheet" role="dialog" aria-modal="true" style="--c:'+(col||'var(--acc)')+'">'+html+'</div>';w.addEventListener('click',e=>{if(e.target===w)closeSheet()});document.body.appendChild(w);const f=w.querySelector('button,input');if(f)f.focus()}
 function openCard(id){
   const c=byId(id);if(!c)return;const col=SP[c.s].c;const w=st.weeks[curWeek]||{};const sl=w[c.s];const inSlot=sl&&sl.id===c.id;const done=inSlot&&sl.done;
   let btns='';
