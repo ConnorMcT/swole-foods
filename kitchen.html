@@ -198,6 +198,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 #savedflash{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translate(-50%,8px);background:var(--veg);color:#06283a;font:700 14px system-ui,sans-serif;padding:6px 14px;border-radius:999px;opacity:0;pointer-events:none;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 #savedflash.bad{background:var(--acc);color:#2a0d05}#savedflash.show{animation:sflash 1.6s ease forwards}
 @keyframes sflash{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,0)}}
+#cofSave{width:22px;height:22px;min-height:0;flex:none;padding:0;margin:0}
 .stars{display:flex;gap:4px}.stars button{width:44px;font-size:26px;color:var(--line)}.stars button.on{color:var(--gold)}
 .privacy{background:var(--bg2);border-radius:14px;padding:12px 14px}.privacy p{margin:0;font-size:15px}
 .match{font-size:13px;margin:0;padding-inline-start:18px;color:var(--mut)}.match b{color:var(--ink)}.match .no{color:var(--gold)}
@@ -794,6 +795,35 @@ async function saveSmoothie(){const t=($('#smtx')||{}).value?.trim();if(!t){toas
     else{const sm=k=>f.reduce((a,x)=>a+(+x[k]||0),0);put({k:Math.round(sm('kcal')),p:Math.round(sm('p')),c:Math.round(sm('c')),f:Math.round(sm('f')),s:Math.round(sm('s')*10)/10,m:f[0].m});smOpen=false;toast('Smoothie: about '+r0(sm('kcal'))+' kcal a serving')}}
   catch(e){toast(e&&e.code==='rate_limited'?'Too many at once. Try again in a minute':'Could not reach Claude right now');if(e&&e.code==='not_granted')SMP=null}
   busy=false;save();acted=true;render()}
+/* coffee: dd.cof=[{ts,oz,dec,add,k,p,c,f,s,caf}], favourites st.cofFav=[{name,oz,dec,add,k,p,c,f,s}] */
+const CSZ=[['Office mug',12],['Small',8],['Medium',16],['Large',20]];let cofOpen=false,cofForm={oz:12,dec:false};
+const cafOf=(oz,dec)=>Math.round((dec?2:95)*oz/8);
+function usualBed(){const t=(st.ev||[]).filter(e=>(e.t==='bed'||e.t==='est'||e.t==='car')&&Date.now()-e.ts<14*864e5).map(e=>{const d=new Date(e.ts);let m=d.getHours()*60+d.getMinutes();if(m<12*60)m+=1440;return m});return t.length?t.reduce((a,b)=>a+b,0)/t.length:22.5*60}
+function coffeeBox(key,dd){const L=dd.cof||[],caf=L.reduce((a,x)=>a+(+x.caf||0),0),fav=st.cofFav||[];
+  let h='<div class="eggwrap"><button class="qb cof'+(L.length?' on':'')+'" data-cofopen="1" aria-expanded="'+cofOpen+'"><b>☕ Coffee</b><span>'+(L.length?L.length+' today · '+caf+' mg caffeine':'tap to log a cup')+'</span></button>'+(L.length?'<button class="undo" data-cofundo="1" aria-label="Undo last coffee">Undo</button>':'')+'</div>';
+  return h}
+function coffeeForm(key,dd){if(!cofOpen)return '';const fav=st.cofFav||[];
+  return '<div class="evedit" style="grid-column:1/-1">'+(fav.length?'<span class="note">Favourites, tap to log</span><div class="chips" style="flex-wrap:wrap;overflow:visible">'+fav.map((x,i)=>'<button class="chip" data-coffav="'+i+'">'+esc(x.name)+'</button>').join('')+'</div>':'')+
+    '<span class="note">Size</span><div class="chips" style="flex-wrap:wrap;overflow:visible">'+CSZ.map(([n,oz])=>'<button class="chip" data-cofsz="'+oz+'" aria-pressed="'+(cofForm.oz===oz)+'">'+n+' · '+oz+' oz</button>').join('')+'</div>'+
+    '<span class="seg" role="group" aria-label="Caffeine"><button data-cofdec="0" aria-pressed="'+!cofForm.dec+'">Regular</button><button data-cofdec="1" aria-pressed="'+!!cofForm.dec+'">Decaf</button></span>'+
+    '<label class="note" style="display:grid;gap:4px">What’s in it?<input id="cofAdd" maxlength="120" placeholder="black, or splash of 2% milk + 1 tsp sugar" value="'+esc(cofForm.add||'')+'"></label>'+
+    (SMP?'':'<input id="cofK" type="number" inputmode="numeric" placeholder="kcal from add-ins (optional)">')+
+    '<label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cofSave"> Save as a favourite</label>'+
+    '<div class="actions" style="margin-top:0"><button class="btn sm" data-coflog="1"'+(busy?' disabled':'')+'>'+(busy==='cof'?'Estimating…':'Log it')+'</button><button class="btn ghost sm" data-cofopen="1">Cancel</button></div>'+
+    '<p class="note" style="margin:0">Decaf has the same calories; it just drops caffeine to about 2 mg a cup.</p></div>'}
+function pushCof(key,x){const d=DD(key);d.cof=d.cof||[];const ts=logOff===0?Date.now():timeToTs('09:00',key,false);d.cof.push(Object.assign({ts,caf:cafOf(x.oz,x.dec)},x));
+  cofOpen=false;save();acted=true;render();checkDayBadges();const late=!x.dec&&(()=>{const t=new Date(ts),m=t.getHours()*60+t.getMinutes();return usualBed()-m<8*60})();
+  toast('☕ Logged · '+cafOf(x.oz,x.dec)+' mg caffeine'+(late?'. Late one: caffeine lingers 6 to 8 h':''))}
+async function logCoffee(){const key=ymd(logDate()),add=(($('#cofAdd')||{}).value||'').trim().slice(0,120),fav=($('#cofSave')||{}).checked;
+  let m={k:Math.round(2*cofForm.oz/8),p:0,c:0,f:0,s:0};
+  if(add&&!/^(black|nothing|none)$/i.test(add)){if(SMP){if(busy)return;busy='cof';acted=true;render();
+      try{const its=(await askItems('You estimate calories and macros for what someone added to a coffee. '+who()+' Cup size: '+cofForm.oz+' oz. Added: +add.replace(/"""/g,)+\nCount only the add-ins, not the coffee itself. '+RULES)).filter(x=>x.kind==='food');
+        const S=k=>its.reduce((a,x)=>a+(+x[k]||0),0);m={k:m.k+Math.round(S('kcal')),p:Math.round(S('p')),c:Math.round(S('c')),f:Math.round(S('f')),s:Math.round(S('s')*10)/10}}
+      catch(e){toast('Could not reach Claude, logged as black coffee')}busy=false}
+    else{m.k+=Math.max(0,Math.round(+($('#cofK')||{}).value||0))}}
+  const x=Object.assign({oz:cofForm.oz,dec:!!cofForm.dec,add},m);
+  if(fav){st.cofFav=st.cofFav||[];st.cofFav.push(Object.assign({name:(CSZ.find(z=>z[1]===x.oz)||['Cup'])[0]+(x.dec?' decaf':'')+(add?', '+add:', black')},x));st.cofFav=st.cofFav.slice(-8)}
+  cofForm.add='';pushCof(key,x)}
 const typedLunch=key=>entries(key).some(e=>e.lunch);
 const DD=key=>st.day[key]=st.day[key]||{};
 const peekD=key=>st.day[key]||{};
@@ -817,6 +847,7 @@ function dayInfo(key){
   if(dd.eggs)add(EGG.k*dd.eggs,EGG.p*dd.eggs,EGG.c*dd.eggs,EGG.f*dd.eggs);
   if(dd.lunch==='salad'||dd.lunch==='soup'){const L=lunchFor(key,dd.lunch);add(L.k,L.p,L.c,L.f,L.s)}const lun=!!(dd.lunch||typedLunch(key));
   if(din.ate){const q=portion(din.r);add(q[0],q[1],q[2],q[3],sugarOf(din.r))}
+  (dd.cof||[]).forEach(x=>add(x.k,x.p,x.c,x.f,x.s));
   items.filter(x=>x.kind==='food').forEach(x=>add(x.kcal,x.p,x.c,x.f,x.s));
   const burn=items.filter(x=>x.kind!=='food').reduce((a,x)=>a+(+x.kcal||0),0)+wo.reduce((a,x)=>a+x.kcal,0);
   const budget=+c.kcal+burn,fatT=+c.fat||70,carbT=Math.max(100,Math.round((budget-c.prot*4-fatT*9)/4));
@@ -902,14 +933,14 @@ function dayView(){
   /* belly */
   h+='<div class="totals" style="margin-top:14px"><div class="sumrow" style="grid-template-columns:minmax(0,1fr) auto"><div><span class="note">In the belly</span><strong>'+r0(I.k)+' <span>/ '+r0(I.budget)+' kcal</span></strong></div><div style="text-align:end"><span class="note">Burned</span><strong style="color:var(--veg)">'+r0(I.burn)+'</strong></div></div><div class="bar thick"><i style="width:'+Math.min(100,I.k/I.budget*100)+'%"></i></div>'+
     mbar('Protein',I.p,c.prot,'var(--veg)')+mbar('Carbs',I.c,I.carbT,'#f7d046')+mbar('Fat',I.f,I.fatT,'#a99bff')+mbar('Added sugar',I.sg,I.sugT,I.sg>I.sugT?'var(--acc)':'#ff9ec4')+
-    '<p class="note" style="margin:0">'+(I.protein?'Protein target hit. ':'')+(I.sg>I.sugT?'Added sugar is over your '+r0(I.sugT)+' g limit. ':I.sg?'Added sugar '+Math.round(I.sg/I.sugT*100)+'% of your '+r0(I.sugT)+' g limit. ':'')+(I.k<I.budget?r0(I.budget-I.k)+' kcal left.':r0(I.k-I.budget)+' kcal over.')+' Budget = '+r0(c.kcal)+' + what you burned.</p></div>';
+    '<p class="note" style="margin:0">'+(I.protein?'Protein target hit. ':'')+(I.sg>I.sugT?'Added sugar is over your '+r0(I.sugT)+' g limit. ':I.sg?'Added sugar '+Math.round(I.sg/I.sugT*100)+'% of your '+r0(I.sugT)+' g limit. ':'')+((dd.cof||[]).length?'Caffeine '+(dd.cof||[]).reduce((a,x)=>a+(+x.caf||0),0)+' mg (most adults stay under 400). ':'')+(I.k<I.budget?r0(I.budget-I.k)+' kcal left.':r0(I.k-I.budget)+' kcal over.')+' Budget = '+r0(c.kcal)+' + what you burned.</p></div>';
   /* eat */
   const din=I.din,dn=din.r?din.r.n:'';
   h+='<h2 class="sec">Ate</h2><div class="qgrid">'+
     (din.dow<=4&&din.r?tb('data-qdin="1"',din.ate,'Prep dinner',esc(dn)):'<div class="qb dis"><b>Prep dinner</b><span>'+(din.dow>4?'Free night: use +/− Calories':'No recipe this week')+'</span></div>')+
     tb('data-qsm="1"',dd.sm,'Smoothie',r0(smoothieFor(key).k)+' kcal · '+r0(smoothieFor(key).p)+' g protein')+
     '<div class="eggwrap"><button class="qb egg'+(dd.eggs?' on':'')+'" data-egg="1" aria-label="Add an egg, '+(dd.eggs||0)+' so far"><b>🐣 Eggs</b><span><em>'+(dd.eggs||0)+'</em> · tap to add one</span></button>'+(dd.eggs?'<button class="undo" data-egg="-1" aria-label="Undo one egg">Undo</button>':'')+'</div>'+
-    '<div class="eggwrap"><button class="qb sun'+(dd.vd?' on':'')+'" data-vd="1" aria-pressed="'+!!dd.vd+'" aria-label="'+(dd.vd?'Vitamin D taken':'Log vitamin D, 1000 IU')+'"><b>🌻 Vitamin D</b><span>'+(dd.vd?'Taken '+fmtT2(dd.vd):'1000 IU · tap when taken')+'</span></button>'+(dd.vd?'<button class="undo" data-vdundo="1" aria-label="Undo vitamin D">Undo</button>':'')+'</div>'+'</div>'+smoothieBox(key)+lunchBox(key,dd);
+    coffeeBox(key,dd)+'<div class="eggwrap"><button class="qb sun'+(dd.vd?' on':'')+'" data-vd="1" aria-pressed="'+!!dd.vd+'" aria-label="'+(dd.vd?'Vitamin D taken':'Log vitamin D, 1000 IU')+'"><b>🌻 Vitamin D</b><span>'+(dd.vd?'Taken '+fmtT2(dd.vd):'1000 IU · tap when taken')+'</span></button>'+(dd.vd?'<button class="undo" data-vdundo="1" aria-label="Undo vitamin D">Undo</button>':'')+'</div>'+coffeeForm(key,dd)+'</div>'+smoothieBox(key)+lunchBox(key,dd);
   /* +/- calories */
   h+='<h2 class="sec">+/− Calories</h2>'+plusMinus(key,label);
   /* workouts */
@@ -1017,6 +1048,12 @@ function dayClick(d){
   if(d.qdin){const x=dinnerOf(key);if(!x.r||x.dow>4)return true;const w=W(sunday(parseD(key)));w.eaten[x.dow]=w.eaten[x.dow]?null:Date.now();done();if(w.eaten[x.dow])toast('Dinner logged · counts toward Clean 5 too');return true}
   if(d.qsm){dd().sm=!dd().sm;done();return true}
   if(d.vd){if(dd().vd){toast('Already logged at '+fmtT2(dd().vd));return true}dd().vd=logOff===0?Date.now():timeToTs('08:00',key,false);done();const b=$('[data-vd]');if(b)sunBurst(b);toast('🌻 Vitamin D logged');return true}
+  if(d.cofopen){cofOpen=!cofOpen;acted=true;render();return true}
+  if(d.cofsz){cofForm.add=(($('#cofAdd')||{}).value||'');cofForm.oz=+d.cofsz;acted=true;render();return true}
+  if(d.cofdec!=null){cofForm.add=(($('#cofAdd')||{}).value||'');cofForm.dec=d.cofdec==='1';acted=true;render();return true}
+  if(d.coflog){logCoffee();return true}
+  if(d.coffav!=null){const f=(st.cofFav||[])[+d.coffav];if(f){const x=Object.assign({},f);delete x.name;pushCof(key,x)}return true}
+  if(d.cofundo){const L=dd().cof||[];L.pop();done();return true}
   if(d.vdundo){dd().vd=null;done();return true}
   if(d.egg){const up=+d.egg>0;dd().eggs=Math.max(0,(dd().eggs||0)+ +d.egg);done();const b=$('[data-egg="1"]');if(b){const s=document.createElement('i');s.className='plus1';s.textContent=up?'+1':'−1';s.setAttribute('aria-hidden','true');b.appendChild(s);if(up)b.classList.add('bump');setTimeout(()=>s.remove(),900)}return true}
   if(d.qlunch){dd().lunch=dd().lunch===d.qlunch?null:d.qlunch;done();return true}
@@ -1245,6 +1282,7 @@ function mergeSt(cur,bk){
   o.books=o.books||[];(bk.books||[]).forEach(b=>{const i=o.books.findIndex(x=>x.id===b.id);if(i<0)o.books.push(b);else if((b.log||[]).length>(o.books[i].log||[]).length&&!o.books[i].done)o.books[i]=b});
   if(!o.curBook&&bk.curBook)o.curBook=bk.curBook;
   o.smHist=o.smHist||[];(bk.smHist||[]).forEach(x=>{if(x&&!o.smHist.some(y=>y.from===x.from))o.smHist.push(x)});
+  o.cofFav=o.cofFav||[];(bk.cofFav||[]).forEach(x=>{if(x&&!o.cofFav.some(y=>y.name===x.name))o.cofFav.push(x)});
   o.custom=o.custom||[];(bk.custom||[]).forEach(r=>{if(r&&!o.custom.some(x=>x.id===r.id))o.custom.push(r)});
   o.lastExport=Math.max(+o.lastExport||0,+bk.lastExport||0)||undefined;
   return o;
