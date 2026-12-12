@@ -32,7 +32,7 @@ dialog input{width:100%;font:16px system-ui;padding:12px;border-radius:10px;bord
 #kmsg{min-height:1.4em;color:var(--ink)}
 .sw button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .sw button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-iframe{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 56px);width:100%;height:calc(100% - env(safe-area-inset-top) - 56px);border:0;background:var(--bg)}
+iframe{position:fixed;left:0;right:0;bottom:0;top:calc(env(safe-area-inset-top) + 56px);width:100%;height:calc(var(--sfH,100%) - env(safe-area-inset-top) - 56px);border:0;background:var(--bg)}
 iframe[hidden]{display:none}
 @media(max-width:440px){.sw button{font-size:16.5px;gap:5px}.sw button svg{display:none}}
 </style>
@@ -140,6 +140,12 @@ document.getElementById('ksave').onclick=async()=>{const k=kin.value.trim();if(!
   catch(e){if(old)localStorage.setItem('swoleFoods.apiKey',old);else localStorage.removeItem('swoleFoods.apiKey');kmsg.textContent=e.code==='bad_key'?'That key was not accepted. Check it and try again.':e.code==='network'?'Could not reach Anthropic. Are you online?':'Anthropic said: '+(e.message||'error')}};
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
+</script>
+<script>
+/* iOS Home Screen apps can report a viewport that is short by the status-bar height, leaving a gap under the tabs. Size the frames to the real screen. */
+(function(){function fixH(){const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone;let h=innerHeight;
+ if(sa&&Math.abs(screen.width-innerWidth)<2&&screen.height>h&&screen.height-h<120)h=screen.height;
+ document.documentElement.style.setProperty('--sfH',h+'px')}fixH();addEventListener('resize',fixH);addEventListener('orientationchange',()=>setTimeout(fixH,300))})();
 </script>
 <script src="theme.js"></script>
 </body>
