@@ -770,7 +770,7 @@ async function addLog(){
 const EGG={k:72,p:6.3,c:0.4,f:4.8};
 const DAYRANKS=[{n:'Sleepyhead',x:0,c:'#9cc3c9'},{n:'Early Riser',x:500,c:'#3cc8e8'},{n:'Habit Builder',x:1500,c:'#8fe08a'},{n:'Daily Driver',x:3500,c:'#f7d046'},{n:'Day Master',x:7000,c:'#ff6b4a'}];
 const DX={vitd:5,dinner:15,smoothie:5,egg:2,lunch:5,protein:25,budget:15,workout:10,sleepLog:5,sleep7:15,journal:15,read:10,med:10,mid:25,book:100,perfect:50};
-const EVN={bed:'Bed',wake:'Up',car:'Phone in car',back:'Back in car',est:'Est. bedtime'};
+const EVN={bed:'Bed',wake:'Up',car:'Phone in car',back:'Back in car',est:'Est. bed',estw:'Est. wake'};
 let openEv=null,dayForm=null,medOpen=false,lunchOpen=false;
 /* weekly lunch: st.lunchWk[sundayKey]={salad:{text,k,p,c,f},soup:{...}}; carries forward until he changes it */
 const LUN={salad:'Greek salad',soup:'Soup'};
@@ -802,11 +802,11 @@ const evOn=key=>(st.ev||[]).filter(e=>ymd(new Date(e.ts))===key).sort((a,b)=>a.t
 function dinnerOf(key){const d=parseD(key),dow=d.getDay(),w=peekW(sunday(d)),r=w.rid&&byId(w.rid);return {dow,r,ate:!!(dow<=4&&r&&w.eaten&&w.eaten[dow])}}
 function sleepFor(key){
   const ev=st.ev||[],dayEv=evOn(key);
-  let wake=dayEv.find(e=>e.t==='wake')||dayEv.find(e=>e.t==='back'&&new Date(e.ts).getHours()<12);
+  let wake=dayEv.find(e=>e.t==='wake')||dayEv.find(e=>e.t==='estw')||dayEv.find(e=>e.t==='back'&&new Date(e.ts).getHours()<12);
   if(!wake)return null;const lo=wake.ts-16*36e5;
   const pre=ev.filter(e=>e.ts<wake.ts&&e.ts>lo);
   const pickLast=t=>pre.filter(e=>e.t===t).sort((a,b)=>b.ts-a.ts)[0];
-  const bed=pickLast('bed')||pickLast('est')||pickLast('car');if(!bed)return null;
+  const bed=wake.t==='estw'?(pickLast('est')||pickLast('bed')||pickLast('car')):(pickLast('bed')||pickLast('est')||pickLast('car'));if(!bed)return null;
   const min=(wake.ts-bed.ts)/6e4;if(min<180||min>14*60)return null;
   return {min,bed,wake};
 }
@@ -918,8 +918,8 @@ function dayView(){
   const ev=evOn(key);
   h+='<h2 class="sec">Sleep &amp; phone<span class="note">'+(I.sl?'Last night: '+Math.floor(I.sl.min/60)+' h '+pad(Math.round(I.sl.min%60))+' min':'')+'</span></h2><div class="qgrid three">'+
     ['bed','wake','car','back'].map(t=>'<button class="qb" data-evt="'+t+'"><b>'+EVN[t]+'</b><span>tap = now</span></button>').join('')+
-    '<button class="qb" data-estopen="1"><b>Est. bedtime</b><span>pick a time</span></button></div>'+
-    (openEv==='est'?'<div class="evedit"><label class="note" style="display:grid;gap:4px">About when did you fall asleep?<input type="time" id="estT" value="23:00"></label><button class="btn sm" data-estsave="1">Save</button></div>':'')+
+    '<button class="qb" data-estopen="1"><b>Est. sleep</b><span>bed + wake times</span></button></div>'+
+    (openEv==='est'?'<div class="evedit"><span class="note">The night that ended '+(logOff===0?'this morning':'on this day')+'</span><div class="row2"><label class="note" style="display:grid;gap:4px">Went to bed<input type="time" id="estT" value="22:45"></label><label class="note" style="display:grid;gap:4px">Woke up<input type="time" id="estW" value="06:00"></label></div><div class="actions" style="margin-top:0"><button class="btn sm" data-estsave="1">Save</button><button class="btn ghost sm" data-estopen="1">Cancel</button></div></div>':'')+
     (ev.length?'<div class="chips" style="flex-wrap:wrap;overflow:visible;margin-top:8px">'+ev.map(e=>'<button class="chip" data-evedit="'+e.ts+'">'+EVN[e.t]+' '+fmtT2(e.ts)+'</button>').join('')+'</div>':'')+
     (openEv&&openEv!=='est'?evEditor(+openEv):'')+
     '<p class="note">'+(logOff===0?'No phone in bed? "Phone in car" and "Back in car" bracket your night instead.':'')+'</p>';
@@ -1029,7 +1029,10 @@ function dayClick(d){
   if(d.medcustom){const n=+($('#medN')||{}).value;if(n>0&&n<=300){dd().med=Math.round(n);medOpen=false;done()}else toast('Enter minutes');return true}
   if(d.evt){const now=logOff===0?Date.now():timeToTs(d.evt==='bed'||d.evt==='car'?'22:30':'06:30',key,false);st.ev=st.ev||[];st.ev.push({t:d.evt,ts:now});done();toast(EVN[d.evt]+' '+fmtT2(now)+(logOff===0?'':'. Tap the time to fix it'));return true}
   if(d.estopen){openEv=openEv==='est'?null:'est';acted=true;render();return true}
-  if(d.estsave){const v=($('#estT')||{}).value;if(!v)return true;const ts=timeToTs(v,logOff===0?key:addDays(key,1),true);st.ev=st.ev||[];st.ev.push({t:'est',ts});openEv=null;done();toast('Estimated bedtime '+fmtT2(ts));return true}
+  if(d.estsave){const v=($('#estT')||{}).value,w=($('#estW')||{}).value;if(!v||!w){toast('Add both times');return true}
+    const wts=timeToTs(w,key,false),bh=+v.split(':')[0];let bts=timeToTs(v,bh>=12?addDays(key,-1):key,false);if(bts>=wts)bts-=864e5;
+    const min=(wts-bts)/6e4;if(min<60||min>16*60){toast('Those times don’t look like one night');return true}
+    st.ev=(st.ev||[]).filter(e=>!((e.t==='est'||e.t==='estw')&&Math.abs(e.ts-wts)<20*36e5));st.ev.push({t:'est',ts:bts},{t:'estw',ts:wts});openEv=null;done();toast('Slept about '+Math.floor(min/60)+' h '+pad(Math.round(min%60))+' min');return true}
   if(d.evedit){openEv=openEv===d.evedit?null:d.evedit;acted=true;render();return true}
   if(d.evsave){const e=(st.ev||[]).find(x=>x.ts===+d.evsave);const v=($('#evT')||{}).value;if(e&&v)e.ts=timeToTs(v,ymd(new Date(e.ts)),false);openEv=null;done();return true}
   if(d.evdel){st.ev=(st.ev||[]).filter(x=>x.ts!==+d.evdel);openEv=null;done();return true}
