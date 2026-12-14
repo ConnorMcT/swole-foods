@@ -455,6 +455,11 @@ tikka:[[5,'Mix the chicken chunks with the yogurt and half the spices.'],[5,'Put
 };
 REC.forEach(r=>{r.gear=(GEAR[r.id]||'').split(' ').filter(Boolean);if(SLOW[r.id])r.slow=SLOW[r.id]});
 
+/* Lunch recipes behind the quick Lunch buttons. serv = bowls the batch makes. */
+const LUNCHREC={soup:{name:'Red Lentil, Chickpea & Greens Soup',serv:6,
+text:'Red Lentil, Chickpea & Greens Soup, 6 bowls: 1 tbsp olive oil, 1 onion, 2 carrots, 2 celery stalks, 4 garlic cloves, 300 g red lentils, 398 ml can diced tomatoes, 2 L low-sodium broth, 1 can chickpeas (drained), 1 bunch kale, 1 lemon; chili powder, coriander, paprika, chipotle, ground ginger.',
+ing:[['oil',13.5],['onion',150],['carrot',120],['celery',80],['garlic',12],['redlentil',300],['tomcan',398],['broth',2000],['chickpea',240],['kale',200],['lemon',45],['spice',10]]}};
+
 
 /* ---------- constants ---------- */
 const TCOL={Chicken:'#f7d046',Turkey:'#ffb08a',Beef:'#ff6b9a',Pork:'#a99bff',Fish:'#3cc8e8',Mine:'#8fe08a'};
@@ -532,6 +537,7 @@ function hasDataEarly(){return Object.keys(st.weeks||{}).length>0||Object.keys(s
 function norm(){for(const [k,v] of Object.entries(fresh()))if(st[k]==null)st[k]=v;
   st.cfg=st.cfg||{};
   if(!st.cfg.sm4){(st.smHist||[]).forEach(x=>{if(!x.at&&x.s==null)x.s=x.from==='2026-12-12'?10:8.5});st.cfg.sm4=1}
+  if(!st.cfg.lw2){const sk=sunday(new Date()),L=lunchRecMacros('soup');if(L){st.lunchWk=st.lunchWk||{};(st.lunchWk[sk]=st.lunchWk[sk]||{}).soup=Object.assign({at:Date.now()},L)}st.cfg.lw2=1}
   if(!st.cfg||!st.cfg.v2){st.cfg=st.cfg||{};if(!st.cfg.kcal||st.cfg.kcal===2400)st.cfg.kcal=2000;st.cfg.v2=1}
   st.cfg=Object.assign({kcal:2000,lb:180,prot:160,smk:400,smp:35,egk:72,egp:6,sak:500,sap:22,suk:350,sup:18,smc:45,smf:10,sac:30,saf:32,suc:40,suf:12,fat:70,sug:36,lunch:'salad',start:'15:00',staples:DEF_STAPLES,useStaples:true},st.cfg)}
 norm();if(!st.firstUse&&hasDataEarly())st.firstUse=Date.now()-4*864e5;else if(!st.firstUse)st.firstUse=Date.now();
@@ -776,6 +782,8 @@ let openEv=null,dayForm=null,medOpen=false,lunchOpen=false;
 /* weekly lunch: st.lunchWk[sundayKey]={salad:{text,k,p,c,f},soup:{...}}; carries forward until he changes it */
 const LUN={salad:'Greek salad',soup:'Soup'};
 function lunchWkFor(key,type){const sk=sunday(parseD(key)),L=st.lunchWk||{};const w=Object.keys(L).filter(x=>x<=sk&&L[x][type]&&L[x][type].k!=null).sort().pop();return w?Object.assign({wk:w},L[w][type]):null}
+function lunchRecMacros(type){const R=LUNCHREC[type];if(!R)return null;const t=new Array(16).fill(0);for(const [id,g] of R.ing){const r=ING[id];if(!r)continue;for(let i=0;i<16;i++)t[i]+=r[3+i]*g/100}const q=t.map(v=>v/R.serv),m={};
+  ['fib','fe','mg','k','zn','vc','vd','vk','va','b12','fol','o3'].forEach((k,i)=>m[k]=Math.round(q[4+i]*10)/10);return {text:R.text,k:Math.round(q[0]),p:Math.round(q[1]),c:Math.round(q[2]),f:Math.round(q[3]*10)/10,s:0,m}}
 function lunchFor(key,type){const x=lunchWkFor(key,type),c=st.cfg;if(x)return x;return type==='soup'?{k:c.suk,p:c.sup,c:c.suc,f:c.suf,s:0}:{k:c.sak,p:c.sap,c:c.sac,f:c.saf,s:0}}
 /* smoothie recipe history: st.smHist=[{from:date,text,k,p,c,f}], newest one on or before the day counts */
 function smoothieFor(key){const H=(st.smHist||[]).filter(x=>x.from<=key&&x.k!=null).sort((a,b)=>a.from<b.from?-1:1),x=H[H.length-1],c=st.cfg;return x||{k:c.smk,p:c.smp,c:c.smc,f:c.smf,s:0}}
