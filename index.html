@@ -59,7 +59,7 @@ iframe[hidden]{display:none}
 <input id="kin" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-..." aria-label="API key">
 <p id="kmsg" role="status"></p>
 <div class="dact"><button class="pri" id="ksave">Save and test</button><button class="sec" id="kdel">Remove key</button><button class="sec" id="kclose">Close</button></div>
-<p style="margin-top:4px;font-size:12px;opacity:.7">Build Dec 12 · 4 (layout fix)</p>
+<p style="margin-top:4px;font-size:12px;opacity:.7">Build Dec 14 · 5 · <span id="dbg"></span></p>
 <p style="margin-top:12px">Without a key you can still type calories in yourself.</p></dialog>
 <iframe id="workouts" src="train.html?pwa=1" title="Workouts"></iframe>
 <iframe id="dinners" src="kitchen.html?pwa=1" title="Dinners" hidden></iframe>
@@ -121,7 +121,7 @@ async function dataStatus(){const el=document.getElementById('dstat');let bytes=
   row('Last saved: '+fmtW(last));row('Size: '+(bytes/1024).toFixed(bytes<10240?1:0)+' KB');
   row(pers?'✓ Storage marked keep (won’t be cleared to free space)':home?'Storage: normal. Opening from the Home Screen keeps it safe.':'Open from your Home Screen icon so the phone keeps your data.',pers||home?'':'warn');
   row('Last backup: '+fmtW(le),le&&Date.now()-le<30*864e5?'':'warn')}
-document.getElementById('gear').onclick=()=>{kin.value='';kmsg.textContent=localStorage.getItem('swoleFoods.apiKey')?'A key is saved on this phone.':'No key saved yet.';dataStatus();dlg.showModal()};
+document.getElementById('gear').onclick=()=>{try{const vv=window.visualViewport;document.getElementById('dbg').textContent='screen '+screen.width+'×'+screen.height+' · window '+innerWidth+'×'+innerHeight+(vv?' · visible '+Math.round(vv.height):'')+' · page '+document.documentElement.clientHeight+' · app '+(matchMedia('(display-mode: standalone)').matches||navigator.standalone?'yes':'no')}catch(e){};kin.value='';kmsg.textContent=localStorage.getItem('swoleFoods.apiKey')?'A key is saved on this phone.':'No key saved yet.';dataStatus();dlg.showModal()};
 async function exportAll(){const now=new Date(),p=n=>String(n).padStart(2,'0');const name='swole-foods-all-'+now.getFullYear()+'-'+p(now.getMonth()+1)+'-'+p(now.getDate())+'-'+p(now.getHours())+p(now.getMinutes())+'.json';
   const txt=JSON.stringify({app:'swole-foods',exported:now.toISOString(),prepKitchen:readJ('prepKitchen.v1'),trainingDeck:readJ('trainingDeck.v1')});
   try{const dl=await window.claude.use('downloads');await dl.save({filename:name,data:new Blob([txt],{type:'application/json'})});localStorage.setItem(LE,String(Date.now()));dataStatus();const b=document.getElementById('bk');if(b)b.remove()}catch(e){if(!e||e.code!=='cancelled')alertish('Could not save the file.')}}
