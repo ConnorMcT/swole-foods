@@ -762,10 +762,12 @@ async function askItems(prompt){
 const MKEYS=['fib','fe','mg','k','zn','vc','vd','vk','va','b12','fol','o3'];
 function microsOf(o){if(!o||typeof o!=='object')return undefined;const m={};MKEYS.forEach(k=>{const v=+o[k];if(isFinite(v)&&v>=0&&v<1e5)m[k]=v});return Object.keys(m).length?m:undefined}
 const MICROS_ASK=' Also give "micros" for the same amount: {"fib":g fibre,"fe":mg iron,"mg":mg magnesium,"k":mg potassium,"zn":mg zinc,"vc":mg vitamin C,"vd":µg vitamin D,"vk":µg vitamin K,"va":µg RAE vitamin A,"b12":µg B12,"fol":µg DFE folate,"o3":g omega-3 (ALA+EPA+DHA)}.';
+const SHORT={ID:'International Delight',IC:'Irish Cream',FV:'French Vanilla'};
+function expandShort(t){return (t||'').replace(/\b(ID|IC|FV)\b/gi,m=>SHORT[m.toUpperCase()])}
 const RULES='For food give kcal, protein_g, carbs_g, fat_g and added_sugar_g (sugar added as table sugar, syrup, honey, sweets or sweetened drinks; not the natural sugar in whole fruit, plain milk or plain yogurt) for the amount described; if vague, assume a typical serving and say it in the label (e.g. "2 chocolate chip cookies, medium"). If a brand is named, use that product’s typical label values. For exercise give kcal burned above resting (net), using his weight, and account for speed, incline, duration and effort if given. Round kcal to the nearest 10. Labels under 60 characters, plain English. If it is not food or exercise, return no items. Reply with JSON only: {"items":[{"label":"...","kind":"food"|"exercise","kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0,"added_sugar_g":0}]}';
 const who=()=>'The person weighs about '+bodyLb(tdState())+' lb.';
 async function addLog(){
-  const t=($('#lx')||{}).value?.trim();if(!t||busy)return;const key=ymd(logDate()),E=entries(key);
+  const t=expandShort(($('#lx')||{}).value?.trim());if(!t||busy)return;const key=ymd(logDate()),E=entries(key);
   if(!SMP){const kc=+($('#lkc')||{}).value;if(!(kc>0)){toast('Add a rough calorie number');return}E.push({id:'l'+Date.now(),text:t,items:[{label:t.slice(0,80),kind:$('#lk').value,kcal:Math.round(kc),p:0}],fixes:[]});save();acted=true;render();return}
   busy='new';acted=true;render();
   try{const its=await askItems('You estimate calories for a casual food and exercise log. '+who()+' Entry, in his words: """'+t.replace(/"""/g,'')+'"""\nSplit it into items. '+RULES);
@@ -814,7 +816,7 @@ function coffeeForm(key,dd){if(!cofOpen)return '';const fav=st.cofFav||[];
   return '<div class="evedit" style="grid-column:1/-1">'+(fav.length?'<span class="note">Favourites, tap to log</span><div class="chips" style="flex-wrap:wrap;overflow:visible">'+fav.map((x,i)=>'<button class="chip" data-coffav="'+i+'">'+esc(x.name)+'</button>').join('')+'</div>':'')+
     '<span class="note">Size</span><div class="chips" style="flex-wrap:wrap;overflow:visible">'+CSZ.map(([n,oz])=>'<button class="chip" data-cofsz="'+oz+'" aria-pressed="'+(cofForm.oz===oz)+'">'+n+' · '+oz+' oz</button>').join('')+'</div>'+
     '<span class="seg" role="group" aria-label="Caffeine"><button data-cofdec="0" aria-pressed="'+!cofForm.dec+'">Regular</button><button data-cofdec="1" aria-pressed="'+!!cofForm.dec+'">Decaf</button></span>'+
-    '<label class="note" style="display:grid;gap:4px">What’s in it?<input id="cofAdd" maxlength="120" placeholder="black, or splash of 2% milk + 1 tsp sugar" value="'+esc(cofForm.add||'')+'"></label>'+
+    '<label class="note" style="display:grid;gap:4px">What’s in it?<input id="cofAdd" maxlength="120" placeholder="black, or splash of 2% milk + 1 tsp sugar" value="'+esc(cofForm.add||'')+'"><span style="font-size:12px">Shortcuts: ID = International Delight, IC = Irish Cream, FV = French Vanilla</span></label>'+
     (SMP?'':'<input id="cofK" type="number" inputmode="numeric" placeholder="kcal from add-ins (optional)">')+
     '<label class="note" style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="cofSave"> Save as a favourite</label>'+
     '<div class="actions" style="margin-top:0"><button class="btn sm" data-coflog="1"'+(busy?' disabled':'')+'>'+(busy==='cof'?'Estimating…':'Log it')+'</button><button class="btn ghost sm" data-cofopen="1">Cancel</button></div>'+
@@ -822,7 +824,7 @@ function coffeeForm(key,dd){if(!cofOpen)return '';const fav=st.cofFav||[];
 function pushCof(key,x){const d=DD(key);d.cof=d.cof||[];const ts=logOff===0?Date.now():timeToTs('09:00',key,false);d.cof.push(Object.assign({ts,caf:cafOf(x.oz,x.dec)},x));
   cofOpen=false;save();acted=true;render();checkDayBadges();const late=!x.dec&&(()=>{const t=new Date(ts),m=t.getHours()*60+t.getMinutes();return usualBed()-m<8*60})();
   toast('☕ Logged · '+cafOf(x.oz,x.dec)+' mg caffeine'+(late?'. Late one: caffeine lingers 6 to 8 h':''))}
-async function logCoffee(){const key=ymd(logDate()),add=(($('#cofAdd')||{}).value||'').trim().slice(0,120),fav=($('#cofSave')||{}).checked;
+async function logCoffee(){const key=ymd(logDate()),add=expandShort((($('#cofAdd')||{}).value||'').trim()).slice(0,120),fav=($('#cofSave')||{}).checked;
   let m={k:Math.round(2*cofForm.oz/8),p:0,c:0,f:0,s:0};
   if(add&&!/^(black|nothing|none)$/i.test(add)){if(SMP){if(busy)return;busy='cof';acted=true;render();
       try{const its=(await askItems('You estimate calories and macros for what someone added to a coffee. '+who()+' Cup size: '+cofForm.oz+' oz. Added: +add.replace(/"""/g,)+\nCount only the add-ins, not the coffee itself. '+RULES)).filter(x=>x.kind==='food');
@@ -998,7 +1000,7 @@ function lunchBox(key,dd){
   return h;
 }
 async function addLunch(){
-  const t=($('#lunx')||{}).value?.trim();if(!t||busy)return;const key=ymd(logDate()),E=entries(key);
+  const t=expandShort(($('#lunx')||{}).value?.trim());if(!t||busy)return;const key=ymd(logDate()),E=entries(key);
   if(!SMP){const kc=+($('#lunc')||{}).value;if(!(kc>0)){toast('Add a rough calorie number');return}E.push({id:'l'+Date.now(),lunch:true,text:'Lunch: '+t,items:[{label:'Lunch: '+t.slice(0,70),kind:'food',kcal:Math.round(kc),p:0}],fixes:[]});lunchOpen=false;save();acted=true;render();checkDayBadges();return}
   busy='lunch';acted=true;render();
   try{const its=(await askItems('You estimate calories and macros for a casual food log. '+who()+' This is his lunch, in his words: +t.replace(/"""/g,)+\nSplit it into items. '+RULES)).map(x=>Object.assign(x,{kind:'food'}));
@@ -1096,7 +1098,7 @@ function bookPageSubmit(){const b=curBook(),v=Math.round(+($('#bkP')||{}).value)
   const L=b.log;const last=L[L.length-1];if(last&&last.d===key)last.p=v;else L.push({d:key,p:v});save();acted=true;render();checkDayBadges();toast(v>prev?'+'+(v-prev)+' pages':'Page saved')}
 
 async function refix(id){
-  const t=($('#fx')||{}).value?.trim();if(!t||busy)return;const key=ymd(logDate()),e=entries(key).find(x=>x.id===id);if(!e)return;
+  const t=expandShort(($('#fx')||{}).value?.trim());if(!t||busy)return;const key=ymd(logDate()),e=entries(key).find(x=>x.id===id);if(!e)return;
   if(!SMP){toast('Claude is not available here');return}
   busy=id;acted=true;render();
   try{const its=await askItems('You estimate calories for a casual food and exercise log. '+who()+' His original entry: """'+e.text.replace(/"""/g,'')+'"""\n'+(e.fixes.length?'Earlier corrections: '+e.fixes.map(f=>'"'+f.replace(/"/g,"'")+'"').join('; ')+'\n':'')+'Your last estimate: '+JSON.stringify(e.items.map(x=>({label:x.label,kind:x.kind==='food'?'food':'exercise',kcal:x.kcal})))+'\nHis correction now: """'+t.replace(/"""/g,'')+'"""\nRe-estimate the whole entry with this correction. '+RULES);
