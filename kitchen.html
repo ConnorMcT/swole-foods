@@ -275,6 +275,7 @@ avocado:['Avocados','Produce',0,160,2,8.5,14.7,6.7,0.55,29,485,0.6,10,0,21,7,0,8
 parsley:['Fresh parsley','Produce',0,36,3,6.3,0.8,3.3,6.2,50,554,1,133,0,1640,421,0,152,0.01],
 cilantro:['Fresh cilantro','Produce',0,23,2.1,3.7,0.5,2.8,1.8,26,521,0.5,27,0,310,337,0,62,0],
 lemon:['Lemon juice (about 45 g a lemon)','Produce',0,22,0.4,6.9,0.2,0.3,0.1,6,103,0.05,38.7,0,0,1,0,20,0],
+orange:['Orange (zest and juice, about 90 g)','Produce',0,45,0.7,10.4,0.2,0.3,0.2,11,200,0.05,50,0,0.1,10,0,30,0],
 lime:['Lime juice (about 30 g a lime)','Produce',0,25,0.4,8.4,0.1,0.4,0.1,8,117,0.1,30,0,0.6,2,0,10,0],
 peas:['Green peas, frozen','Frozen',0,77,5.2,13.6,0.4,4.5,1.5,22,153,0.7,18,0,24,105,0,59,0.02],
 corn:['Corn kernels, frozen','Frozen',0,88,3,20.7,0.8,2.1,0.5,24,213,0.5,5,0,0.3,10,0,35,0.02],
@@ -416,8 +417,8 @@ steps:[[15,'Poach chicken breasts in simmering water 12 to 15 min (74°C / 165°
 
 {id:'tagine',n:'Moroccan Chicken & Chickpea Tagine',t:'Chicken',keep:'meat',m:55,blurb:'Warm-spiced chicken with butternut squash, chickpeas and tomatoes over fluffy quinoa.',
 src:['Based on Heart & Stroke recipes collection','https://www.heartandstroke.ca/healthy-living/recipes'],
-ing:[['thigh',1000],['chickpea',340],['squash',600],['onion',200],['carrot',200],['tomcan',800],['garlic',20],['ginger',15],['spice',20,'cumin, cinnamon, coriander, paprika, turmeric'],['broth',400],['oil',20],['quinoa',200],['parsley',30],['spinach',150]],
-steps:[[12,'Cube squash and chicken, dice onion and carrot.'],[10,'Brown chicken in oil, add onion and carrot, then garlic, ginger and spices.'],[30,'Add tomatoes, broth, squash and chickpeas. Simmer 25 to 30 min. Stir in spinach.'],[15,'Cook quinoa (200 g in 400 ml water).'],[8,'Portion and scatter parsley.']]},
+ing:[['thigh',1000],['chickpea',340],['squash',600],['onion',200],['carrot',200],['tomcan',800],['garlic',20],['ginger',15],['spice',20,'cumin, cinnamon, coriander, paprika, turmeric'],['broth',400],['orange',90,'zest with the spices, juice with the broth'],['oil',20],['quinoa',200],['parsley',30],['spinach',150]],
+steps:[[12,'Cube squash and chicken, dice onion and carrot.'],[10,'Brown chicken in oil, add onion and carrot, then garlic, ginger, spices and the orange zest.'],[30,'Add tomatoes, broth, orange juice, squash and chickpeas. Simmer 25 to 30 min. Stir in spinach.'],[15,'Cook quinoa (200 g in 400 ml water).'],[8,'Portion and scatter parsley.']]},
 
 {id:'puttanesca',n:'Tuna & Sardine Puttanesca',t:'Fish',keep:'fish',m:30,blurb:'Punchy tomato, olive and garlic pasta loaded with tuna and sardines. The vitamin D and B12 champion. Pantry only.',
 src:['Fish twice a week: American Heart Association','https://www.heart.org/en/healthy-living/healthy-eating/eat-smart/fats/fish-and-omega-3-fatty-acids'],
@@ -471,7 +472,7 @@ bolo:[[12,'Finely dice the veg (or pulse in the blender).'],[12,'Brown the beef 
 ragu:[[5,'Blitz the liver smooth with the hand blender.'],[12,'Dice the veg. Brown the beef in the cast iron pan with the veg for 5 min.'],[5,'Everything into the Crockpot with 250 ml water, liver included.'],[360,'LOW 6 to 8 hours or HIGH 3 to 4 hours.'],[10,'Cook the pasta 1 min short and portion 50 g dry-weight per box with sauce.']],
 ragout:[[12,'Dice the veg, cut the chicken into chunks.'],[5,'Everything except the kale into the Crockpot. Cut the broth to 500 ml.'],[360,'LOW 6 to 7 hours or HIGH 3 to 4 hours. Stir in the kale for the last 20 min.'],[8,'Portion.']],
 barley:[[15,'Cube the beef and dice the veg.'],[15,'Brown the beef in batches in the cast iron pan, then soften the onion and mushrooms.'],[5,'Everything except the peas into the Crockpot. Cut the broth to 1,250 ml.'],[480,'LOW 8 hours or HIGH 4 to 5 hours, until the beef is tender. Peas in for the last 15 min.'],[8,'Portion.']],
-tagine:[[12,'Cube the squash and chicken, dice the onion and carrot.'],[5,'Everything except the spinach, parsley and quinoa into the Crockpot. Cut the broth to 250 ml.'],[360,'LOW 6 hours or HIGH 3 hours. Stir in the spinach at the end.'],[15,'Cook the quinoa in a saucepan (200 g in 400 ml water).'],[8,'Portion and scatter parsley.']],
+tagine:[[12,'Cube the squash and chicken, dice the onion and carrot.'],[5,'Everything except the spinach, parsley and quinoa into the Crockpot, with the orange zest and juice. Cut the broth to 250 ml.'],[360,'LOW 6 hours or HIGH 3 hours. Stir in the spinach at the end.'],[15,'Cook the quinoa in a saucepan (200 g in 400 ml water).'],[8,'Portion and scatter parsley.']],
 tikka:[[5,'Mix the chicken chunks with the yogurt and half the spices.'],[5,'Put onion, garlic, ginger, tomatoes, paste and the rest of the spices in the Crockpot and blitz smooth with the hand blender right in the pot. Stir in the chicken.'],[300,'LOW 5 to 6 hours or HIGH 3 hours.'],[20,'Stir in the coconut milk, peas and spinach for the last 20 min. Cook the rice.'],[8,'Portion.']]
 };
 REC.forEach(r=>{r.gear=(GEAR[r.id]||'').split(' ').filter(Boolean);if(SLOW[r.id])r.slow=SLOW[r.id]});
@@ -678,6 +679,7 @@ function kAmt(id,g){
   if(MLS[id]){const ml=Math.round(g);if(ml>=1000)return (Math.round(ml/100)/10)+' L';return ml+' ml'+(ml<=60?' ('+fracS(Math.round(ml/15*2)/2)+' tbsp)':'')}
   if(id==='garlic'){const n=Math.max(1,Math.round(g/5));return n+' clove'+(n>1?'s':'')}
   if(id==='ginger')return Math.max(1,Math.round(g/5))+' cm piece';
+  if(id==='orange'){const n=Math.max(1,Math.round(g/90));return n+' orange'+(n>1?'s':'')}
   if(id==='eggs'){const n=Math.round(g/50);return n+' egg'+(n>1?'s':'')}
   return '';
 }
