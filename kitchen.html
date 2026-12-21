@@ -484,13 +484,13 @@ ing:[['oil',13.5],['onion',150],['carrot',120],['celery',80],['garlic',12],['red
 
 
 /* ---------- constants ---------- */
-const TCOL={Chicken:'#f7d046',Turkey:'#ffb08a',Beef:'#ff6b9a',Pork:'#a99bff',Fish:'#3cc8e8',Mine:'#8fe08a'};
+const TCOL={Chicken:'#f7d046',Turkey:'#ffb08a',Beef:'#ff6b9a',Pork:'#a99bff',Fish:'#3cc8e8',Mine:'#8fe08a','Protein prep':'#ffd27a',Breakfast:'#ffc4e1','Snacks & sides':'#c9f27a','Veggie & eggs':'#b8f0b0'};
 const TYPES=['Chicken','Turkey','Beef','Pork','Fish','Mine'];
 const RANKS=[{n:'Line Cook',x:0,c:'#3cc8e8'},{n:'Sous Chef',x:1500,c:'#f7d046'},{n:'Head Chef',x:4000,c:'#ff6b9a'},{n:'Executive Chef',x:8000,c:'#ff6b4a'}];
 const XP={pick:10,shop:20,prep:60,dinner:30,clean:100,line:40,black:150,first:25,rate:5,own:50};
 const DAYN=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 const UNIT={eggs:'eggs',sardine:'tins',tuna:'cans',blackbean:'cans (398 ml)',kidney:'cans (398 ml)',chickpea:'cans (398 ml)',tomcan:'cans (796 ml)',paste:'cans (156 ml)',coco:'cans (400 ml)',curry:'jars (114 g)'};
-const AISLES=['Meat & fish','Produce','Dairy & eggs','Frozen','Cans & jars','Grains & pasta','Pantry','Other'];
+const AISLES=['Meat & fish','Produce','Dairy & eggs','Frozen','Cans & jars','Grains & pasta','Pantry','Spices','Other'];
 const EQ=[['scale','Kitchen scale',''],['oven','Oven',''],['sheet','Sheet pan','Use the cast iron pan in the oven, in batches if it is crowded.'],['cast','Cast iron pan','Use the stainless pan. For oven steps, use the sheet pan.'],['stain','Stainless pan','Use the cast iron pan.'],['nonstick','Non-stick pan','Use the cast iron pan, well oiled.'],['pot','Big stainless pot',''],['sauce','Saucepan for rice and grains','Cook the rice or grains first in the big pot, spread them on the sheet pan to cool, then use the pot for the rest.'],['crock','Crockpot (slow cooker)',''],['blender','Blender','Use the hand blender.'],['hand','Hand blender','Use the blender.'],['dish','Baking dish, 23×33 cm (9×13")','Use the cast iron pan, filled to the top, and bake 5 min longer.'],['thermo','Meat thermometer','Cut into the thickest piece: no pink and the juices run clear. Fish flakes easily with a fork.'],['grater','Box grater','Chop it very finely instead.'],['colander','Colander',''],['board','Big cutting board',''],['boxes','Glass meal-prep containers','']];
 const EQDEF={scale:1,oven:1,sheet:1,cast:1,stain:1,nonstick:1,pot:1,crock:1,blender:1,hand:1,grater:1,colander:1,board:1,boxes:1};
 const LINES=[[0,1,2,3],[4,5,6,7],[8,9,10,11],[0,4,8],[1,5,9],[2,6,10],[3,7,11]];
@@ -577,18 +577,26 @@ const W=k=>st.weeks[k]=st.weeks[k]||{rid:null,shop:{},steps:{},prepped:null,eate
 const peekW=k=>st.weeks[k]||{shop:{},steps:{},eaten:[]};
 
 /* ---------- recipes & nutrition ---------- */
-const allRec=()=>REC.concat(st.custom||[]);
+/* Cookbook recipe pack: lives only on this phone (localStorage), loaded from a file through Restore. Never in the app's code. */
+const PACK_KEY='prepKitchen.pack';
+function loadPack(){try{const p=JSON.parse(localStorage.getItem(PACK_KEY)||'null');return p&&Array.isArray(p.recipes)&&p.recipes.length?p:null}catch(e){return null}}
+let PACK=loadPack();
+addEventListener('storage',e=>{if(e.key===PACK_KEY){PACK=loadPack();acted=true;render()}});
+const useBook=()=>!!(PACK&&!st.cfg.origRec);
+const baseRec=()=>useBook()?PACK.recipes:REC;
+const isDinner=r=>!r.cat||r.cat==='Dinner';
+const allRec=()=>baseRec().concat(st.custom||[]);
 if(window.claude&&claude.use){claude.use('sample').then(x=>{SMP=x;if(view==='week')render()}).catch(()=>{})}
 const KIT=()=>st.kitchen||EQDEF;
 const hasG=g=>g==='blend'?!!(KIT().blender||KIT().hand):!!KIT()[g];
 const gName=g=>g==='blend'?'Blender or hand blender':(EQ.find(e=>e[0]===g)||[g,g])[1];
 const gSwap=g=>g==='blend'?'Mash or chop it very finely.':(EQ.find(e=>e[0]===g)||['','',''])[2];
 const useSlow=(r,k)=>!!(r&&r.slow&&hasG('crock')&&(k?peekW(k).mode==='slow':false));
-const byId=id=>allRec().find(r=>r.id===id);
+const byId=id=>allRec().find(r=>r.id===id)||REC.find(r=>r.id===id)||(PACK&&PACK.recipes.find(r=>r.id===id))||(st.custom||[]).find(r=>r.id===id);
 const PC={};
 const ADDSUG={honey:82,curry:8};/* added sugar g per 100 g; AHA limit for men 36 g a day */
-function sugarOf(r){let g=0;for(const [id,w] of (r.ing||[]))if(ADDSUG[id])g+=ADDSUG[id]*w/100;return g/5}
-function portion(r){if(PC[r.id]&&!r.own)return PC[r.id];const t=new Array(16).fill(0);for(const [id,g] of r.ing){const row=ING[id];if(!row)continue;for(let i=0;i<16;i++)t[i]+=row[3+i]*g/100}const p=t.map(v=>v/5);if(!r.own)PC[r.id]=p;return p}
+function sugarOf(r){if(r.s!=null)return r.s;let g=0;for(const [id,w] of (r.ing||[]))if(ADDSUG[id])g+=ADDSUG[id]*w/100;return g/5}
+function portion(r){if(r.pc)return r.pc;if(PC[r.id]&&!r.own)return PC[r.id];const t=new Array(16).fill(0);for(const [id,g] of r.ing){const row=ING[id];if(!row)continue;for(let i=0;i<16;i++)t[i]+=row[3+i]*g/100}const p=t.map(v=>v/5);if(!r.own)PC[r.id]=p;return p}
 const nv=(p,n)=>p[n[1]-3];
 const hits=r=>{const p=portion(r);return NUT.map(n=>nv(p,n)>=n[4]/3)};
 const nHits=r=>hits(r).filter(Boolean).length;
@@ -655,7 +663,7 @@ const BADGES=[
 ['Bingo','spectrum','Full Spectrum','Stamp every nutrient at least once, any week',s=>s.stampCount.every(c=>c>=1),'#8fe08a'],
 ['Explorer','ex5','Explorer','Cook 5 different recipes',s=>s.cooked.size>=5,'#8fe08a'],
 ['Explorer','ex12','Globetrotter','Cook 12 different recipes',s=>s.cooked.size>=12,'#8fe08a'],
-['Explorer','exall','Full Menu','Cook every built-in recipe',s=>REC.every(r=>s.cooked.has(r.id)),'#8fe08a'],
+['Explorer','exall','Full Menu','Cook every built-in recipe',s=>REC.every(r=>s.cooked.has(r.id))||(PACK&&PACK.recipes.filter(isDinner).every(r=>s.cooked.has(r.id))),'#8fe08a'],
 ['Explorer','sea','Sea Legs','Cook 4 fish weeks',s=>s.fishWeeks>=4,'#3cc8e8'],
 ['Explorer','critic','Critic','Rate 5 recipes',s=>Object.keys(st.rated).length>=5,'#f7d046'],
 ['Explorer','house','House Special','Add a recipe of your own',s=>(st.custom||[]).length>=1,'#8fe08a'],
@@ -687,6 +695,7 @@ function packHint(g,pk,u){const n=Math.max(1,Math.round(g/pk*2)/2);return 'about
 function spiceList(rid){return (SPICES[rid]||[]).map(([n,a])=>a+' '+n.toLowerCase())}
 /* ---------- shopping ---------- */
 function shopItems(r){
+  if(r.pk)return r.ing.map((x,i)=>({key:'pk'+i+':'+x[2].slice(0,40),id:null,pk:1,name:x[2],aisle:AISLES.includes(x[3])?x[3]:'Other',g:x[1]||0,notes:[]}));
   const m={};for(const [id,g,note] of r.ing){if(!g)continue;const row=ING[id];const key=row?id:'x:'+(note||id);
     if(!m[key])m[key]={key,id:row?id:null,name:row?row[0]:(note||id),aisle:row?row[1]:'Other',g:0,notes:[]};m[key].g+=g;if(note&&row&&id==='spice')m[key].notes.push(SPICES[r.id]?spiceList(r.id).join(', '):note)}
   return Object.values(m);
@@ -1372,23 +1381,26 @@ async function refix(id){
 
 function recipeCard(r){
   const p=portion(r),hs=hits(r),n=timesCooked(r.id),cur=peekW(curWeek).rid===r.id,rt=st.rated[r.id];
-  return '<button class="card" data-rec="'+r.id+'" style="--c:'+TCOL[typeOf(r)]+'">'+art(r,74)+(cur?'<span class="cur">This week</span>':'')+'<div class="in"><span class="tag">'+esc(typeOf(r))+' · '+r.m+' min'+(r.slow?' · Crockpot':'')+'</span><h3>'+esc(r.n)+'</h3><div class="foot"><span>'+r0(p[0])+' kcal · <b style="color:var(--ink)">'+r0(p[1])+' g</b> protein</span></div><div class="foot"><span class="dots" aria-label="'+hs.filter(Boolean).length+' of 12 Bingo squares">'+hs.map(x=>'<i class="'+(x?'on':'')+'"></i>').join('')+'</span><span>'+(rt?'★'+rt:'')+(n?' · '+n+'×':'')+'</span></div></div></button>';
+  return '<button class="card" data-rec="'+r.id+'" style="--c:'+TCOL[typeOf(r)]+'">'+art(r,74)+(cur?'<span class="cur">This week</span>':r.top&&filt.t==='top10'?'<span class="cur">#'+r.top+'</span>':'')+'<div class="in"><span class="tag">'+esc(typeOf(r))+' · '+r.m+' min'+(r.slow?' · Crockpot':'')+'</span><h3>'+esc(r.n)+'</h3><div class="foot"><span>'+r0(p[0])+' kcal · <b style="color:var(--ink)">'+r0(p[1])+' g</b> protein</span></div><div class="foot"><span class="dots" aria-label="'+hs.filter(Boolean).length+' of 12 Bingo squares">'+hs.map(x=>'<i class="'+(x?'on':'')+'"></i>').join('')+'</span><span>'+(rt?'★'+rt:'')+(n?' · '+n+'×':'')+'</span></div></div></button>';
 }
 function recipesView(){
-  let list=allRec().filter(r=>filt.t==='all'||(filt.t==='Crockpot'?!!r.slow:typeOf(r)===filt.t));
+  const BK=useBook();if(!BK&&filt.t==='top10')filt.t='all';
+  let list=allRec().filter(r=>filt.t==='all'?(!BK||isDinner(r)||r.own):filt.t==='top10'?!!r.top:(filt.t==='Crockpot'?!!r.slow:typeOf(r)===filt.t));
   const S={bingo:(a,b)=>nHits(b)-nHits(a),protein:(a,b)=>portion(b)[1]-portion(a)[1],fast:(a,b)=>a.m-b.m,fresh:(a,b)=>timesCooked(a.id)-timesCooked(b.id)};
-  list.sort(S[filt.sort]);
-  return '<h2 class="sec" style="margin-top:4px">Recipes<span class="note">'+allRec().length+' · each makes 5 dinners</span></h2>'+
-  '<div class="chips" role="group" aria-label="Protein">'+['all'].concat(TYPES,['Crockpot']).map(t=>'<button class="chip" data-ft="'+t+'" aria-pressed="'+(filt.t===t)+'">'+(t==='all'?'All':t)+'</button>').join('')+'</div>'+
+  if(filt.t==='top10')list.sort((a,b)=>a.top-b.top);else list.sort(S[filt.sort]);
+  const tys=BK?['all','top10'].concat(['Chicken','Beef','Fish','Turkey','Veggie & eggs','Protein prep','Breakfast','Snacks & sides','Mine'].filter(t=>allRec().some(r=>typeOf(r)===t))):['all'].concat(TYPES,['Crockpot']);
+  return '<h2 class="sec" style="margin-top:4px">Recipes<span class="note">'+(BK?allRec().filter(isDinner).length+' dinners · '+allRec().length+' recipes':allRec().length+' · each makes 5 dinners')+'</span></h2>'+
+  '<div class="chips" role="group" aria-label="Filter" style="flex-wrap:wrap;overflow:visible">'+tys.map(t=>'<button class="chip" data-ft="'+t+'" aria-pressed="'+(filt.t===t)+'">'+(t==='all'?(BK?'All dinners':'All'):t==='top10'?'🏅 Top 10':t)+'</button>').join('')+'</div>'+
+  (filt.t==='top10'?'<p class="note" style="margin:6px 0 10px">'+gl('The healthiest dinners in the two books: at least 40 g protein and under 550 kcal a portion, with balanced carbs (30 to 65 g) and fat (18 g or less), ranked by how much of the calories come from protein, plus veg and fibre.')+'</p>':'')+
   '<div class="chips" role="group" aria-label="Sort">'+[['bingo','Most Bingo'],['protein','Most protein'],['fast','Quickest'],['fresh','Least cooked']].map(([k,l])=>'<button class="chip" data-fs="'+k+'" aria-pressed="'+(filt.sort===k)+'">'+l+'</button>').join('')+'</div>'+
   (list.length?'<div class="cards">'+list.map(recipeCard).join('')+'</div>':'<p class="note">No recipes of your own yet.</p>')+
-  '<div class="actions"><button class="btn ghost" data-own>Add your own recipe</button><button class="btn ghost" data-kit>My kitchen</button></div><p class="note">'+gl('Built-in recipes are written for this app. Each card links to the source it is based on, and all macros and micros are calculated from the gram weights using USDA FoodData Central values, so treat them as close estimates.')+'</p>';
+  '<div class="actions"><button class="btn ghost" data-own>Add your own recipe</button><button class="btn ghost" data-kit>My kitchen</button>'+(PACK?'<button class="btn ghost" data-origtoggle>'+(BK?'Use the original 24 instead':'Use the cookbook recipes')+'</button>':'')+'</div>'+(BK?'<p class="note">'+gl('Recipes from The Meal Prep Cookbook and Jalal’s Cookbook by Jalal Sameja, kept only on this phone. Dinners are scaled to make 5 portions. Macros are the book’s; vitamins are estimates from the ingredients.')+'</p>':'<p class="note">')+(BK?'<p class="note" style="display:none">':'')+gl('Built-in recipes are written for this app. Each card links to the source it is based on, and all macros and micros are calculated from the gram weights using USDA FoodData Central values, so treat them as close estimates.')+'</p>';
 }
 let sheetSlow=false;
 function recipeSheet(id,keep){
   const r=byId(id);if(!r)return;if(!keep)sheetSlow=useSlow(r,curWeek);const p=portion(r),hs=hits(r),w=peekW(curWeek),cur=w.rid===r.id,locked=w.rid&&w.prepped&&!cur;
   const bars=NUT.map((n,i)=>{const pct=nv(p,n)/n[4]*100;return '<div><span>'+gl(n[2])+'</span><span class="hb"><i class="'+(hs[i]?'ok':'')+'" style="width:'+Math.min(100,pct)+'%"></i><em></em></span><b>'+r0(pct)+'%</b></div>'}).join('');
-  const ings=r.ing.filter(x=>x[1]).map(([iid,g,note])=>{const row=ING[iid];const nm=row?row[0]:(note||iid);const nt=row&&iid==='spice'?note:note&&row?note:'';
+  const ings=r.pk?r.ing.map(x=>'<li><span>'+esc(x[2])+'</span></li>').join(''):r.ing.filter(x=>x[1]).map(([iid,g,note])=>{const row=ING[iid];const nm=row?row[0]:(note||iid);const nt=row&&iid==='spice'?note:note&&row?note:'';
     if(iid==='spice'&&SPICES[r.id])return SPICES[r.id].map(([n,am])=>'<li><span>'+esc(n)+'</span><b>'+esc(am)+'</b></li>').join('');
     const ka=row?kAmt(iid,g):'';
     return '<li><span>'+esc(iid==='spice'&&note?'Spices':nm)+'</span><b>'+(ka?esc(ka)+' <span class="note">· '+fmtG(g)+'</span>':fmtG(g)+' <span class="note">· '+fmtG(g/5)+' each</span>')+'</b>'+(nt?'<span class="note">'+esc(nt)+'</span>':'')+(row?'':'<span class="note">Not in the nutrition table, so not counted</span>')+'</li>'}).join('');
@@ -1399,7 +1411,7 @@ function recipeSheet(id,keep){
   '<div class="mtiles"><div><strong>'+r0(p[0])+'</strong><span>kcal</span></div><div><strong>'+r0(p[1])+' g</strong><span>protein</span></div><div><strong>'+r0(p[2])+' g</strong><span>carbs</span></div><div><strong>'+r0(p[3])+' g</strong><span>fat</span></div></div><p class="note" style="margin:-4px 0 8px">Added sugar '+(Math.round(sugarOf(r)*10)/10)+' g a portion, '+Math.round(sugarOf(r)/(+st.cfg.sug||36)*100)+'% of the 36 g daily limit.</p>'+
   '<div class="actions" style="margin-top:4px">'+(cur?'<button class="btn ghost" data-unpick>Remove from this week</button>':locked?'<span class="note">This week’s batch is already prepped.</span>':'<button class="btn" data-pick="'+r.id+'">Cook this '+(curWeek===curWeekKey()?'week':'Sunday, '+fmtWeek(curWeek).split(' –')[0])+'</button>')+'</div>'+
   '<h3 class="sec" style="font-size:22px">Per portion, '+gl('% of daily need')+'<span class="note">'+hs.filter(Boolean).length+' of 12 Bingo</span></h3><div class="mbars">'+bars+'</div><p class="note">'+gl('Gold bars pass the line at a third of your daily need, which stamps that Bingo square once you have eaten all five. Per portion: fibre '+r0(p[4])+' g.')+'</p>'+
-  '<h3 class="sec" style="font-size:22px">Ingredients<span class="note">for 5 portions, by weight</span></h3><ul class="ings">'+ings+'</ul><p class="note">'+gl('Grains, pasta and lentils are dry weight; canned beans and fish are drained. Salt and pepper to taste.')+'</p>'+
+  (r.pk?'<h3 class="sec" style="font-size:22px">Ingredients<span class="note">'+(r.serves===5?'for 5 portions':'makes '+r.serves)+'</span></h3>'+(r.top?'<div class="privacy" style="border:1.5px solid var(--gold);margin:6px 0"><p style="color:var(--ink)">🏅 #'+r.top+' in your Top 10: '+esc(r.why)+'.</p></div>':'')+'<ul class="ings">'+ings+'</ul><p class="note">'+esc(r.scale?r.scale+' ':'')+'Macros per portion are the book’s numbers. Vitamins and Bingo are my estimates from the ingredients. Rice and pasta are uncooked unless it says cooked.</p>':'<h3 class="sec" style="font-size:22px">Ingredients<span class="note">for 5 portions, by weight</span></h3><ul class="ings">'+ings+'</ul><p class="note">'+gl('Grains, pasta and lentils are dry weight; canned beans and fish are drained. Salt and pepper to taste.')+'</p>')+
   gearBox(r)+
   '<h3 class="sec" style="font-size:22px">Method'+(r.slow&&hasG('crock')?'<span class="seg" role="group" aria-label="Method"><button data-smode="'+r.id+'" data-v="stove" aria-pressed="'+!sheetSlow+'">Stovetop</button><button data-smode="'+r.id+'" data-v="slow" aria-pressed="'+sheetSlow+'">Crockpot</button></span>':'')+'</h3><ol class="steps">'+((sheetSlow&&r.slow)?r.slow:(r.steps||[])).map(([m,t])=>'<li class="step" style="grid-template-columns:minmax(0,1fr) auto"><p>'+gl(t)+'</p><span class="t">'+(m>=120?Math.round(m/60)+' h':m+' min')+'</span></li>').join('')+'</ol>'+
   '<p class="note">'+gl(r.keep==='fish'?'Freezer rule: cooked fish keeps 3 days, so Wednesday’s and Thursday’s boxes go in the freezer on Sunday.':'Freezer rule: Thursday’s box goes in the freezer on Sunday, then into the fridge Wednesday night.')+(r.note?' '+esc(r.note):'')+'</p>'+
@@ -1417,14 +1429,14 @@ function shopView(){
   h+='<h2 class="sec" style="margin-top:0">'+esc(r.n)+'<span class="note">'+got+' of '+items.length+'</span></h2><div class="bar"><i style="width:'+(got/items.length*100)+'%"></i></div>';
   AISLES.forEach(a=>{if(!by[a])return;h+='<h3 class="aisle">'+a+'</h3><ul class="shop">'+by[a].map(it=>{const on=w.shop&&w.shop[it.key];const u=UNIT[it.id],pk=it.id&&ING[it.id][2];
     const ka=it.id?kAmt(it.id,it.g):'',hint=ka?(CANS[it.id]?fmtG(it.g)+(CANS[it.id].dr?' drained':''):(u&&pk?packHint(it.g,pk,u):fmtG(it.g))):(u&&pk?packHint(it.g,pk,u):'');
-    return '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-shop="'+esc(it.key)+'"'+(on?' checked':'')+'><span>'+esc(it.name)+(it.notes.length?'<br><span class="note">'+esc(it.notes.join('; '))+'</span>':'')+'</span><span class="g">'+(ka||fmtG(it.g))+(hint?'<small>'+esc(hint)+'</small>':'')+'</span></label></li>'}).join('')+'</ul>'});
+    return '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-shop="'+esc(it.key)+'"'+(on?' checked':'')+'><span>'+esc(it.name)+(it.notes.length?'<br><span class="note">'+esc(it.notes.join('; '))+'</span>':'')+'</span><span class="g">'+(it.pk?'':(ka||fmtG(it.g)))+(hint&&!it.pk?'<small>'+esc(hint)+'</small>':'')+'</span></label></li>'}).join('')+'</ul>'});
   const S=staples();
   if(S.length){h+='<h3 class="aisle">Breakfast and lunch staples</h3><ul class="shop">'+S.map(it=>{const on=w.shop&&w.shop[it.key];return '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-shop="'+esc(it.key)+'"'+(on?' checked':'')+'><span>'+esc(it.name)+'</span><span class="g">'+esc(it.amt)+'</span></label></li>'}).join('')+'</ul>'}
   h+='<div class="actions"><button class="btn" data-copylist>Copy list</button><button class="btn ghost" data-staples>Edit staples</button></div><p class="note">'+gl('The staples are a starter list for your smoothie and Greek salad. Edit them to match what you buy. Only the recipe items count toward the Shop step.')+'</p>';
   return h;
 }
 function listText(){const w=peekW(curWeek),r=byId(w.rid);let t=r.n+' (5 portions)\n';const by={};shopItems(r).forEach(it=>(by[it.aisle]=by[it.aisle]||[]).push(it));
-  AISLES.forEach(a=>{if(!by[a])return;t+='\n'+a+'\n';by[a].forEach(it=>{if(!(w.shop&&w.shop[it.key]))t+='- '+it.name+': '+(it.id&&kAmt(it.id,it.g)||fmtG(it.g))+(it.notes.length?' ('+it.notes.join('; ')+')':'')+'\n'})});
+  AISLES.forEach(a=>{if(!by[a])return;t+='\n'+a+'\n';by[a].forEach(it=>{if(!(w.shop&&w.shop[it.key]))t+='- '+it.name+(it.pk?'':': '+(it.id&&kAmt(it.id,it.g)||fmtG(it.g)))+(it.notes.length?' ('+it.notes.join('; ')+')':'')+'\n'})});
   const S=staples().filter(it=>!(w.shop&&w.shop[it.key]));if(S.length){t+='\nStaples\n';S.forEach(it=>t+='- '+it.name+(it.amt?': '+it.amt:'')+'\n')}return t}
 
 function prepSteps(r,k){
@@ -1540,7 +1552,7 @@ async function exportBackup(){
 }
 /* Export all: Workouts + Dinners + My Day in one file. Restore adds it on top of what is here. */
 const ALLTAG='swoleFoods.lastExportAll';
-function allText(){return JSON.stringify({app:'swole-foods',exported:new Date().toISOString(),prepKitchen:st,trainingDeck:tdState()})}
+function allText(){return JSON.stringify({app:'swole-foods',exported:new Date().toISOString(),prepKitchen:st,trainingDeck:tdState(),pack:PACK||undefined})}
 async function exportAll(){
   const name='swole-foods-all-'+ymd(new Date())+'-'+pad(new Date().getHours())+pad(new Date().getMinutes())+'.json';
   const mark=()=>{st.lastExport=Date.now();try{localStorage.setItem(ALLTAG,String(Date.now()))}catch(e){}save();acted=true;render()};
@@ -1566,6 +1578,8 @@ function restoreSheet(){sheet('<div class="sheethead"><h2>Restore</h2><button cl
 function restoreFrom(txt){
   const bad=m=>{toast(m);if(shellRestore){shellRestore=false;window.parent.postMessage({wbrestored:1,err:1},'*')}};
   let o;try{o=JSON.parse(txt)}catch(e){bad('That is not a Swole Foods backup');return}
+  if(o&&o.pack&&Array.isArray(o.pack.recipes)&&o.pack.recipes.length){try{localStorage.setItem(PACK_KEY,JSON.stringify(o.pack));PACK=o.pack;st.cfg.origRec=0;save()}catch(e){bad('Not enough room on this phone for the recipes');return}
+    if(!o.prepKitchen&&!o.trainingDeck){toast('📚 '+o.pack.recipes.length+' cookbook recipes added');if(shellRestore){shellRestore=false;window.parent.postMessage({wbrestored:1},'*')}acted=true;render();return}}
   let td=null;if(o&&o.app==='swole-foods'){td=o.trainingDeck||null;o=o.prepKitchen}
   else if(!o||o.app!=='prep-kitchen'){bad('That is not a Swole Foods backup');return}
   if(!o||typeof o!=='object'||!o.weeks){bad('That backup has no Dinners or My Day data');return}
@@ -1610,14 +1624,14 @@ function gapFit(r,G){const p=portion(r);let sc=0;const fills=[];NUT.forEach(n=>{
 let chefWhy=null;
 function chefPick(){
   const recent=new Set();for(let i=1;i<=3;i++){const w=st.weeks[addDays(curWeek,-7*i)];if(w&&w.rid)recent.add(w.rid)}
-  const pool=REC.filter(r=>!recent.has(r.id));const lastT=(st.weeks[addDays(curWeek,-7)]||{}).rid;const lt=lastT&&byId(lastT)?byId(lastT).t:null;
+  const pool=baseRec().filter(r=>isDinner(r)&&!recent.has(r.id));const lastT=(st.weeks[addDays(curWeek,-7)]||{}).rid;const lt=lastT&&byId(lastT)?byId(lastT).t:null;
   const G=gaps(),fit={};pool.forEach(r=>fit[r.id]=gapFit(r,G));const best=Math.max(...pool.map(r=>fit[r.id].sc),0.01);
   const weighted=[];pool.forEach(r=>{let wgt=1+nHits(r)/8+3*Math.pow(fit[r.id].sc/best,2)+(st.rated[r.id]>=4?1:0)-(st.rated[r.id]&&st.rated[r.id]<=2?0.8:0)-(r.t===lt?0.6:0);for(let i=0;i<Math.max(1,Math.round(wgt*4));i++)weighted.push(r)});
   const chosen=weighted[Math.floor(Math.random()*weighted.length)];const F=fit[chosen.id].fills;
   chefWhy={id:chosen.id,text:F.length?'Chef’s pick: fills your '+(F.length>1?F.slice(0,-1).join(', ')+' and '+F[F.length-1]:F[0])+' gap'+(F.length>1?'s':'')+', after your '+G.b.src.join(', ')+'.':'',warn:G.b.miss.join(' and ')};
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,btn=document.querySelector('[data-chef]');
   if(reduce||!btn){recipeSheet(chosen.id);return}
-  let n=0;const tick=()=>{btn.textContent=REC[Math.floor(Math.random()*REC.length)].n;if(++n<14)setTimeout(tick,60+n*8);else{btn.textContent=chosen.n;setTimeout(()=>recipeSheet(chosen.id),250)}};tick();
+  let n=0;const tick=()=>{btn.textContent=pool[Math.floor(Math.random()*pool.length)].n;if(++n<14)setTimeout(tick,60+n*8);else{btn.textContent=chosen.n;setTimeout(()=>recipeSheet(chosen.id),250)}};tick();
 }
 
 document.addEventListener('click',e=>{
@@ -1644,6 +1658,7 @@ document.addEventListener('click',e=>{
   if(d.cfg!=null){cfgSheet();return}
   if(d.cfgsave!=null){['kcal','prot','lb','fat','smk','smp','egk','egp','sak','sap','suk','sup'].forEach(k=>{const v=+$('#c_'+k).value;if(v>=0)st.cfg[k]=v});st.cfg.lunch=$('#c_lunch').value;save();closeSheet();acted=true;render();toast('Targets saved');return}
   if(d.ft){filt.t=d.ft;acted=true;render();return}
+  if(d.origtoggle!=null){st.cfg.origRec=useBook()?1:0;filt.t='all';save();acted=true;render();toast(useBook()?'Showing the cookbook recipes':'Showing the original 24');return}
   if(d.fs){filt.sort=d.fs;acted=true;render();return}
   if(d.rate){st.rated[d.rate]=+d.v;save();recipeSheet(d.rate);checkBadges();acted=true;render();return}
   if(d.kit!=null){kitTmp=null;kitSheet();return}
