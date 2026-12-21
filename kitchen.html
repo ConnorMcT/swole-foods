@@ -1145,7 +1145,229 @@ function dayClick(d){
 }
 function bookPageSubmit(){const b=curBook(),v=Math.round(+($('#bkP')||{}).value);if(!b||!(v>0)){toast('Enter the page you are on');return}const key=ymd(logDate());const prev=bookPage(b);
   const L=b.log;const last=L[L.length-1];if(last&&last.d===key)last.p=v;else L.push({d:key,p:v});save();acted=true;render();checkDayBadges();toast(v>prev?'+'+(v-prev)+' pages':'Page saved')}
-function wrapEntry(){return ''}function wrapClick(){return false}
+/* ---------- Wrapped: weekly (Mon–Sun) and monthly highlights from Workouts, Dinners and My Day. Read only: changes no data. ---------- */
+const WX_SEEN='swoleFoods.wrapSeen';
+const WX_TB={"first":"First Splash","full1":"Full Week","spin1":"Feeling Lucky","firstwi":"Step on It","hat":"Hat Trick","six":"Six Pack","twelve":"Season Pass","fifty":"Half Century","hundred":"Centurion","scale":"Honest Scale","dawn":"Dawn Patrol","brick":"Brick Layer","fish":"Fish Mode","saddle":"Saddle Time","convert":"Reluctant Runner","iron":"Iron Paddler","explore":"Collector","fullset":"Full Deck","imswim":"Ironman Swim","channel":"English Channel","imbike":"Ironman Bike","thousand":"Thousand Club","marathon":"Marathon in Pieces","ultra":"Ultra in Pieces","imfull":"Full Ironman","humpback":"Lifted a Humpback","hours":"Century of Hours","pain":"Pain Cave","goldw":"Gold Week","gold5":"Gold Standard","pr3":"Record Breaker","pr10":"PR Machine","roller":"High Roller","locked":"Locked In","jack":"Jackpot","jack5":"Lucky Streak","wm1":"First Notch","wm2":"Halfway Club","wm3":"Final Stretch","wm4":"Goal Weight","ironman":"Ironman Tier","winter":"Winter Warrior","holiday":"Holiday Hustle","newyear":"New Year Engine","spring":"Spring Swell","summer":"Summer Session","owl":"Night Owl","fullhouse":"Full House","triple":"Triathlon Day","comeback":"Comeback Kid","double":"Double Day","one":"two"};
+const WX_PR={swim100:['Fastest 100 m swim','t'],css:['Swim CSS pace /100 m','t'],swim1500:['1,500 m swim','t'],run5k:['5K run','t'],bench:['Bench press','lb'],wpull:['Weighted pull-up','lb+'],maxpull:['Max strict pull-ups','reps'],plank:['Longest plank','t']};
+const WX_NUM={css:['Swim CSS','lo','p','/100 m'],runThr:['Run threshold pace','lo','p','/km'],lthrRun:['Run threshold heart rate','hi','','bpm'],lthrBike:['Bike threshold heart rate','hi','','bpm'],maxHr:['Max heart rate','hi','','bpm'],bench:['Bench press max','hi','','lb'],ohp:['Overhead press max','hi','','lb'],wpull:['Weighted pull-up max','hi','+','lb'],row:['Barbell row max','hi','','lb']};
+const WX_SP={swim:['Swim','#3cc8e8','🏊'],bike:['Bike','#f7d046','🚴'],run:['Run','#ff6b9a','🏃'],lift:['Lift','#a99bff','🏋️']};
+let WX=null;
+const wxMon=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return ymd(x)};
+const wxMonth1=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-01';
+function wxRange(mode,start){
+  if(mode==='week'){const end=addDays(start,6),A=parseD(start),B=parseD(end),o={month:'short',day:'numeric'};
+    return {mode,start,end,label:A.toLocaleDateString(undefined,o)+' – '+(A.getMonth()===B.getMonth()?B.getDate():B.toLocaleDateString(undefined,o)),title:'Week'}}
+  const A=parseD(start),B=new Date(A.getFullYear(),A.getMonth()+1,0);
+  return {mode,start,end:ymd(B),label:A.toLocaleDateString(undefined,{month:'long',year:'numeric'}),title:A.toLocaleDateString(undefined,{month:'long'})}}
+function wxShift(mode,start,n){if(mode==='week')return addDays(start,7*n);const A=parseD(start);return wxMonth1(new Date(A.getFullYear(),A.getMonth()+n,1))}
+const wxCur=mode=>mode==='week'?wxMon(new Date()):wxMonth1(new Date());
+const wxT=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+pad(m):m)+':'+pad(x)};
+const wxHM=min=>{min=Math.round(min);const h=Math.floor(min/60),m=min%60;return h?h+' h'+(m?' '+m+' min':''):m+' min'};
+function wxPrV(k,v){const t=(WX_PR[k]||['','t'])[1];return t==='t'?wxT(v):t==='lb'?v+' lb':t==='lb+'?'+'+v+' lb':v+' reps'}
+function wxNumV(k,v){const d=WX_NUM[k];if(!d)return String(v);return d[2]==='p'?wxT(v)+' '+d[3]:(d[2]==='+'?'+':'')+v+' '+d[3]}
+function wxStreakAt(end,pred){let k=end,n=0;if(!pred(k))k=addDays(k,-1);while(pred(k)){n++;k=addDays(k,-1);if(n>999)break}return n}
+function wxBest(keys,pred){let best=0,run=0;keys.forEach(k=>{run=pred(k)?run+1:0;best=Math.max(best,run)});return best}
+function wxData(mode,start){
+  const R=wxRange(mode,start),a=R.start,b=R.end,today=ymd(new Date()),inR=k=>k>=a&&k<=b;
+  const days=[];for(let k=a;k<=b&&k<=today;k=addDays(k,1))days.push(k);
+  const D=Object.assign({},R,{days,partial:b>today});
+  /* workouts */
+  const td=tdState()||{},ses=[],xpOf=(c,w,sl)=>Math.round(Math.round(c[2]*[0,1,1.5,2][c[1]])*(w.gold?1.3:1)*(sl.x2?2:1));
+  const wkXp={};
+  for(const [wk,w] of Object.entries(td.weeks||{}))for(const sp of ['swim','bike','run','lift']){const sl=w&&w[sp];if(!sl||!sl.done)continue;
+    const c=TDC[sl.id]||[sp,2,sp==='run'?35:55,SPN[sp]],xp=xpOf(c,w,sl);wkXp[wk]=wkXp[wk]||{xp:0,n:0,gold:!!w.gold};wkXp[wk].xp+=xp;wkXp[wk].n++;
+    const k=ymd(new Date(sl.done));if(!inR(k))continue;
+    const min=sl.imp&&sl.imp.min?+sl.imp.min:c[2]*(0.35+0.65*(sl.f==null?1:+sl.f));
+    ses.push({k,ts:sl.done,sp,l:c[1],name:c[3],id:sl.id,min,xp,cm:c[2],mf:0.35+0.65*(sl.f==null?1:+sl.f),km:sl.km!=null?+sl.km:null,lb:sl.lb!=null?+sl.lb:null,x2:!!sl.x2,gold:!!w.gold})}
+  const ext=(td.extra||[]).filter(x=>x&&x.ts&&inR(ymd(new Date(x.ts)))).map(x=>({sp:x.s,min:+x.min||0,km:+x.km||0,xp:Math.round(+x.min||0)}));
+  (td.extra||[]).forEach(x=>{if(x&&x.ts){const wk=wxMon(new Date(x.ts));wkXp[wk]=wkXp[wk]||{xp:0,n:0};wkXp[wk].xp+=Math.round(+x.min||0)}});
+  Object.values(wkXp).forEach(w=>{if(w.n>=4)w.xp+=100});
+  const tWeeks=Object.keys(wkXp).filter(wk=>inR(addDays(wk,6)));
+  const full=tWeeks.filter(wk=>wkXp[wk].n>=4).length,goldWk=tWeeks.filter(wk=>wkXp[wk].xp>=600).length;
+  const sp={swim:{n:0,min:0,km:0},bike:{n:0,min:0,km:0},run:{n:0,min:0,km:0},lift:{n:0,min:0,lb:0}};
+  ses.forEach(s=>{const o=sp[s.sp];if(!o)return;o.n++;o.min+=s.min;if(s.sp==='lift')o.lb+=s.lb!=null?s.lb:[0,1500,7000,5000][s.l]*s.mf;else o.km+=s.km!=null?s.km:s.sp==='swim'?2.4*s.mf:s.sp==='bike'?s.cm/60*[0,27,30,31][s.l]*s.mf:s.cm/60*[0,9.5,10.5,11][s.l]*s.mf});
+  ext.forEach(x=>{const o=sp[x.sp];if(!o)return;o.n++;o.min+=x.min;if(x.sp!=='lift')o.km+=x.km});
+  const wi=(td.weigh||[]).filter(x=>x&&x.lb>0).sort((x,y)=>x.d<y.d?-1:1),wIn=wi.filter(x=>inR(x.d)),wBefore=wi.filter(x=>x.d<a);
+  const wFrom=wBefore.length?wBefore[wBefore.length-1]:wIn[0],wTo=wIn[wIn.length-1];
+  const prs=[];for(const [k,l] of Object.entries(td.prs||{}))(l||[]).forEach(p=>{if(p&&inR(p.d))prs.push({k,v:p.v,d:p.d})});
+  const nums=[];for(const [k,l] of Object.entries(td.numHist||{}))(l||[]).forEach((p,i)=>{if(i>0&&p&&inR(p.d)&&WX_NUM[k]&&k!=='maxHr')nums.push({k,from:l[i-1].v,v:p.v})});
+  const badges=[];const bIn=(o,names,src)=>Object.entries(o||{}).forEach(([id,ts])=>{if(ts&&inR(ymd(new Date(+ts))))badges.push({n:names(id)||id,src})});
+  bIn(td.badges,id=>WX_TB[id],'Workouts');bIn(st.badges,id=>(BADGES.find(x=>x.id===id)||{}).n,'Dinners');bIn(st.dayBadges,id=>(DBADGES.find(x=>x.id===id)||{}).n,'My Day');
+  const tXp=ses.reduce((x,s)=>x+s.xp,0)+ext.reduce((x,e)=>x+e.xp,0)+full*100+wIn.length*25+prs.length*20+nums.length*50;
+  const cardN={};ses.forEach(s=>cardN[s.name]=(cardN[s.name]||0)+1);
+  const top=[...ses].sort((x,y)=>y.xp-x.xp||y.min-x.min)[0];
+  D.t={ses,ext,n:ses.length+ext.length,min:ses.reduce((x,s)=>x+s.min,0)+ext.reduce((x,e)=>x+e.min,0),sp,full,goldWk,tWeeks:tWeeks.length,jack:ses.filter(s=>s.x2).length,hard:ses.filter(s=>s.l===3).length,
+    wIn,wFrom,wTo,wDelta:wFrom&&wTo&&wFrom!==wTo?wTo.lb-wFrom.lb:null,prs,nums,xp:tXp,top,fav:Object.entries(cardN).sort((x,y)=>y[1]-x[1])[0],
+    dawn:ses.filter(s=>new Date(s.ts).getHours()<7).length,brick:days.filter(k=>ses.some(s=>s.k===k&&s.sp==='bike')&&ses.some(s=>s.k===k&&s.sp==='run')).length};
+  D.badges=badges;
+  /* dinners: a prep week (Sunday key) belongs to the period holding its Thursday */
+  const kWeeks=Object.keys(st.weeks||{}).filter(k=>inR(addDays(k,4))).sort();
+  let kXp=0,clean=0,lines=0,black=0;const stamps=new Set(),recs=[];
+  kWeeks.forEach(k=>{const i=weekInfo(k);if(!i.r)return;kXp+=i.xp;if(i.eaten===5)clean++;lines+=i.lines;if(i.black)black++;i.stamps.forEach((s,j)=>{if(s)stamps.add(j)});recs.push({r:i.r,eaten:i.eaten,rate:st.rated&&st.rated[i.r.id]||0})});
+  const ate={};let dinners=0;recs.forEach(x=>{dinners+=x.eaten;if(x.eaten)ate[x.r.n]=(ate[x.r.n]||0)+x.eaten});
+  D.k={xp:kXp,clean,lines,black,stamps:[...stamps].map(j=>NUT[j][2]),recs,dinners,weeks:kWeeks.length,fav:Object.entries(ate).sort((x,y)=>y[1]-x[1])[0]};
+  /* my day */
+  const I={};days.forEach(k=>I[k]=dayInfo(k));const L=days.filter(k=>I[k].logged),avg=f=>L.length?L.reduce((x,k)=>x+f(I[k]),0)/L.length:0;
+  const cnt=f=>days.filter(k=>f(I[k])).length,sum=f=>days.reduce((x,k)=>x+f(I[k]),0);
+  const sl=days.map(k=>I[k].sl).filter(Boolean),endK=b<today?b:today;
+  const vd=k=>!!peekD(k).vd;
+  const bestDay=days.reduce((m,k)=>!m||I[k].xp>I[m].xp?k:m,null);
+  D.d={I,logged:L.length,kcal:avg(x=>x.k),budget:avg(x=>x.budget),prot:avg(x=>x.p),protT:+st.cfg.prot||160,protDays:cnt(x=>x.protein),sug:avg(x=>x.sg),sugT:+st.cfg.sug||36,sugDays:cnt(x=>x.sugOk),budDays:cnt(x=>x.inBudget),
+    burn:sum(x=>x.burn),sm:cnt(x=>x.dd.sm),eggs:sum(x=>x.dd.eggs||0),cof:sum(x=>(x.dd.cof||[]).length),caf:sum(x=>(x.dd.cof||[]).reduce((y,c)=>y+(+c.caf||0),0)),lunch:cnt(x=>x.lun),
+    vd:days.filter(vd).length,vdStreak:wxStreakAt(endK,vd),vdBest:wxBest(days,vd),sleepAvg:sl.length?sl.reduce((x,s)=>x+s.min,0)/sl.length:0,sleepN:sl.length,sleep7:cnt(x=>x.sleep7),
+    bestSleep:sl.reduce((m,s)=>Math.max(m,s.min),0),j:cnt(x=>x.j),med:sum(x=>x.med),medDays:cnt(x=>x.med>0),pages:sum(x=>x.pages),
+    books:(st.books||[]).filter(x=>x.done&&inR(x.done.d)).map(x=>x.title),perfect:cnt(x=>x.perfect),xp:sum(x=>x.xp),bestDay,bestDayXp:bestDay?I[bestDay].xp:0};
+  D.xp=D.t.xp+D.k.xp+D.d.xp;
+  return D;
+}
+/* the hero line on the cover: the biggest thing that happened */
+function wxHighlights(D){
+  const h=[],t=D.t,k=D.k,d=D.d,wk=D.mode==='week';
+  t.prs.forEach(p=>h.push([100,'🏆','New record: '+(WX_PR[p.k]||[p.k])[0]+' '+wxPrV(p.k,p.v)]));
+  if(t.wDelta!=null&&t.wDelta<0)h.push([90,'⚖️','Down '+n1w(-t.wDelta)+' lb on the scale']);
+  t.nums.forEach(n=>h.push([85,'📈',WX_NUM[n.k][0]+' improved to '+wxNumV(n.k,n.v)]));
+  d.books.forEach(b=>h.push([80,'📚','Finished '+b]));
+  if(k.black)h.push([78,'🥦',k.black>1?k.black+' Nutrient Bingo blackouts':'Nutrient Bingo blackout']);
+  if(t.full)h.push([75,'🔥',wk?'Full Week: all four sessions done':t.full+' Full Week'+(t.full>1?'s':'')]);
+  if(t.goldWk)h.push([74,'🥇',wk?'Gold Week: 600+ workout XP':t.goldWk+' Gold Week'+(t.goldWk>1?'s':'')]);
+  if(k.clean)h.push([72,'🍽️',wk?'Clean 5: every prepped dinner eaten':k.clean+' Clean 5 week'+(k.clean>1?'s':'')]);
+  if(d.perfect)h.push([70,'✨',d.perfect+' Perfect Day'+(d.perfect>1?'s':'')]);
+  if(d.vdStreak>=7)h.push([66,'☀️',d.vdStreak+'-day vitamin D streak']);
+  if(D.badges.length)h.push([64,'🎖️',D.badges.length+' new badge'+(D.badges.length>1?'s':'')]);
+  if(d.protDays>=(wk?5:20))h.push([60,'💪','Protein target hit on '+d.protDays+' days']);
+  if(t.n)h.push([50,'🦖',t.n+' workout'+(t.n>1?'s':'')+', '+wxHM(t.min)]);
+  if(k.dinners)h.push([40,'🥘',k.dinners+' prepped dinner'+(k.dinners>1?'s':'')+' eaten']);
+  return h.sort((x,y)=>y[0]-x[0]);
+}
+const n1w=v=>(Math.round(v*10)/10).toLocaleString();
+const wxNum=(v,dec)=>'<b class="wxn" data-wxc="'+v+'"'+(dec?' data-dec="1"':'')+'>'+(dec?n1w(v):r0(v))+'</b>';
+const wxTile=(big,lbl,col)=>'<div class="wxt"'+(col?' style="--c:'+col+'"':'')+'><strong>'+big+'</strong><span>'+lbl+'</span></div>';
+function wxSlides(D,P){
+  const t=D.t,k=D.k,d=D.d,wk=D.mode==='week',per=wk?'week':'month',S=[],H=wxHighlights(D);
+  const arrow=(v,p,unit)=>{if(!p||!isFinite(p))return '';const x=v-p;if(Math.abs(x)<0.5)return '<span class="wxd">same as last '+per+'</span>';return '<span class="wxd '+(x>0?'up':'dn')+'">'+(x>0?'▲ ':'▼ ')+r0(Math.abs(x))+(unit||'')+' vs last '+per+'</span>'};
+  /* cover */
+  S.push({bg:'linear-gradient(160deg,#06283a 0%,#0b5a6e 55%,#ff6b4a 140%)',h:'<p class="wxk">Swole Foods Wrapped</p><h2 class="wxh">Your '+(wk?'week':esc(D.title))+',<br>wrapped</h2><p class="wxs">'+esc(D.label)+(D.partial?' · so far':'')+'</p>'+
+    (H.length?'<div class="wxhero"><span>'+H[0][1]+'</span><p>'+esc(H[0][2])+'</p></div>':'<p class="wxs">A quiet '+per+'. Log a few things and this fills up.</p>')+'<p class="wxtap">Tap to start →</p>'});
+  /* workouts */
+  if(t.n){const tiles=['swim','bike','run','lift'].filter(s=>t.sp[s].n).map(s=>{const o=t.sp[s],c=WX_SP[s];
+      return wxTile(s==='lift'?(o.lb?r0(o.lb)+' <small>lb</small>':o.n+'×'):s==='swim'&&o.km?r0(o.km*1000)+' <small>m</small>':o.km?n1w(o.km)+' <small>km</small>':wxHM(o.min),c[2]+' '+c[0]+(o.n>1?' ×'+o.n:''),c[1])}).join('');
+    S.push({bg:'linear-gradient(165deg,#063a4a,#0e7a8a 60%,#3cc8e8 150%)',h:'<p class="wxk">🦖 The deck</p><h2 class="wxh">'+wxNum(t.n)+' workout'+(t.n>1?'s':'')+'</h2><p class="wxs">'+wxHM(t.min)+' moving'+(P?' '+arrow(t.n,P.t.n,''):'')+'</p><div class="wxg">'+tiles+'</div>'+
+      (t.top?'<p class="wxl">Big one: <b>'+esc(t.top.name)+'</b> · '+LVW[t.top.l]+' · +'+t.top.xp+' XP'+(t.top.x2?' (jackpot 2×)':'')+'</p>':'')+
+      (!wk&&t.fav&&t.fav[1]>1?'<p class="wxl">Most-played card: <b>'+esc(t.fav[0])+'</b> ×'+t.fav[1]+'</p>':'')+
+      '<div class="wxchips">'+(t.full?'<span>🔥 '+(wk?'Full Week':t.full+' Full Weeks')+'</span>':'')+(t.goldWk?'<span>🥇 '+(wk?'Gold Week':t.goldWk+' Gold Weeks')+'</span>':'')+(t.jack?'<span>🎰 '+t.jack+' jackpot'+(t.jack>1?'s':'')+'</span>':'')+(t.hard?'<span>🌶️ '+t.hard+' hard</span>':'')+(t.dawn?'<span>🌅 '+t.dawn+' before 7 AM</span>':'')+(t.brick?'<span>🧱 '+t.brick+' brick day'+(t.brick>1?'s':'')+'</span>':'')+'</div>'})}
+  else S.push({bg:'linear-gradient(165deg,#063a4a,#0b3a52)',h:'<p class="wxk">🦖 The deck</p><h2 class="wxh">Rest '+per+'</h2><p class="wxs">No workouts logged'+(D.partial?' yet':'')+'. The rex is resting up for the next spin.</p>'});
+  /* records */
+  const rec=[];t.prs.forEach(p=>rec.push('🏆 <b>'+esc((WX_PR[p.k]||[p.k])[0])+'</b> '+wxPrV(p.k,p.v)));
+  t.nums.forEach(n=>rec.push('📈 <b>'+esc(WX_NUM[n.k][0])+'</b> '+wxNumV(n.k,n.from)+' → '+wxNumV(n.k,n.v)));
+  if(t.wTo)rec.push('⚖️ <b>Weigh-in</b> '+n1w(t.wTo.lb)+' lb'+(t.wDelta!=null?' <span class="wxd '+(t.wDelta<=0?'up':'dn')+'">'+(t.wDelta<=0?'▼ ':'▲ ')+n1w(Math.abs(t.wDelta))+' lb</span>':''));
+  D.badges.forEach(x=>rec.push('🎖️ <b>'+esc(x.n)+'</b> <span class="wxm">'+x.src+'</span>'));
+  if(rec.length)S.push({bg:'linear-gradient(165deg,#3a1d06,#8a4a0e 60%,#ffd36b 150%)',h:'<p class="wxk">🏆 New stuff</p><h2 class="wxh">'+wxNum(rec.length)+' win'+(rec.length>1?'s':'')+'</h2><p class="wxs">Records, numbers and badges this '+per+'</p><ul class="wxlist">'+rec.slice(0,9).map(x=>'<li>'+x+'</li>').join('')+(rec.length>9?'<li class="wxm">+'+(rec.length-9)+' more</li>':'')+'</ul>'});
+  /* dinners */
+  if(k.recs.length||k.dinners){const rr=k.recs.map(x=>'<li>🥘 <b>'+esc(x.r.n)+'</b> '+x.eaten+'/5'+(x.rate?' · '+'★'.repeat(x.rate):'')+'</li>').join('');
+    S.push({bg:'linear-gradient(165deg,#0b2a12,#1f5a2a 60%,#8fe08a 150%)',h:'<p class="wxk">🌲 The kitchen</p><h2 class="wxh">'+wxNum(k.dinners)+' prepped dinner'+(k.dinners===1?'':'s')+'</h2><p class="wxs">'+(wk?(k.recs[0]?'This week’s pot: '+esc(k.recs[0].r.n):''):k.recs.length+' Sunday prep'+(k.recs.length>1?'s':''))+'</p>'+
+      (wk?'':'<ul class="wxlist">'+rr+'</ul>')+'<div class="wxg">'+wxTile(k.clean,'Clean 5'+(wk?'':' weeks'),'#ff6b4a')+wxTile(k.lines,'Bingo lines','#ffd36b')+wxTile(k.stamps.length+'<small>/12</small>','nutrients stamped','#8fe08a')+'</div>'+
+      (k.stamps.length?'<div class="wxchips">'+k.stamps.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')})}
+  /* fuel */
+  if(d.logged){S.push({bg:'linear-gradient(165deg,#2a1a00,#7a5200 60%,#f7d046 150%)',h:'<p class="wxk">🍌 Fuel</p><h2 class="wxh">'+wxNum(Math.round(d.prot))+' g</h2><p class="wxs">average protein a day · target '+d.protT+' g'+(P&&P.d.logged?' '+arrow(d.prot,P.d.prot,' g'):'')+'</p>'+
+    '<div class="wxg">'+wxTile(d.protDays+'<small>/'+D.days.length+'</small>','days on protein target','#8fe08a')+wxTile(r0(d.kcal),'kcal a day (avg budget '+r0(d.budget)+')','#ffd36b')+wxTile(d.sugDays+'<small>/'+D.days.length+'</small>','days under '+d.sugT+' g added sugar','#ff9ec4')+wxTile(n1w(d.sug)+' <small>g</small>','added sugar a day','#ff9ec4')+'</div>'+
+    '<div class="wxchips">'+(d.sm?'<span>🥤 '+d.sm+' smoothie'+(d.sm>1?'s':'')+'</span>':'')+(d.eggs?'<span>🐣 '+d.eggs+' egg'+(d.eggs>1?'s':'')+'</span>':'')+(d.lunch?'<span>🥗 '+d.lunch+' lunch'+(d.lunch>1?'es':'')+'</span>':'')+(d.cof?'<span>☕ '+d.cof+' coffee'+(d.cof>1?'s':'')+' · '+r0(d.caf/Math.max(1,D.days.length))+' mg/day</span>':'')+(d.burn?'<span>🔥 '+r0(d.burn)+' kcal burned</span>':'')+(d.budDays?'<span>🎯 '+d.budDays+' day'+(d.budDays>1?'s':'')+' on budget</span>':'')+'</div>'})}
+  /* habits */
+  if(d.vd||d.sleepN||d.j||d.med||d.pages){const tl=[];
+    if(d.vd)tl.push(wxTile(d.vd+'<small>/'+D.days.length+'</small>','days of vitamin D'+(d.vdStreak>1?' · '+d.vdStreak+'-day streak':''),'#ffd36b'));
+    if(d.sleepN)tl.push(wxTile(wxHM(d.sleepAvg),'average sleep · '+d.sleep7+' night'+(d.sleep7===1?'':'s')+' of 7 h+','#a99bff'));
+    if(d.pages)tl.push(wxTile(r0(d.pages),'pages read','#3cc8e8'));
+    if(d.med)tl.push(wxTile(r0(d.med)+' <small>min</small>','meditation on '+d.medDays+' day'+(d.medDays>1?'s':''),'#8fe08a'));
+    if(d.j)tl.push(wxTile(d.j,'journal entries','#ff9ec4'));
+    S.push({bg:'linear-gradient(165deg,#04202a,#0a4a4a 60%,#2fb8a0 150%)',h:'<p class="wxk">🐙 Habits</p><h2 class="wxh">'+(d.perfect?wxNum(d.perfect)+' Perfect Day'+(d.perfect>1?'s':''):'Little wins')+'</h2><p class="wxs">'+(d.perfect?'protein, 7 h sleep, journal, reading and meditation all in one day':'the small stuff that adds up')+'</p><div class="wxg">'+tl.join('')+'</div>'+
+      (d.books.length?'<p class="wxl">📚 Finished: <b>'+d.books.map(esc).join(', ')+'</b></p>':'')})}
+  /* xp */
+  const mx=Math.max(1,t.xp,k.xp,d.xp),bar=(n,v,c)=>'<div class="wxbar"><span>'+n+'</span><i style="--w:'+Math.round(v/mx*100)+'%;--c:'+c+'"></i><b>'+r0(v)+'</b></div>';
+  let wkBars='';if(!wk){const ks=[];for(let x=wxMon(parseD(D.start));x<=D.end&&x<=ymd(new Date());x=addDays(x,7))ks.push(x);
+    const v=ks.map(x=>{const W=wxData('week',x);return [x,W.xp]}),m2=Math.max(1,...v.map(z=>z[1]));
+    wkBars='<div class="wxcols">'+v.map(([x,z])=>'<div><i style="--h:'+Math.round(z/m2*100)+'%"></i><b>'+r0(z)+'</b><span>'+parseD(x).toLocaleDateString(undefined,{month:'short',day:'numeric'})+'</span></div>').join('')+'</div>'}
+  S.push({bg:'linear-gradient(165deg,#1a0a2a,#4a1a6a 60%,#ff6b4a 150%)',h:'<p class="wxk">⚡ XP</p><h2 class="wxh">'+wxNum(D.xp)+' XP</h2><p class="wxs">earned this '+per+(P?' '+arrow(D.xp,P.xp,' XP'):'')+'</p>'+bar('Workouts',t.xp,'#3cc8e8')+bar('Dinners',k.xp,'#8fe08a')+bar('My Day',d.xp,'#ffd36b')+wkBars+
+    (d.bestDay&&d.bestDayXp?'<p class="wxl">Best day: <b>'+parseD(d.bestDay).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})+'</b> · +'+d.bestDayXp+' My Day XP</p>':'')});
+  /* summary */
+  const sm=[[t.n,'workouts'],[wxHM(t.min),'moving'],[k.dinners,'prepped dinners'],[Math.round(d.prot)+' g','protein a day'],[d.vd,'vitamin D days'],[d.sleepN?wxHM(d.sleepAvg):'–','avg sleep'],[t.prs.length+t.nums.length,'records'],[D.badges.length,'badges']];
+  S.push({bg:'linear-gradient(170deg,#06283a,#0b3a52 60%,#11506e)',sum:1,h:'<div class="wxcard"><p class="wxk">Swole Foods Wrapped · '+esc(D.label)+'</p><h2 class="wxh" style="font-size:54px">'+r0(D.xp)+' XP</h2>'+
+    (H.length?'<ul class="wxlist sm">'+H.slice(0,4).map(x=>'<li>'+x[1]+' '+esc(x[2])+'</li>').join('')+'</ul>':'')+'<div class="wxsg">'+sm.map(x=>'<div><strong>'+x[0]+'</strong><span>'+x[1]+'</span></div>').join('')+'</div></div>'+
+    '<div class="wxnav"><button data-wxp="-1" aria-label="Previous '+per+'">‹</button><button data-wxm="'+(wk?'month':'week')+'">See '+(wk?'the month':'this week')+'</button><button data-wxp="1" aria-label="Next '+per+'"'+(D.start>=wxCur(D.mode)?' disabled':'')+'>›</button></div>'+
+    '<div class="wxnav"><button data-wxr="1">↺ Replay</button><button data-wxx="1" class="pri">Done</button></div>'});
+  return S;
+}
+const LVW=['','Easy','Moderate','Hard'];
+function wxOpen(mode,start,toSum){
+  const D=wxData(mode,start),P=wxData(mode,wxShift(mode,start,-1)),S=wxSlides(D,P);
+  WX={mode,start,S,i:toSum?S.length-1:0};
+  try{const m=JSON.parse(localStorage.getItem(WX_SEEN)||'{}');m[mode+start]=Date.now();localStorage.setItem(WX_SEEN,JSON.stringify(m))}catch(e){}
+  let el=document.getElementById('wx');if(!el){el=document.createElement('div');el.id='wx';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Wrapped');document.body.appendChild(el);wxBind(el)}
+  document.documentElement.style.overflow='hidden';wxShow();
+}
+function wxClose(){const el=document.getElementById('wx');if(el)el.remove();WX=null;document.documentElement.style.overflow='';acted=true;render()}
+function wxShow(){
+  const el=document.getElementById('wx'),s=WX.S[WX.i];el.style.background=s.bg;
+  el.innerHTML='<div class="wxbars">'+WX.S.map((_,i)=>'<i class="'+(i<WX.i?'done':i===WX.i?'on':'')+'"></i>').join('')+'</div><button class="wxclose" data-wxx="1" aria-label="Close Wrapped">✕</button>'+
+    '<div class="wxbody'+(s.sum?' sum':'')+'" aria-live="polite">'+s.h+'</div>'+(s.sum?'':'<button class="wxzone l" data-wxgo="-1" aria-label="Back"></button><button class="wxzone r" data-wxgo="1" aria-label="Next"></button>');
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.querySelectorAll('[data-wxc]').forEach(n=>{const v=+n.dataset.wxc,dec=!!n.dataset.dec;if(reduce||!(v>1))return;const t0=performance.now();
+    const f=t=>{const p=Math.min(1,(t-t0)/900),e=1-Math.pow(1-p,3);n.textContent=dec?n1w(v*e):r0(v*e);if(p<1&&n.isConnected)requestAnimationFrame(f)};requestAnimationFrame(f)});
+}
+function wxGo(n){if(!WX)return;const j=WX.i+n;if(j<0)return;if(j>=WX.S.length)return;WX.i=j;wxShow()}
+function wxBind(el){
+  el.addEventListener('click',e=>{e.stopPropagation();const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+    if(d.wxx){wxClose();return}if(d.wxgo){wxGo(+d.wxgo);return}if(d.wxr){WX.i=0;wxShow();return}
+    if(d.wxp){const s=wxShift(WX.mode,WX.start,+d.wxp);if(s>wxCur(WX.mode))return;wxOpen(WX.mode,s,true);return}
+    if(d.wxm){const m=d.wxm,s=m==='week'?(WX.mode==='month'&&WX.start!==wxCur('month')?wxMon(parseD(addDays(wxShift('month',WX.start,1),-1))):wxCur('week')):wxMonth1(parseD(WX.start));wxOpen(m,s,true);return}});
+  let x0=null,y0=null;el.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  el.addEventListener('touchend',e=>{if(x0==null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>50&&Math.abs(dx)>Math.abs(dy)*1.5)wxGo(dx<0?1:-1)},{passive:true});
+}
+addEventListener('keydown',e=>{if(!WX)return;if(e.key==='Escape')wxClose();else if(e.key==='ArrowRight')wxGo(1);else if(e.key==='ArrowLeft')wxGo(-1)});
+/* entry on My Day: a gift card when a fresh Wrapped is ready (Sunday evening to Tuesday, last evening of the month to the 3rd), otherwise two small buttons */
+function wxReady(){
+  const n=new Date(),dow=n.getDay(),h=n.getHours(),out=[];let seen={};try{seen=JSON.parse(localStorage.getItem(WX_SEEN)||'{}')}catch(e){}
+  if(dow===0&&h>=17)out.push(['week',wxMon(n)]);else if(dow===1||dow===2)out.push(['week',addDays(wxMon(n),-7)]);
+  const last=new Date(n.getFullYear(),n.getMonth()+1,0).getDate();
+  if(n.getDate()===last&&h>=17)out.push(['month',wxMonth1(n)]);else if(n.getDate()<=3)out.push(['month',wxMonth1(new Date(n.getFullYear(),n.getMonth()-1,1))]);
+  return out.filter(([m,s])=>!seen[m+s]);
+}
+function wrapEntry(){
+  if(logOff!==0)return '';const r=wxReady();
+  if(r.length){const [m,s]=r[r.length-1],R=wxRange(m,s);
+    return '<button class="wxgift" data-wxopen="'+m+'|'+s+'"><span class="wxgi">🎁</span><span><b>Your '+(m==='week'?'week':esc(R.title))+' is wrapped</b><small>'+esc(R.label)+' · highlights, records and XP</small></span><span aria-hidden="true">›</span></button>'}
+  return '<div class="wxrow"><span>Wrapped</span><button class="btn ghost sm" data-wxopen="week|'+wxCur('week')+'">This week</button><button class="btn ghost sm" data-wxopen="month|'+wxCur('month')+'">This month</button></div>';
+}
+function wrapClick(d){if(!d.wxopen)return false;const [m,s]=d.wxopen.split('|');wxOpen(m,s);return true}
+(function(){const c=document.createElement('style');c.textContent=`
+.wxgift{display:flex;align-items:center;gap:12px;width:100%;margin:12px 0 4px;padding:12px 14px;border:0;border-radius:16px;cursor:pointer;text-align:start;color:#2a0d05;font:600 15px Barlow,system-ui;background:linear-gradient(110deg,#ffd36b,#ff6b4a);box-shadow:0 6px 18px rgba(255,107,74,.35);animation:wxpulse 2.4s ease-in-out infinite}
+.wxgift b{display:block;font:800 21px/1.1 "Barlow Condensed",system-ui}.wxgift small{display:block;font-size:13px;opacity:.85}.wxgift>span:nth-child(2){flex:1}.wxgi{font-size:30px}.wxgift>span:last-child{font-size:28px}
+@keyframes wxpulse{50%{box-shadow:0 6px 26px rgba(255,211,107,.6)}}
+.wxrow{display:flex;align-items:center;gap:8px;margin:10px 0 2px;font:700 17px "Barlow Condensed"}.wxrow span{flex:1;color:var(--mut)}.wxrow .btn{border:1.5px solid var(--line)}
+#wx{position:fixed;inset:0;z-index:60;color:#fff;overflow:hidden;font:16px/1.4 Barlow,system-ui;transition:background .4s}
+.wxbars{position:absolute;top:calc(env(safe-area-inset-top) + 10px);left:12px;right:60px;display:flex;gap:4px;z-index:3}.wxbars i{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.28)}.wxbars i.done,.wxbars i.on{background:#fff}
+.wxclose{position:absolute;top:calc(env(safe-area-inset-top) + 2px);right:8px;width:44px;height:44px;border:0;background:none;color:#fff;font-size:22px;z-index:4;cursor:pointer}
+.wxzone{position:absolute;top:60px;bottom:0;border:0;background:none;z-index:1;cursor:pointer;padding:0}.wxzone.l{left:0;width:30%}.wxzone.r{right:0;width:70%}
+.wxbody{position:absolute;inset:calc(env(safe-area-inset-top) + 40px) 0 calc(env(safe-area-inset-bottom) + 12px);padding:18px 22px;display:flex;flex-direction:column;justify-content:center;max-width:560px;margin:0 auto;pointer-events:none;animation:wxin .45s ease-out;overflow:auto}
+.wxbody.sum{pointer-events:auto;justify-content:flex-start;z-index:2}.wxbody button{pointer-events:auto}
+@keyframes wxin{from{opacity:0;transform:translateY(14px)}}
+.wxk{margin:0 0 6px;font:700 15px Barlow;letter-spacing:.12em;text-transform:uppercase;opacity:.85}
+.wxh{margin:0;font:800 56px/0.98 "Barlow Condensed",system-ui;letter-spacing:-.5px;text-shadow:0 2px 14px rgba(0,0,0,.25)}.wxh .wxn{font:inherit}
+.wxs{margin:8px 0 14px;font-size:17px;opacity:.92}
+.wxd{display:inline-block;font:700 13px Barlow;padding:2px 8px;border-radius:999px;background:rgba(255,255,255,.18);white-space:nowrap}.wxd.up{background:rgba(143,224,138,.3)}.wxd.dn{background:rgba(255,107,74,.3)}
+.wxhero{display:flex;gap:12px;align-items:center;margin-top:18px;padding:14px;border-radius:16px;background:rgba(0,0,0,.25)}.wxhero span{font-size:38px}.wxhero p{margin:0;font:700 22px/1.15 "Barlow Condensed"}
+.wxtap{margin-top:28px;opacity:.7;font-size:14px}
+.wxg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:6px 0 12px}
+.wxt{padding:12px;border-radius:14px;background:rgba(0,0,0,.24);border-left:4px solid var(--c,#fff)}.wxt strong{display:block;font:800 30px/1 "Barlow Condensed"}.wxt strong small{font-size:17px;opacity:.8}.wxt span{display:block;margin-top:4px;font-size:13.5px;opacity:.9}
+.wxl{margin:6px 0;font-size:15.5px}
+.wxchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.wxchips span{padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.16);font:600 13.5px Barlow}
+.wxlist{list-style:none;padding:0;margin:6px 0 10px;display:grid;gap:8px}.wxlist li{padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.24);font-size:15.5px}.wxlist.sm li{padding:7px 10px;font-size:14.5px}.wxm{opacity:.7;font-size:13px}
+.wxbar{display:grid;grid-template-columns:78px minmax(0,1fr) 56px;align-items:center;gap:8px;margin:8px 0}.wxbar span{font:700 16px "Barlow Condensed"}.wxbar i{height:14px;border-radius:7px;background:linear-gradient(90deg,var(--c),var(--c)) 0/var(--w) 100% no-repeat,rgba(255,255,255,.14)}.wxbar b{text-align:end;font:800 18px "Barlow Condensed"}
+.wxcols{display:flex;gap:8px;align-items:flex-end;height:130px;margin:16px 0 6px}.wxcols div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px}.wxcols i{width:100%;height:var(--h);min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(#ffd36b,#ff6b4a)}.wxcols b{font:800 14px "Barlow Condensed";order:-1}.wxcols span{font-size:11.5px;opacity:.8}
+.wxcard{padding:18px;border-radius:20px;background:linear-gradient(160deg,rgba(255,255,255,.1),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.16)}
+.wxsg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.wxsg div{padding:9px 10px;border-radius:12px;background:rgba(0,0,0,.22)}.wxsg strong{display:block;font:800 24px/1 "Barlow Condensed"}.wxsg span{font-size:12.5px;opacity:.85}
+.wxnav{display:flex;gap:8px;margin-top:12px}.wxnav button{flex:1;min-height:46px;border:0;border-radius:12px;background:rgba(255,255,255,.14);color:#fff;font:700 16px Barlow;cursor:pointer}.wxnav button[data-wxp]{flex:0 0 52px;font-size:24px}.wxnav button:disabled{opacity:.3}.wxnav .pri{background:#ff6b4a;color:#2a0d05}
+#wx button:focus-visible{outline:3px solid #ffd36b;outline-offset:2px}
+@media(max-width:360px){.wxh{font-size:46px}}
+`;document.head.appendChild(c)})();
 
 async function refix(id){
   const t=expandShort(($('#fx')||{}).value?.trim());if(!t||busy)return;const key=ymd(logDate()),e=entries(key).find(x=>x.id===id);if(!e)return;
