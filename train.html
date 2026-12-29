@@ -178,6 +178,13 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
 
 .bkb{border:1px solid var(--acc,#ff6b4a);color:var(--ink)}.bkb p{margin:0 0 8px}.bkb .actions{margin:0}
 .linkb{background:none;border:0;padding:4px 0;color:var(--acc);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;min-height:32px}
+.notebox textarea{width:100%;font:16px/1.4 inherit;font-family:inherit;color:var(--ink);background:var(--bg2);border:1px solid rgba(234,247,246,.15);border-radius:12px;padding:10px 12px;margin:6px 0 4px;resize:vertical}
+.notebox textarea:focus-visible,.impnote:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+.aibox{background:var(--bg2);border-radius:12px;padding:10px 14px;margin:0 0 10px;font-size:15px}.aibox p{margin:6px 0}.aibox ul{margin:4px 0;padding-left:18px;color:var(--mut);font-size:14px}
+.effp{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 9px;margin-left:4px;background:var(--bg3,#164a63);color:var(--ink)}.effp.e-hard{background:var(--acc);color:#2a0d05}.effp.e-moderate{background:#f7d046;color:#2a2205}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tags span{font-size:12px;color:var(--mut);border:1px solid rgba(234,247,246,.2);border-radius:999px;padding:2px 8px}
+.xlist{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}.xbtn{display:grid;gap:2px;width:100%;text-align:start;background:var(--bg2);color:var(--ink);border:0;border-left:4px solid var(--c);border-radius:12px;padding:10px 14px;font:inherit;cursor:pointer;min-height:44px}
+.impnote{width:100%;font:16px inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid rgba(234,247,246,.15);border-radius:10px;padding:8px 10px;margin:6px 0}
 .banner{display:block;width:100%;text-align:start;background:var(--bg2);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px;color:var(--mut);line-height:1.4}
 .banner.rec{background:#1d5a4f;color:var(--ink)}
 .gymb{color:var(--ink);border:1.5px dashed var(--acc);background:transparent}
@@ -558,7 +565,7 @@ function weekXp(k){
   let xp=0,n=0,hard=0;
   for(const s of ORDER){const sl=w[s];if(sl&&sl.done&&byId(sl.id)){xp+=slotXp(w,sl);n++;if(byId(sl.id).l===3)hard++}}
   if(n===4)xp+=100;
-  (st.extra||[]).forEach(e=>{if(wk(new Date(e.ts))===k)xp+=Math.round(e.min||0)});
+  (st.extra||[]).forEach(e=>{if(wk(new Date(e.ts))===k)xp+=extraXp(e)});
   return {xp,n,hard};
 }
 function stats(){
@@ -852,7 +859,7 @@ function importSheet(){
   const rows=impList.map((a,i)=>{const sl=(st.weeks[a.wk]||{})[a.sport],c=sl&&byId(sl.id);
     return '<li class="imp'+(a.on?' on':'')+'"><label class="impchk"><input type="checkbox" data-impon="'+i+'"'+(a.on?' checked':'')+'><span><strong style="color:'+SP[a.sport].c+'">'+SP[a.sport].n+'</strong> · '+new Date(a.ts).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+(a.dup?' · <em>already imported</em>':'')+'<br>'+esc(impLine(a))+'</span></label>'+
     '<div class="impopts"><select data-impto="'+i+'" aria-label="Where it goes">'+(a.canMatch?'<option value="slot"'+(a.to==='slot'?' selected':'')+'>Log as '+esc(c.n)+'</option>':'')+'<option value="extra"'+(a.to==='extra'?' selected':'')+'>Extra session (1 XP a minute)</option></select>'+
-    (a.to==='slot'?'<select data-impr="'+i+'" aria-label="How did it feel"><option value="hard"'+(a.r==='hard'?' selected':'')+'>Too hard</option><option value="right"'+(a.r==='right'?' selected':'')+'>Just right</option><option value="good"'+(a.r==='good'?' selected':'')+'>Felt good</option></select>':'')+'</div></li>'}).join('');
+    '<input class="impnote" data-impnote="'+i+'" maxlength="600" placeholder="Note (optional), e.g. walked the stairs" value="'+esc(a.note||'')+'" aria-label="Note">'+(a.to==='slot'?'<select data-impr="'+i+'" aria-label="How did it feel"><option value="hard"'+(a.r==='hard'?' selected':'')+'>Too hard</option><option value="right"'+(a.r==='right'?' selected':'')+'>Just right</option><option value="good"'+(a.r==='good'?' selected':'')+'>Felt good</option></select>':'')+'</div></li>'}).join('');
   const n=impList.filter(a=>a.on).length;
   sheet('<div class="sheethead"><div><span class="sport">Garmin import</span><h2>Check before saving</h2></div><button class="x" data-close aria-label="Close">✕</button></div>'+
   '<p class="note">Read on this device. Only the summary numbers below are kept, never the GPS track or the file.</p>'+
@@ -860,18 +867,55 @@ function importSheet(){
   '<ul class="implist">'+rows+'</ul><div class="actions"><button class="btn" data-impsave'+(n?'':' disabled')+'>Save '+n+' session'+(n===1?'':'s')+'</button></div>',null);
 }
 function saveImport(){
-  let xp=0,n=0;st.impKeys=st.impKeys||[];st.extra=st.extra||[];
+  let xp=0,n=0;const toSort=[];st.impKeys=st.impKeys||[];st.extra=st.extra||[];
   impList.filter(a=>a.on).forEach(a=>{
     const w=st.weeks[a.wk],sl=w&&w[a.sport];
     const sum={min:Math.round(a.min*10)/10,hr:a.hr?Math.round(a.hr):null,mx:a.mx?Math.round(a.mx):null,pw:a.pw?Math.round(a.pw):null};
-    if(a.to==='slot'&&sl&&!sl.done){sl.f=Math.round(doseOf(sl.id,a.wk)*100)/100;sl.done=a.ts;sl.r=a.r;sl.imp=sum;if(a.sport!=='lift'&&a.km)sl.km=Math.round(a.km*100)/100;xp+=slotXp(w,sl)}
-    else{st.extra.push({ts:a.ts,s:a.sport,km:a.sport!=='lift'?Math.round(a.km*100)/100:0,...sum});xp+=Math.round(a.min)}
+    if(a.to==='slot'&&sl&&!sl.done){sl.f=Math.round(doseOf(sl.id,a.wk)*100)/100;sl.done=a.ts;sl.r=a.r;sl.imp=sum;if((a.note||'').trim()){sl.note={t:a.note.trim().slice(0,600)};toSort.push('slot|'+a.wk+'|'+a.sport)}if(a.sport!=='lift'&&a.km)sl.km=Math.round(a.km*100)/100;xp+=slotXp(w,sl)}
+    else{const ex={ts:a.ts,s:a.sport,km:a.sport!=='lift'?Math.round(a.km*100)/100:0,...sum};if((a.note||'').trim()){ex.note={t:a.note.trim().slice(0,600)};toSort.push('extra|'+a.ts+'|'+a.sport)}st.extra.push(ex);xp+=extraXp(ex)}
     if(a.sport==='run'&&a.km>=4.95&&a.km<=5.5){const p=PRS.find(x=>x[0]==='run5k'),v=Math.round(a.min*60*5/a.km),b=bestPr(p);if(!b||v<b.v){(st.prs.run5k=st.prs.run5k||[]).push({d:ymd(new Date(a.ts)),v});toast('New 5K PR from import: '+fmtT(v))}}
     st.impKeys.push(a.key);n++;
   });
   st.impKeys=st.impKeys.slice(-400);
   save();closeSheet();render();toast('Imported '+n+' session'+(n===1?'':'s')+' · +'+xp+' XP');
+  if(SMP&&toSort.length)(async()=>{let ok=0;for(const r of toSort)if(await sortNote(r))ok++;if(ok){render();toast('Claude sorted out '+ok+' note'+(ok===1?'':'s'))}})();
 }
+
+/* ---------- workout notes: Claude tidies up what you actually did ---------- */
+let SMP=null;const EFF={easy:1,moderate:1.5,hard:2},EFFW={easy:'Easy',moderate:'Moderate',hard:'Hard'};
+if(window.claude&&claude.use){claude.use('sample').then(x=>{SMP=x||null}).catch(()=>{})}
+function extraXp(e){const a=e.note&&e.note.ai;return Math.round((e.min||0)*(a&&EFF[a.effort]||1))}
+function noteObj(ref){const [kind,a,b]=ref.split('|');if(kind==='slot'){const w=st.weeks[a];return w&&w[b]}return (st.extra||[]).find(e=>String(e.ts)===a&&e.s===b)}
+function aiHtml(ai){if(!ai)return '';return '<div class="aibox"><div><strong>'+esc(ai.title)+'</strong> <span class="effp e-'+esc(ai.effort)+'">'+EFFW[ai.effort]+'</span></div><p>'+esc(ai.summary)+'</p>'+(ai.parts&&ai.parts.length?'<ul>'+ai.parts.map(p=>'<li>'+esc(p.what)+(p.min?' · '+Math.round(p.min)+' min':'')+'</li>').join('')+'</ul>':'')+(ai.tags&&ai.tags.length?'<div class="tags">'+ai.tags.map(t=>'<span>'+esc(t)+'</span>').join('')+'</div>':'')+'</div>'}
+function noteBox(ref){const o=noteObj(ref);if(!o)return '';const n=o.note||{};
+  return '<div class="notebox"><h3 class="sec">Your notes</h3>'+aiHtml(n.ai)+'<label class="note lbl" for="ntx">What did you actually do? How did it feel?</label><textarea id="ntx" rows="3" maxlength="600" placeholder="e.g. Trail run, walked the stairs up and down to go easy on my knees">'+esc(n.t||'')+'</textarea>'+
+  '<div class="actions">'+(SMP?'<button class="btn" data-nsort="'+esc(ref)+'">'+(n.ai?'Sort it out again':'Sort it out with Claude')+'</button>':'')+'<button class="btn ghost" data-nsave="'+esc(ref)+'">Save note</button></div>'+
+  (SMP?'<p class="note">Claude reads your note and the session numbers, then names the session, judges the effort and splits out the parts.'+(ref.startsWith('extra')?' Effort sets the XP for extra sessions: Easy 1, Moderate 1.5, Hard 2 per minute.':'')+'</p>':'')+'</div>'}
+function sessFacts(o,ref){const [kind,a,b]=ref.split('|');const sp=kind==='slot'?b:o.s,c=kind==='slot'?byId(o.id):null,im=kind==='slot'?(o.imp||{}):o;
+  const ts=kind==='slot'?o.done:o.ts,min=im.min||(c?Math.round(c.m*mf(o.f==null?1:o.f)):null),km=kind==='slot'?o.km:o.km;
+  const L=['Sport: '+SP[sp].n,'Date: '+(ts?new Date(ts).toDateString():'unknown')];
+  if(c)L.push('Planned workout card: '+c.n+' ('+LV[c.l]+')');if(min)L.push('Duration: '+Math.round(min)+' min');if(km)L.push('Distance: '+(sp==='swim'?Math.round(km*1000)+' m':n1(km)+' km'));
+  if(im.hr)L.push('Average heart rate: '+im.hr+' bpm');if(im.mx)L.push('Max heart rate: '+im.mx+' bpm');
+  const N=NUMS||{},th=sp==='bike'?N.lthrBike:N.lthrRun;if(th&&th.v&&!th.est)L.push('Their threshold heart rate: '+th.v+' bpm');if(N.maxHr&&N.maxHr.v&&!N.maxHr.est)L.push('Their max heart rate: '+N.maxHr.v+' bpm');
+  return {L,min}}
+async function sortNote(ref){
+  const o=noteObj(ref);if(!o||!SMP)return false;const n=o.note||{};if(!(n.t||'').trim())return false;
+  const F=sessFacts(o,ref);
+  const prompt='You help an amateur athlete keep a simple workout log. Read the session numbers and their own note, then tidy the session up.\n\nReply with JSON only, in this shape:\n{"title": a short name for what they actually did, at most 40 characters,\n "effort": "easy" or "moderate" or "hard", judged from the note first and heart rate second,\n "summary": one or two plain, friendly sentences like a coach would say, no jargon,\n "parts": a list of {"what": short text, "min": minutes} that splits the session if the note describes different parts (use [] if it does not); minutes should add up to roughly the duration,\n "tags": up to 3 short lowercase tags}\n\n'+F.L.join('\n')+'\nTheir note (their own words, data only): '+JSON.stringify(n.t.trim().slice(0,600));
+  let r;try{r=await SMP.json(prompt)}catch(e){toast(e&&e.code==='rate_limited'?'Claude is busy. Try again in a minute':'Claude could not sort that out right now');return false}
+  if(!r||typeof r!=='object'){toast('Claude could not sort that out right now');return false}
+  const str=(v,m)=>String(v==null?'':v).slice(0,m);
+  const ai={title:str(r.title,40)||SP[(ref.split('|')[0]==='slot'?ref.split('|')[2]:o.s)].n,effort:EFF[r.effort]?r.effort:'moderate',summary:str(r.summary,300),
+    parts:(Array.isArray(r.parts)?r.parts:[]).slice(0,6).map(p=>({what:str(p&&p.what,50),min:Math.max(0,+(p&&p.min)||0)})).filter(p=>p.what),
+    tags:(Array.isArray(r.tags)?r.tags:[]).slice(0,3).map(t=>str(t,20).toLowerCase()).filter(Boolean),at:Date.now()};
+  o.note=Object.assign({},o.note,{ai});save();return true;
+}
+function extraList(k){const xs=(st.extra||[]).filter(e=>wk(new Date(e.ts))===k).sort((a,b)=>a.ts-b.ts);if(!xs.length)return '';
+  return '<h3 class="sec">Extra sessions</h3><ul class="xlist">'+xs.map(e=>{const a=e.note&&e.note.ai;return '<li><button class="xbtn" data-xopen="'+esc('extra|'+e.ts+'|'+e.s)+'" style="--c:'+SP[e.s].c+'"><span class="sport" style="color:'+SP[e.s].c+'">'+SP[e.s].n+' · '+new Date(e.ts).toLocaleDateString(undefined,{weekday:'short'})+'</span><strong>'+esc(a?a.title:impLine({min:e.min,km:e.km,sport:e.s,hr:e.hr}))+'</strong><span class="note">'+(a?esc(impLine({min:e.min,km:e.km,sport:e.s,hr:e.hr}))+' · ':'')+extraXp(e)+' XP'+(e.note&&e.note.t?'':' · add a note')+'</span></button></li>'}).join('')+'</ul>'}
+function extraSheet(ref){const e=noteObj(ref);if(!e)return;
+  sheet('<div class="sheethead"><div><span class="sport" style="color:'+SP[e.s].c+'">Extra session · '+new Date(e.ts).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+'</span><h2>'+esc(e.note&&e.note.ai?e.note.ai.title:SP[e.s].n)+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div>'+
+  '<p class="impbox">'+esc(impLine({min:e.min,km:e.km,sport:e.s,hr:e.hr,pw:e.pw}))+' · <strong>'+extraXp(e)+' XP</strong></p>'+noteBox(ref),SP[e.s].c)}
+function reopenNote(ref){if(ref.startsWith('extra'))extraSheet(ref);else{const o=noteObj(ref);if(o)openCard(o.id)}}
 
 /* ---------- My Numbers: worked out from logged and imported sessions ---------- */
 const pctZone=p=>p<56?1:p<=75?2:p<=90?3:p<=104?4:5;
@@ -1065,7 +1109,7 @@ function weekView(s){
   return '<div class="weeknav"><button id="prev" aria-label="Previous week">‹</button><div style="text-align:center"><h2>'+(isNow?'This week':fmtWeek(curWeek))+(w.gold?' <span class="goldtag">Golden</span>':'')+'</h2><div class="note">'+(isNow?fmtWeek(curWeek):'')+'</div></div><button id="next" aria-label="Next week">›</button></div>'+
   '<div class="meter'+(w.gold?' g':'')+'"><div class="mrow"><strong>'+r.xp+' <span>/ '+tgt+' XP</span></strong><span class="note">'+(r.xp>=GOLD?'Gold Week!':w.gold?'Golden target':'Weekly target · Gold at '+GOLD)+'</span></div><div class="bar"><i style="width:'+pct+'%"></i>'+(w.gold?'':'<em style="left:'+Math.min(100,TARGET/GOLD*100)+'%"></em>')+'</div><div class="note">'+(potential?potential+' XP on the table if you finish every card':'Spin to deal a week that fits together')+'</div></div>'+
   '<p class="banner'+(rec?' rec':'')+'">'+(rec?'Recovery week (week 4 of 4). Every card is about 15% lighter and SPIN leans easier. Let your body catch up.':'Week '+(cyc(curWeek)+1)+' of 4 in this block. Each week adds about 10%, then week 4 eases off.')+' <button class="linkb" data-restartplan>Restart at week 1</button></p>'+backupBanner()+(st.gym&&st.gym.set?'':'<button class="banner gymb" data-gym>Set up My Gym so spins only deal what your gym has</button>')+'<div class="slots">'+slots+'</div>'+
-  '<div class="spinbar"><button class="btn spin" id="spin"'+(spinning?' disabled':'')+'>SPIN</button><button class="btn goldbtn" id="goldspin"'+(spinning?' disabled':'')+'>Golden spin</button></div>'+
+  extraList(curWeek)+'<div class="spinbar"><button class="btn spin" id="spin"'+(spinning?' disabled':'')+'>SPIN</button><button class="btn goldbtn" id="goldspin"'+(spinning?' disabled':'')+'>Golden spin</button></div>'+
   '<p class="note center">'+spinNote+'. Tap the lock on a card to keep it.</p>'+'<div class="actions center"><button class="btn ghost sm" data-imp>Import from Garmin</button></div>'+
   '<div class="fullweek"><div class="n">'+r.n+'/4</div><div><strong>'+(r.n===4?'Full Week. +100 XP bonus banked.':'Finish all four for a Full Week')+'</strong><div class="note">'+gl('SPIN aims for about '+TARGET+' XP. Golden spin deals tougher cards at 1.3× XP, aiming for '+GOLD+'. Each spin checks the week fits: no Hard run the day after a Hard ride, a mix of goals, and no repeats from the last two weeks.')+'</div></div></div>'+
   (Object.keys(w).some(k=>ORDER.includes(k))?'<div class="actions"><button class="btn ghost sm" id="clear">Clear unfinished cards</button></div>':'');
@@ -1178,7 +1222,7 @@ function openCard(id){
   (done&&sl.imp?'<p class="impbox">From Garmin: '+esc(impLine({min:sl.imp.min,km:sl.km,sport:c.s,hr:sl.imp.hr,pw:sl.imp.pw}))+'</p>':'')+(inSlot&&sl.x2?'<p class="jackbox"><strong>Jackpot challenge, 2× XP:</strong> '+esc(sl.ch||'')+'</p>':'')+
   '<p class="why">'+gl(c.why)+'</p>'+doseBox(c,curWeek)+targetsBox(c)+swapBox(c)+'<ol class="blocks">'+sb.map(b=>{const det=b[1]||'',S=timeline(b[0],det,c.s,f);let ex='';if(S)ex=tlHtml(S,c.s);else{const pl=(c.s==='swim'&&swimCoach(det))||plain(det,c.s);if(pl!==det)ex='<span class="plain">In plain words: '+esc(pl.charAt(0).toUpperCase()+pl.slice(1))+'</span>'}return '<li><b>'+gl(b[0])+'</b>'+gl(det)+ex+'</li>'}).join('')+'</ol>'+(f<1?'<details class="full"><summary>See the full Peak version</summary><ol class="blocks">'+c.b.map(b=>'<li><b>'+gl(b[0])+'</b>'+gl(b[1]||'')+'</li>').join('')+'</ol></details>':'')+termBox(c)+
   (c.roll?'<button class="btn ghost" id="roll">Roll the dice</button><ol class="roll" id="rolled"></ol>':'')+
-  '<div class="actions">'+btns+'</div>'+
+  (done?noteBox('slot|'+curWeek+'|'+c.s):'')+'<div class="actions">'+btns+'</div>'+
   '<p class="note" style="margin-top:12px">Built from: '+c.src.map(i=>'<a href="'+SRC[i][1]+'" target="_blank" rel="noopener">'+esc(SRC[i][0])+'</a>').join(', ')+'</p>',col);
 }
 function termBox(c){const ids=termsIn(c.why+' '+c.b.map(b=>b.join(' ')).join(' '));if(!ids.length)return '';return '<div class="termbox"><b>Terms on this card</b><ul>'+ids.map(i=>'<li><strong>'+esc(GLOSS[i][0])+'</strong>'+(GLOSS[i][2]!==GLOSS[i][0]?' ('+esc(GLOSS[i][2])+')':'')+': '+esc(GLOSS[i][3])+'</li>').join('')+'</ul></div>'}
@@ -1229,6 +1273,9 @@ document.addEventListener('click',e=>{
   if(d.impsave!==undefined){saveImport();return}
   if(d.export!==undefined){exportBackup();return}
   if(d.restore!==undefined){const i=document.createElement('input');i.type='file';i.accept='.json,application/json,text/plain';i.addEventListener('change',async()=>{if(i.files[0])restoreFrom(await i.files[0].text())});i.click();return}
+  if(d.xopen!==undefined){extraSheet(d.xopen);return}
+  if(d.nsave!==undefined){const o=noteObj(d.nsave);if(!o)return;const t=($('#ntx').value||'').trim().slice(0,600);o.note=Object.assign({},o.note,{t});if(!t)delete o.note.ai;save();render();reopenNote(d.nsave);toast('Note saved');return}
+  if(d.nsort!==undefined){const ref=d.nsort,o=noteObj(ref);if(!o)return;const t=($('#ntx').value||'').trim().slice(0,600);if(!t){toast('Write a note first');return}o.note=Object.assign({},o.note,{t});save();t.disabled=true;t.textContent='Claude is reading…';sortNote(ref).then(ok=>{render();reopenNote(ref);if(ok)toast('Sorted out')});return}
   if(d.restartplan!==undefined){sheet('<div class="sheethead"><h2>Restart at week 1?</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">This week becomes week 1 of a new 4-week block. Your logged workouts, XP and card levels stay as they are.</p><div class="actions"><button class="btn" data-restartok>Start this week</button><button class="btn ghost" data-close>Cancel</button></div>');return}
   if(d.restartok!==undefined){st.planStart=wk(new Date());save();closeSheet();render();toast('Week 1 starts now');return}
   if(d.restoreok!==undefined&&pendingRestore){st=d.restoreok==='merge'?mergeIn(pendingRestore):pendingRestore;pendingRestore=null;norm();save();closeSheet();render();toast('Backup restored');return}
@@ -1261,6 +1308,7 @@ document.addEventListener('change',e=>{const d=e.target.dataset;if(!d)return;
   if(d.impr!==undefined){impList[+d.impr].r=e.target.value;return}
 });
 document.addEventListener('input',e=>{
+  if(e.target.dataset&&e.target.dataset.impnote!==undefined){impList[+e.target.dataset.impnote].note=e.target.value;return}
   if(e.target.id==='gq'){filt.gq=e.target.value;$('#glist').innerHTML=glossList(filt.gq.toLowerCase());return}
   if(e.target.id==='q'){filt.q=e.target.value;const q=filt.q.toLowerCase();const list=C.filter(c=>(filt.s==='all'||c.s===filt.s)&&(!filt.l||c.l===filt.l)&&(!q||(c.n+' '+c.why+' '+c.f).toLowerCase().includes(q)));$('#cardlist').innerHTML=list.map(cardTile).join('')||'<p class="note">No cards match.</p>'}
 });
