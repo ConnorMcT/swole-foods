@@ -827,7 +827,9 @@ function parseCSV(txt,mi){
 let impList=[],impCsv=null,impMi=false;
 async function readImport(file){
   try{
-    const name=file.name.toLowerCase();let list;
+    let name=file.name.toLowerCase();let list;
+    if(!/\.(fit|gpx|tcx|csv)$/.test(name)){const b=new Uint8Array(await file.slice(0,400).arrayBuffer());const sig=String.fromCharCode(...b.slice(8,12));const head=new TextDecoder().decode(b);
+      name+=sig==='.FIT'?'.fit':/<gpx/i.test(head)?'.gpx':/TrainingCenterDatabase/i.test(head)?'.tcx':/,/.test(head)?'.csv':''}
     if(name.endsWith('.fit')){list=parseFIT(await file.arrayBuffer())}
     else{const txt=await file.text();
       if(name.endsWith('.gpx'))list=parseGPX(txt);else if(name.endsWith('.tcx'))list=parseTCX(txt);else if(name.endsWith('.csv')){impCsv=txt;list=parseCSV(txt,impMi)}else throw new Error('Use a .fit, .gpx, .tcx or .csv file')}
@@ -1222,7 +1224,7 @@ document.addEventListener('click',e=>{
   if(d.popclose!==undefined){$('#pop').remove();return}
   {const p=$('#pop');if(p)p.remove()}
   if(d.tab){view=d.tab;try{sessionStorage.setItem('td.tab',view)}catch(x){}history.replaceState(null,'','#'+view);closeSheet();render();scrollTo(0,0);return}
-  if(d.imp!==undefined){const i=document.createElement('input');i.type='file';i.accept='.fit,.gpx,.tcx,.csv';i.addEventListener('change',()=>{if(i.files[0])readImport(i.files[0])});i.click();return}
+  if(d.imp!==undefined){const i=document.createElement('input');i.type='file';i.addEventListener('change',()=>{if(i.files[0])readImport(i.files[0])});i.click();return}
   if(d.impmi!==undefined){impMi=d.impmi==='1';try{prepImport(parseCSV(impCsv,impMi))}catch(x){}return}
   if(d.impsave!==undefined){saveImport();return}
   if(d.export!==undefined){exportBackup();return}
