@@ -177,6 +177,7 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
 .gloss dt{font:700 20px "Barlow Condensed",sans-serif}.gloss dt span{font:500 14px Barlow,sans-serif;color:var(--mut)}.gloss dd{margin:2px 0 0;font-size:15px;color:var(--mut)}
 
 .bkb{border:1px solid var(--acc,#ff6b4a);color:var(--ink)}.bkb p{margin:0 0 8px}.bkb .actions{margin:0}
+.linkb{background:none;border:0;padding:4px 0;color:var(--acc);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;min-height:32px}
 .banner{display:block;width:100%;text-align:start;background:var(--bg2);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px;color:var(--mut);line-height:1.4}
 .banner.rec{background:#1d5a4f;color:var(--ink)}
 .gymb{color:var(--ink);border:1.5px dashed var(--acc);background:transparent}
@@ -727,7 +728,7 @@ C.forEach(c=>{c.eq=c.s==='swim'?(c.id==='sw17'?[]:['pool']):(CEQ[c.id]||'').spli
 const eqRow=k=>EQ.find(e=>e[0]===k)||[k,k];
 const missing=c=>st.gym&&st.gym.set?c.eq.filter(k=>!st.gym.have[k]):[];
 const usable=c=>missing(c).every(k=>eqRow(k)[2]);
-function progIdx(k){const ks=Object.keys(st.weeks).filter(x=>ORDER.some(s=>st.weeks[x][s])).sort();const s0=ks.length&&ks[0]<k?ks[0]:k;return Math.max(0,Math.round((parseD(k)-parseD(s0))/6048e5))}
+function progIdx(k){const ks=Object.keys(st.weeks).filter(x=>ORDER.some(s=>st.weeks[x][s]&&st.weeks[x][s].done)).sort();const s0=st.planStart||(ks.length&&ks[0]<k?ks[0]:k);return Math.max(0,Math.round((parseD(k)-parseD(s0))/6048e5))}
 const cyc=k=>progIdx(k)%4;
 const isRecovery=k=>cyc(k)===3;
 function levels(){const m={},all=[];for(const k of Object.keys(st.weeks))for(const s of ORDER){const sl=st.weeks[k][s];if(sl&&sl.done)all.push(sl)}all.sort((a,b)=>a.done-b.done);
@@ -1061,7 +1062,7 @@ function weekView(s){
   const spinNote=!spins?'First spin is free, then '+FREE_RESPINS+' free respins a week':left?left+' free respin'+(left>1?'s':'')+' left this week':'Respins cost '+RESPIN_COST+' XP each now';
   return '<div class="weeknav"><button id="prev" aria-label="Previous week">‹</button><div style="text-align:center"><h2>'+(isNow?'This week':fmtWeek(curWeek))+(w.gold?' <span class="goldtag">Golden</span>':'')+'</h2><div class="note">'+(isNow?fmtWeek(curWeek):'')+'</div></div><button id="next" aria-label="Next week">›</button></div>'+
   '<div class="meter'+(w.gold?' g':'')+'"><div class="mrow"><strong>'+r.xp+' <span>/ '+tgt+' XP</span></strong><span class="note">'+(r.xp>=GOLD?'Gold Week!':w.gold?'Golden target':'Weekly target · Gold at '+GOLD)+'</span></div><div class="bar"><i style="width:'+pct+'%"></i>'+(w.gold?'':'<em style="left:'+Math.min(100,TARGET/GOLD*100)+'%"></em>')+'</div><div class="note">'+(potential?potential+' XP on the table if you finish every card':'Spin to deal a week that fits together')+'</div></div>'+
-  '<p class="banner'+(rec?' rec':'')+'">'+(rec?'Recovery week (week 4 of 4). Every card is about 15% lighter and SPIN leans easier. Let your body catch up.':'Week '+(cyc(curWeek)+1)+' of 4 in this block. Each week adds about 10%, then week 4 eases off.')+'</p>'+backupBanner()+(st.gym&&st.gym.set?'':'<button class="banner gymb" data-gym>Set up My Gym so spins only deal what your gym has</button>')+'<div class="slots">'+slots+'</div>'+
+  '<p class="banner'+(rec?' rec':'')+'">'+(rec?'Recovery week (week 4 of 4). Every card is about 15% lighter and SPIN leans easier. Let your body catch up.':'Week '+(cyc(curWeek)+1)+' of 4 in this block. Each week adds about 10%, then week 4 eases off.')+' <button class="linkb" data-restartplan>Restart at week 1</button></p>'+backupBanner()+(st.gym&&st.gym.set?'':'<button class="banner gymb" data-gym>Set up My Gym so spins only deal what your gym has</button>')+'<div class="slots">'+slots+'</div>'+
   '<div class="spinbar"><button class="btn spin" id="spin"'+(spinning?' disabled':'')+'>SPIN</button><button class="btn goldbtn" id="goldspin"'+(spinning?' disabled':'')+'>Golden spin</button></div>'+
   '<p class="note center">'+spinNote+'. Tap the lock on a card to keep it.</p>'+'<div class="actions center"><button class="btn ghost sm" data-imp>Import from Garmin</button></div>'+
   '<div class="fullweek"><div class="n">'+r.n+'/4</div><div><strong>'+(r.n===4?'Full Week. +100 XP bonus banked.':'Finish all four for a Full Week')+'</strong><div class="note">'+gl('SPIN aims for about '+TARGET+' XP. Golden spin deals tougher cards at 1.3× XP, aiming for '+GOLD+'. Each spin checks the week fits: no Hard run the day after a Hard ride, a mix of goals, and no repeats from the last two weeks.')+'</div></div></div>'+
@@ -1226,6 +1227,8 @@ document.addEventListener('click',e=>{
   if(d.impsave!==undefined){saveImport();return}
   if(d.export!==undefined){exportBackup();return}
   if(d.restore!==undefined){const i=document.createElement('input');i.type='file';i.accept='.json,application/json,text/plain';i.addEventListener('change',async()=>{if(i.files[0])restoreFrom(await i.files[0].text())});i.click();return}
+  if(d.restartplan!==undefined){sheet('<div class="sheethead"><h2>Restart at week 1?</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">This week becomes week 1 of a new 4-week block. Your logged workouts, XP and card levels stay as they are.</p><div class="actions"><button class="btn" data-restartok>Start this week</button><button class="btn ghost" data-close>Cancel</button></div>');return}
+  if(d.restartok!==undefined){st.planStart=wk(new Date());save();closeSheet();render();toast('Week 1 starts now');return}
   if(d.restoreok!==undefined&&pendingRestore){st=d.restoreok==='merge'?mergeIn(pendingRestore):pendingRestore;pendingRestore=null;norm();save();closeSheet();render();toast('Backup restored');return}
   if(d.fanclose!==undefined){const f=$('.fan');if(f)f.remove();return}
   if(d.sv){filt.sv=d.sv;render();return}
