@@ -615,7 +615,7 @@ function art(r,h){
 
 /* ---------- derived stats ---------- */
 function weekInfo(k){
-  const w=peekW(k),r=w.rid&&byId(w.rid),eaten=(w.eaten||[]).filter(Boolean).length;
+  const w=peekW(k),r=w.rid&&byId(w.rid),eaten=(w.eaten||[]).slice(0,5).filter(Boolean).length;
   const res={r,eaten,stamps:new Array(12).fill(false),prog:new Array(12).fill(0),lines:0,black:false,xp:0,shopDone:false,prepDone:!!w.prepped};
   if(!r)return res;
   const p=portion(r);
