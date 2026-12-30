@@ -886,7 +886,9 @@ const DD=key=>st.day[key]=st.day[key]||{};
 const peekD=key=>st.day[key]||{};
 const fmtT2=ts=>new Date(ts).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 const evOn=key=>(st.ev||[]).filter(e=>ymd(new Date(e.ts))===key).sort((a,b)=>a.ts-b.ts);
-function dinnerOf(key){const d=parseD(key),dow=d.getDay(),w=peekW(sunday(d)),r=w.rid&&byId(w.rid);return {dow,r,ate:!!(dow<=4&&r&&w.eaten&&w.eaten[dow])}}
+function dinnerOf(key){const d=parseD(key),dow=d.getDay(),w=peekW(sunday(d)),rb=w.ridBefore,old=rb&&dow<rb.to,rid=old?rb.rid:w.rid,r=rid&&byId(rid),E=w.eaten||[];
+  /* Fri/Sat: a leftover portion of a prepped batch can still be tapped */
+  const left=dow>4&&r&&!old&&w.prepped&&E.filter((x,i)=>x&&i!==dow&&(!rb||i>=rb.to)).length<(r.serves||5),ok=!!r&&(dow<=4||!!left);return {dow,r,ok,left:!!left,ate:!!(ok&&E[dow])}}
 function sleepFor(key){
   const ev=st.ev||[],dayEv=evOn(key);
   let wake=dayEv.find(e=>e.t==='wake')||dayEv.find(e=>e.t==='estw')||dayEv.find(e=>e.t==='back'&&new Date(e.ts).getHours()<12);
@@ -995,7 +997,7 @@ function dayView(){
   /* eat */
   const din=I.din,dn=din.r?din.r.n:'';
   h+='<h2 class="sec">Ate</h2><div class="qgrid">'+
-    (din.dow<=4&&din.r?tb('data-qdin="1"',din.ate,'Prep dinner',esc(dn)):'<div class="qb dis"><b>Prep dinner</b><span>'+(din.dow>4?'Free night: use +/− Calories':'No recipe this week')+'</span></div>')+
+    (din.ok?tb('data-qdin="1"',din.ate,din.left?'Leftover prep dinner':'Prep dinner',esc(dn)):'<div class="qb dis"><b>Prep dinner</b><span>'+(din.dow>4?'Free night: use +/− Calories':'No recipe this week')+'</span></div>')+
     tb('data-qsm="1"',dd.sm,'Smoothie',r0(smoothieFor(key).k)+' kcal · '+r0(smoothieFor(key).p)+' g protein')+
     '<div class="eggwrap"><button class="qb egg'+(dd.eggs?' on':'')+'" data-egg="1" aria-label="Add an egg, '+(dd.eggs||0)+' so far"><b>🐣 Eggs</b><span><em>'+(dd.eggs||0)+'</em> · tap to add one</span></button>'+(dd.eggs?'<button class="undo" data-egg="-1" aria-label="Undo one egg">Undo</button>':'')+'</div>'+
     coffeeBox(key,dd)+'<div class="eggwrap"><button class="qb sun'+(dd.vd?' on':'')+'" data-vd="1" aria-pressed="'+!!dd.vd+'" aria-label="'+(dd.vd?'Vitamin D taken':'Log vitamin D, 1000 IU')+'"><b>🌻 Vitamin D</b><span>'+(dd.vd?'Taken '+fmtT2(dd.vd):'1000 IU · tap when taken')+'</span></button>'+(dd.vd?'<button class="undo" data-vdundo="1" aria-label="Undo vitamin D">Undo</button>':'')+'</div>'+coffeeForm(key,dd)+'</div>'+smoothieBox(key)+lunchBox(key,dd);
@@ -1104,7 +1106,7 @@ function timeToTs(v,key,mustBePast){const [H,M]=String(v).split(':').map(Number)
 function dayClick(d){
   if(wrapClick(d))return true;
   const key=ymd(logDate()),dd=()=>DD(key);const done=()=>{save();acted=true;render();checkDayBadges()};
-  if(d.qdin){const x=dinnerOf(key);if(!x.r||x.dow>4)return true;const w=W(sunday(parseD(key)));w.eaten[x.dow]=w.eaten[x.dow]?null:Date.now();done();if(w.eaten[x.dow])toast('Dinner logged · counts toward Clean 5 too');return true}
+  if(d.qdin){const x=dinnerOf(key);if(!x.ok)return true;const w=W(sunday(parseD(key)));w.eaten[x.dow]=w.eaten[x.dow]?null:Date.now();done();if(w.eaten[x.dow])toast('Dinner logged · counts toward Clean 5 too');return true}
   if(d.qsm){dd().sm=!dd().sm;done();return true}
   if(d.vd){if(dd().vd){toast('Already logged at '+fmtT2(dd().vd));return true}dd().vd=logOff===0?Date.now():timeToTs('08:00',key,false);done();const b=$('[data-vd]');if(b)sunBurst(b);toast('🌻 Vitamin D logged');return true}
   if(d.cofopen){cofOpen=!cofOpen;acted=true;render();return true}
@@ -1143,8 +1145,6 @@ function dayClick(d){
   if(d.bkdonesave){const b=curBook();if(b){if(!starVal.bkrate){toast('Give it a star rating');return true}if(b.total&&bookPage(b)<b.total)b.log.push({d:key,p:b.total});b.done={d:key,rating:starVal.bkrate,liked:($('#bkLike')||{}).value.trim().slice(0,500)};st.curBook=null;dayForm=null;done();toast('Book finished · +'+DX.book+' XP')}return true}
   return false;
 }
-function bookPageSubmit(){const b=curBook(),v=Math.round(+($('#bkP')||{}).value);if(!b||!(v>0)){toast('Enter the page you are on');return}const key=ymd(logDate());const prev=bookPage(b);
-  const L=b.log;const last=L[L.length-1];if(last&&last.d===key)last.p=v;else L.push({d:key,p:v});save();acted=true;render();checkDayBadges();toast(v>prev?'+'+(v-prev)+' pages':'Page saved')}
 function wrapEntry(){return ''}function wrapClick(){return false}
 
 async function refix(id){
@@ -1350,6 +1350,11 @@ function mergeSt(cur,bk){
   o.cofFav=o.cofFav||[];(bk.cofFav||[]).forEach(x=>{if(x&&!o.cofFav.some(y=>y.name===x.name))o.cofFav.push(x)});
   o.custom=o.custom||[];(bk.custom||[]).forEach(r=>{if(r&&!o.custom.some(x=>x.id===r.id))o.custom.push(r)});
   o.lastExport=Math.max(+o.lastExport||0,+bk.lastExport||0)||undefined;
+  /* one-off fixes sent in a restore file: drop named log entries, set a week's recipe */
+  const fx=bk.fix||{};(fx.dropLog||[]).forEach(id=>Object.keys(o.log).forEach(a=>{o.log[a]=(o.log[a]||[]).filter(e=>e.id!==id);if(!o.log[a].length)delete o.log[a]}));
+  Object.entries(fx.weekSet||{}).forEach(([k,v])=>{if(!v||!v.rid)return;const w=o.weeks[k]=o.weeks[k]||{rid:null,shop:{},steps:{},prepped:null,eaten:[null,null,null,null,null]};w.eaten=w.eaten||[null,null,null,null,null];
+    if(w.rid&&w.rid!==v.rid){if(v.from&&w.eaten.slice(0,v.from).some(Boolean))w.ridBefore={rid:w.rid,to:v.from};else delete w.ridBefore;for(let i=v.from||0;i<7;i++)w.eaten[i]=w.eaten[i]||null;w.shop={};w.steps={};w.prepped=null}
+    w.rid=v.rid;if(v.prepped&&!w.prepped)w.prepped=v.prepped;Object.entries(v.eaten||{}).forEach(([i,t])=>{if(!w.eaten[i])w.eaten[i]=t})});
   return o;
 }
 function restoreSheet(){sheet('<div class="sheethead"><h2>Restore</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Choose a backup file, or paste the backup text.</p><div class="actions" style="margin-top:0"><button class="btn ghost" data-rpick>Choose file</button></div><textarea id="rtx" rows="6" placeholder="Paste backup text here" style="margin-top:10px"></textarea><div class="actions"><button class="btn" data-rpaste>Restore from text</button></div>')}
@@ -1460,7 +1465,7 @@ document.addEventListener('click',e=>{
   if(d.restore!=null){restoreSheet();return}
   if(d.rpick!=null){$('#rfile').click();return}
   if(d.rpaste!=null){restoreFrom($('#rtx').value);return}
-  if((d.restoreok!=null||d.restoremerge!=null)&&pendingRestore){st=d.restoremerge!=null?mergeSt(st,pendingRestore):pendingRestore;pendingRestore=null;norm();save();
+  if((d.restoreok!=null||d.restoremerge!=null)&&pendingRestore){st=(d.restoremerge!=null||pendingRestore.fix)?mergeSt(st,pendingRestore):pendingRestore;pendingRestore=null;norm();save();
     if(pendingTD&&!tdState()&&!shellRestore){try{localStorage.setItem('trainingDeck.v1',JSON.stringify(pendingTD));const fr=window.parent!==window&&window.parent.document.getElementById('workouts');if(fr)fr.contentWindow.location.reload()}catch(e){}}
     pendingTD=null;closeSheet();acted=true;render();checkDayBadges&&checkDayBadges();toast('Backup restored');return}
   if(d.exportall!=null){exportAll();return}
