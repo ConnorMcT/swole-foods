@@ -1189,7 +1189,7 @@ function recipesView(){
 }
 function jazzBox(r){
   if(!isJz(r))return '';const b=byId(r.base),pb=b&&portion(b),p=portion(r);
-  return '<div class="privacy" style="border:1.5px solid var(--acc);margin:8px 0"><p style="color:var(--ink)">🎷 '+esc(r.blurb||'')+(r.gain&&r.gain.length?' Lights up '+r.gain.length+' more Bingo square'+(r.gain.length>1?'s':'')+': '+esc(r.gain.join(', '))+'.':'')+(pb?' '+(p[0]>=pb[0]?'+':'')+r0(p[0]-pb[0])+' kcal and '+(p[4]>=pb[4]?'+':'')+r0(p[4]-pb[4])+' g fibre a portion.':'')+' The 🎷 steps in the method show where each move goes.</p>'+(b?'<div class="actions" style="margin-top:6px"><button class="btn ghost sm" data-rec="'+b.id+'">See the original: '+esc(b.n)+'</button></div>':'')+'</div>';
+  return '<div class="privacy" style="border:1.5px solid var(--acc);margin:8px 0"><p style="color:var(--ink)">🎷 '+(r.gain&&r.gain.length?'Lights up '+r.gain.length+' more Bingo square'+(r.gain.length>1?'s':'')+': '+esc(r.gain.join(', '))+'.':'')+(pb?' '+(p[0]>=pb[0]?'+':'')+r0(p[0]-pb[0])+' kcal and '+(p[4]>=pb[4]?'+':'')+r0(p[4]-pb[4])+' g fibre a portion.':'')+' The 🎷 steps in the method show where each move goes.</p>'+(b?'<div class="actions" style="margin-top:6px"><button class="btn ghost sm" data-rec="'+b.id+'">See the original: '+esc(b.n)+'</button></div>':'')+'</div>';
 }
 let sheetSlow=false;
 function recipeSheet(id,keep){
