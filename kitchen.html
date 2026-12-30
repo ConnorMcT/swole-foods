@@ -1205,9 +1205,9 @@ function wxData(mode,start){
   /* dinners: a prep week (Sunday key) belongs to the period holding its Thursday */
   const kWeeks=Object.keys(st.weeks||{}).filter(k=>inR(addDays(k,4))).sort();
   let kXp=0,clean=0,lines=0,black=0;const stamps=new Set(),recs=[];
-  kWeeks.forEach(k=>{const i=weekInfo(k);if(!i.r)return;kXp+=i.xp;if(i.eaten===5)clean++;lines+=i.lines;if(i.black)black++;i.stamps.forEach((s,j)=>{if(s)stamps.add(j)});recs.push({r:i.r,eaten:i.eaten,rate:st.rated&&st.rated[i.r.id]||0})});
+  let left=0;kWeeks.forEach(k=>{const i=weekInfo(k);if(!i.r)return;const E=(st.weeks[k].eaten||[]),e5=E.slice(0,5).filter(Boolean).length;left+=E.slice(5).filter(Boolean).length;kXp+=i.xp;if(e5===5)clean++;lines+=i.lines;if(i.black)black++;i.stamps.forEach((s,j)=>{if(s)stamps.add(j)});recs.push({r:i.r,eaten:e5,rate:st.rated&&st.rated[i.r.id]||0})});
   const ate={};let dinners=0;recs.forEach(x=>{dinners+=x.eaten;if(x.eaten)ate[x.r.n]=(ate[x.r.n]||0)+x.eaten});
-  D.k={xp:kXp,clean,lines,black,stamps:[...stamps].map(j=>NUT[j][2]),recs,dinners,weeks:kWeeks.length,fav:Object.entries(ate).sort((x,y)=>y[1]-x[1])[0]};
+  D.k={xp:kXp,left,clean,lines,black,stamps:[...stamps].map(j=>NUT[j][2]),recs,dinners,weeks:kWeeks.length,fav:Object.entries(ate).sort((x,y)=>y[1]-x[1])[0]};
   /* my day */
   const I={};days.forEach(k=>I[k]=dayInfo(k));const L=days.filter(k=>I[k].logged),avg=f=>L.length?L.reduce((x,k)=>x+f(I[k]),0)/L.length:0;
   const cnt=f=>days.filter(k=>f(I[k])).length,sum=f=>days.reduce((x,k)=>x+f(I[k]),0);
@@ -1268,7 +1268,7 @@ function wxSlides(D,P){
   if(k.recs.length||k.dinners){const rr=k.recs.map(x=>'<li>🥘 <b>'+esc(x.r.n)+'</b> '+x.eaten+'/5'+(x.rate?' · '+'★'.repeat(x.rate):'')+'</li>').join('');
     S.push({bg:'linear-gradient(165deg,#0b2a12,#1f5a2a 60%,#8fe08a 150%)',h:'<p class="wxk">🌲 The kitchen</p><h2 class="wxh">'+wxNum(k.dinners)+' prepped dinner'+(k.dinners===1?'':'s')+'</h2><p class="wxs">'+(wk?(k.recs[0]?'This week’s pot: '+esc(k.recs[0].r.n):''):k.recs.length+' Sunday prep'+(k.recs.length>1?'s':''))+'</p>'+
       (wk?'':'<ul class="wxlist">'+rr+'</ul>')+'<div class="wxg">'+wxTile(k.clean,'Clean 5'+(wk?'':' weeks'),'#ff6b4a')+wxTile(k.lines,'Bingo lines','#ffd36b')+wxTile(k.stamps.length+'<small>/12</small>','nutrients stamped','#8fe08a')+'</div>'+
-      (k.stamps.length?'<div class="wxchips">'+k.stamps.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')})}
+      (k.left?'<p class="wxl">🍱 Plus '+k.left+' leftover portion'+(k.left>1?'s':'')+' on a free night</p>':'')+(k.stamps.length?'<div class="wxchips">'+k.stamps.map(x=>'<span>'+esc(x)+'</span>').join('')+'</div>':'')})}
   /* fuel */
   if(d.logged){S.push({bg:'linear-gradient(165deg,#2a1a00,#7a5200 60%,#f7d046 150%)',h:'<p class="wxk">🍌 Fuel</p><h2 class="wxh">'+wxNum(Math.round(d.prot))+' g</h2><p class="wxs">average protein a day · target '+d.protT+' g'+(P&&P.d.logged?' '+arrow(d.prot,P.d.prot,' g'):'')+'</p>'+
     '<div class="wxg">'+wxTile(d.protDays+'<small>/'+D.days.length+'</small>','days on protein target','#8fe08a')+wxTile(r0(d.kcal),'kcal a day (avg budget '+r0(d.budget)+')','#ffd36b')+wxTile(d.sugDays+'<small>/'+D.days.length+'</small>','days under '+d.sugT+' g added sugar','#ff9ec4')+wxTile(n1w(d.sug)+' <small>g</small>','added sugar a day','#ff9ec4')+'</div>'+
