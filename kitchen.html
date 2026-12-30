@@ -1145,6 +1145,8 @@ function dayClick(d){
   if(d.bkdonesave){const b=curBook();if(b){if(!starVal.bkrate){toast('Give it a star rating');return true}if(b.total&&bookPage(b)<b.total)b.log.push({d:key,p:b.total});b.done={d:key,rating:starVal.bkrate,liked:($('#bkLike')||{}).value.trim().slice(0,500)};st.curBook=null;dayForm=null;done();toast('Book finished · +'+DX.book+' XP')}return true}
   return false;
 }
+function bookPageSubmit(){const b=curBook(),v=Math.round(+($('#bkP')||{}).value);if(!b||!(v>0)){toast('Enter the page you are on');return}const key=ymd(logDate());const prev=bookPage(b);
+  const L=b.log;const last=L[L.length-1];if(last&&last.d===key)last.p=v;else L.push({d:key,p:v});save();acted=true;render();checkDayBadges();toast(v>prev?'+'+(v-prev)+' pages':'Page saved')}
 function wrapEntry(){return ''}function wrapClick(){return false}
 
 async function refix(id){
