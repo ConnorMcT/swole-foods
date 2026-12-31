@@ -1030,34 +1030,48 @@ function pvClock(){const p=pv(),b=p&&p.last?new Date(p.last):null;if(!b||isNaN(b
 /* the page behind press and hold */
 const pvPct=(h,hl)=>{const v=(1-Math.pow(.5,Math.max(0,h)/hl))*100;return v>=99.9?'99.9%+':(Math.floor(v*10)/10)+'%'};
 function pvBar(l,h,hl){return '<div class="mb"><span>'+esc(l)+'</span><span class="hb"><i style="width:'+Math.min(100,(1-Math.pow(.5,Math.max(0,h)/hl))*100)+'%;background:var(--veg)"></i></span><b>'+pvPct(h,hl)+'</b></div>'}
-function pvPage(){
+const pvSec=t=>'<h3 class="sec">'+esc(t)+'</h3>',pvList=(t,L)=>'<details><summary>'+esc(t)+'</summary><ul class="pvl">'+L+'</ul></details>';
+const pvNow=g=>'<div class="totals"><b style="font-size:18px">'+esc(g.h.now)+'</b><p class="note" style="margin:0;font-size:14.5px">'+esc(g.nowText)+'</p><div id="pvT" class="pvt" role="timer" hidden></div><button class="btn" data-pvtimer="1">Start '+(g.mins||5)+' minute timer</button><ul class="pvl">'+g.quick.map(q=>'<li><b>'+esc(q[0])+'</b> '+esc(q[1])+'</li>').join('')+'</ul></div>';
+/* marks are [hours, title, text] */
+function pvMarks(g,h,going){let nx=false;return pvSec(g.h.marks)+(g.marksNote?'<p class="note" style="margin:0 0 8px">'+esc(g.marksNote)+'</p>':'')+'<div style="display:grid;gap:8px">'+g.marks.map(m=>{const got=going&&h>=m[0],next=!got&&!nx;if(next)nx=true;const left=m[0]-Math.max(0,h||0);
+  return '<div class="pvm'+(got?' got':'')+(next?' nx':'')+'"><i aria-hidden="true">'+(got?'✓':'')+'</i><div><b>'+esc(m[1])+'</b><p>'+esc(m[2])+'</p>'+(next&&going?'<p style="color:var(--gold)">In about '+(left>=24?pl(Math.ceil(left/24),'day'):pl(Math.ceil(left),'hour'))+'</p>':'')+'</div></div>'}).join('')+'</div>'}
+const pvEnds=g=>pvList(g.h.watch,g.watch.map(q=>'<li>'+esc(q)+'</li>').join(''))+pvList(g.h.help,g.help.map(q=>'<li>'+esc(q[0])+(q[1]&&/^(https:|tel:)/.test(q[1])?' <a href="'+esc(q[1])+'" target="_blank" rel="noopener">'+esc(q[2])+'</a>':'')+'</li>').join(''));
+const pvSrc=g=>pvList('Sources',g.src.map(q=>'<li><a href="'+esc(/^https:/.test(q[1])?q[1]:'#')+'" target="_blank" rel="noopener">'+esc(q[0])+'</a></li>').join(''));
+const pvTiles=w=>{const n=pvStreak(w);return '<div class="tiles">'+[[n,'streak'],[Math.max(n,pvBest(w)),'best streak'],[Object.keys(st.day||{}).filter(k=>pvOn(w,k)).length,'days in total']].map(t=>'<div><strong>'+t[0]+'</strong><span>'+t[1]+'</span></div>').join('')+'</div>'};
+/* second button: goes by days tapped in a row, no clock */
+function pvPageB(){const p=pv();if(!p)return;const x=p.b,g=p.g2,n=pvStreak('b'),tdy=ymd(new Date()),soon=x.from&&tdy<x.from,dn=n+(pvOn('b',tdy)?0:1);
+  let s='<div class="sheethead"><div><span class="tag">'+(soon?'Starts '+pvD(x.from).toLocaleDateString(undefined,{month:'short',day:'numeric'}):pl(n,'day')+' in a row')+'</span><h2 aria-label="Your page">'+esc(x.e)+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div>';
+  if(g)s+=pvNow(g)+'<h3 class="sec">'+esc(g.h.tip)+(soon?'':'<span class="note">Day '+dn+'</span>')+'</h3><div class="totals"><p style="margin:0">'+esc(soon?g.pre:g.tips[(dn-1)%g.tips.length])+'</p></div>'+pvMarks(g,n*24,!soon)+pvEnds(g);
+  else s+='<p class="why">Your own page is not on this phone yet. Load its file with ⚙, then Restore.</p>';
+  s+=pvTiles('b')+(g?'<p class="note">'+esc(g.slip)+'</p>'+pvSrc(g):'');sheet(s,'var(--veg)')}
+let pvW='a';
+function pvPage(w){
+  pvW=w||'a';if(pvW==='b'){pvPageB();return}
   const p=pv();if(!p)return;const x=p.a,g=p.g,now=new Date(),ck=pvClock(),t0=ck&&ck.t0,ok=!!ck,h=ok?(now-t0)/36e5:null,going=ok&&h>=0;
-  const n=pvStreak('a'),best=Math.max(n,pvBest('a')),H=g&&g.h||{};
+  const H=g&&g.h||{};
   let s='<div class="sheethead"><div><span class="tag">'+(going?pl(Math.floor(h/24),'day')+' '+Math.floor(h%24)+' h'+(g?' · '+pvPct(h,g.clear[0][1])+' cleared':''):ok?'Starts '+t0.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Set your start time below')+'</span><h2 aria-label="Your page">'+esc(x.e)+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div>';
   if(ck&&ck.miss){const td=ck.miss===ymd(now),dn=td?'Today':parseD(ck.miss).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});s+='<div class="totals" style="margin-bottom:10px;border:1.5px solid var(--gold)"><p style="margin:0">'+(td?'Today’s tap was undone, so the clock restarted.':dn+' wasn’t tapped, so the clock restarted at midnight after it.')+'</p><button class="btn gold sm" data-pvfix="'+ck.miss+'">'+(td?'Bring it back':'I just forgot, mark it')+'</button></div>'}
   if(g){
-    s+='<div class="totals"><b style="font-size:18px">'+esc(H.now)+'</b><p class="note" style="margin:0;font-size:14.5px">'+esc(g.nowText)+'</p><div id="pvT" class="pvt" role="timer" hidden></div><button class="btn" data-pvtimer="1">Start '+(g.mins||5)+' minute timer</button><ul class="pvl">'+g.quick.map(q=>'<li><b>'+esc(q[0])+'</b> '+esc(q[1])+'</li>').join('')+'</ul></div>';
+    s+=pvNow(g);
     const dn=going?Math.floor(h/24)+1:0,tip=going?g.tips[(dn-1)%g.tips.length]:g.pre;
     s+='<h3 class="sec">'+esc(H.tip)+(going?'<span class="note">Day '+dn+'</span>':'')+'</h3><div class="totals"><p style="margin:0">'+esc(tip)+'</p></div>';
     s+='<h3 class="sec">'+esc(H.clear)+'</h3><div class="totals">'+g.clear.map(c=>pvBar(c[0],h||0,c[1])).join('')+'<p class="note" style="margin:0">'+esc(g.clearNote)+'</p><details style="margin:0;background:none;padding:0"><summary>Day by day</summary><div style="display:grid;gap:6px">'+[1,2,3,4,5,6,7].map(i=>pvBar('Day '+i,i*24,g.clear[g.clear.length-1][1])).join('')+'</div><p class="note">'+esc(g.dayNote)+'</p></details></div>';
-    let nx=false;s+='<h3 class="sec">'+esc(H.marks)+'</h3><div style="display:grid;gap:8px">'+g.marks.map(m=>{const got=going&&h>=m[0],next=!got&&!nx;if(next)nx=true;const left=m[0]-Math.max(0,h||0);return '<div class="pvm'+(got?' got':'')+(next?' nx':'')+'"><i aria-hidden="true">'+(got?'✓':'')+'</i><div><b>'+esc(m[1])+'</b><p>'+esc(m[2])+'</p>'+(next&&going?'<p style="color:var(--gold)">In about '+(left>=48?Math.ceil(left/24)+' days':pl(Math.ceil(left),'hour'))+'</p>':'')+'</div></div>'}).join('')+'</div>';
-    s+='<details><summary>'+esc(H.watch)+'</summary><ul class="pvl">'+g.watch.map(q=>'<li>'+esc(q)+'</li>').join('')+'</ul></details>';
-    s+='<details><summary>'+esc(H.help)+'</summary><ul class="pvl">'+g.help.map(q=>'<li>'+esc(q[0])+(q[1]&&/^(https:|tel:)/.test(q[1])?' <a href="'+esc(q[1])+'" target="_blank" rel="noopener">'+esc(q[2])+'</a>':'')+'</li>').join('')+'</ul></details>';
+    s+=pvMarks(g,h,going)+pvEnds(g);
   }else s+='<p class="why">Your own page is not on this phone yet. Load its file with ⚙, then Restore.</p>';
-  s+='<div class="tiles"><div><strong>'+n+'</strong><span>streak</span></div><div><strong>'+best+'</strong><span>best streak</span></div><div><strong>'+Object.keys(st.day||{}).filter(k=>pvOn('a',k)).length+'</strong><span>days in total</span></div></div>';
+  s+=pvTiles('a');
   s+='<details'+(ok?'':' open')+'><summary>Change the start time</summary><p class="note">'+esc(g&&g.slip||'The clock on this page counts from here.')+'</p><input type="datetime-local" id="pvLast" aria-label="Start time" value="'+esc(p.last||'')+'"><div class="actions"><button class="btn sm" data-pvlast="save">Save</button><button class="btn ghost sm" data-pvlast="now">Set to now</button></div></details>';
-  if(g)s+='<details><summary>Sources</summary><ul class="pvl">'+g.src.map(q=>'<li><a href="'+esc(/^https:/.test(q[1])?q[1]:'#')+'" target="_blank" rel="noopener">'+esc(q[0])+'</a></li>').join('')+'</ul></details>';
+  if(g)s+=pvSrc(g);
   sheet(s,'var(--veg)')}
 let pvTick=0;
-function pvTimer(){const g=pv().g,end=Date.now()+(g.mins||5)*6e4,el=$('#pvT'),b=$('[data-pvtimer]');clearInterval(pvTick);el.hidden=false;b.textContent='Start again';
+function pvTimer(){const g=pvW==='b'?pv().g2:pv().g,end=Date.now()+(g.mins||5)*6e4,el=$('#pvT'),b=$('[data-pvtimer]');clearInterval(pvTick);el.hidden=false;b.textContent='Start again';
   const f=()=>{if(!el.isConnected){clearInterval(pvTick);return}const l=Math.max(0,Math.ceil((end-Date.now())/1000)),t=((g.mins||5)*60-l)%12;if(!l){clearInterval(pvTick);el.innerHTML='<strong>Done</strong><span>'+esc(g.done)+'</span>';return}
     el.innerHTML='<strong>'+Math.floor(l/60)+':'+pad(l%60)+'</strong><span>'+(t<5?'Breathe in through your nose':'Breathe out slowly')+'</span>'};f();pvTick=setInterval(f,500)}
 function pvEdit(){const p=pv()||PV0;const row=(w,l,x,dk,dl)=>'<h3 style="font-size:20px;margin-top:8px">'+l+'</h3><div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px"><label>Emoji<input id="pv_'+w+'e" maxlength="8" value="'+esc(x.e||'')+'"></label>'+(w==='c'?'<label>Name<input id="pv_cn" maxlength="24" value="'+esc(x.n||'')+'"></label>':'<div class="chips" style="margin:0;align-items:end">'+PVE.map(e=>'<button type="button" class="chip" data-pvemo="'+w+'" data-v="'+e+'" aria-label="Use '+e+'">'+e+'</button>').join('')+'</div>')+'</div><label>'+dl+'<input type="date" id="pv_'+w+'d" value="'+esc(x[dk]||'')+'"></label>';
-  sheet('<div class="sheethead"><h2>Streaks</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Pick any emoji, or tap one to use it. Only the emoji shows. Press and hold the first button to open its page.</p><div class="form">'+row('a','First button',p.a||PV0.a,'from','First day (optional)')+row('b','Second button',p.b||PV0.b,'from','First day (optional)')+row('c','Day counter',p.c||PV0.c,'d','Counting from')+'</div><div class="actions"><button class="btn" data-pvsave="1">Save</button></div>')}
-function pvMerge(cur,inc){if(!inc||typeof inc!=='object')return cur;const o=Object.assign({},PV0,inc,cur||{});if(inc.g&&(!cur||!cur.g||(+inc.g.v||0)>=(+cur.g.v||0)))o.g=inc.g;return o}
+  sheet('<div class="sheethead"><h2>Streaks</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Pick any emoji, or tap one to use it. Only the emoji shows. Press and hold a button to open its page.</p><div class="form">'+row('a','First button',p.a||PV0.a,'from','First day (optional)')+row('b','Second button',p.b||PV0.b,'from','First day (optional)')+row('c','Day counter',p.c||PV0.c,'d','Counting from')+'</div><div class="actions"><button class="btn" data-pvsave="1">Save</button></div>')}
+function pvMerge(cur,inc){if(!inc||typeof inc!=='object')return cur;const o=Object.assign({},PV0,inc,cur||{});['g','g2'].forEach(k=>{if(inc[k]&&(!cur||!cur[k]||(+inc[k].v||0)>=(+cur[k].v||0)))o[k]=inc[k]});return o}
 function pvClick(d){
   if(d.pv){pvTap(d.pv,ymd(logDate()));return true}
-  if(d.pvopen){pvPage();return true}
+  if(d.pvopen){pvPage(d.pvopen);return true}
   if(d.pvfix){const x=DD(d.pvfix);x.ma=Date.now();delete x.xa;save();acted=true;render();checkDayBadges();pvPage();toast('Marked. Your count is back');return true}
   if(d.pvemo){const i=$('#pv_'+d.pvemo+'e');if(i)i.value=d.v;return true}
   if(d.pvedit){pvEdit();return true}
@@ -1066,7 +1080,7 @@ function pvClick(d){
   if(d.pvsave){const v=i=>(($('#pv_'+i)||{}).value||'').trim(),p=Object.assign({},PV0,pv()||{});['a','b'].forEach(w=>p[w]={e:v(w+'e')||p[w].e,n:p[w].n||'',from:v(w+'d')});p.c={e:v('ce'),n:v('cn'),d:v('cd')};st.priv=p;save();closeSheet();acted=true;render();return true}
   return false}
 (function(){let t=0,x=0,y=0,held=false;const off=()=>{clearTimeout(t);t=0};
-  document.addEventListener('pointerdown',e=>{held=false;off();const b=e.target.closest&&e.target.closest('[data-pv="a"]');if(!b)return;x=e.clientX;y=e.clientY;t=setTimeout(()=>{t=0;held=true;pvPage()},550)});
+  document.addEventListener('pointerdown',e=>{held=false;off();const b=e.target.closest&&e.target.closest('[data-pv]');if(!b)return;const w=b.dataset.pv;x=e.clientX;y=e.clientY;t=setTimeout(()=>{t=0;held=true;pvPage(w)},550)});
   document.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x,e.clientY-y)>12)off()});
   ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>{off();if(held)setTimeout(()=>{held=false},400)}));
   document.addEventListener('click',e=>{if(held){held=false;e.stopPropagation();e.preventDefault()}},true);
@@ -1114,7 +1128,7 @@ function dayView(){
   h+=pvBox(key);
   /* stats */
   h+='<h2 class="sec">Stats</h2><div class="tiles">'+
-    [[S.avgSleep?Math.floor(S.avgSleep/60)+'h '+pad(Math.round(S.avgSleep%60)):'–','avg sleep, 7 days'],[S.prot7+'/7','protein days this week'],[S.pages7,'pages this week'],[S.med7,'meditation min this week'],[S.vdStreak,'🌻 vitamin D streak'],[S.jStreak,'journal streak'],[S.perfect,'Perfect Days'],[S.mStreak,'meditation streak'],[S.pStreak,'protein streak'],[S.books,'books finished']].map(t=>'<div><strong>'+t[0]+'</strong><span>'+t[1]+'</span></div>').join('')+(pv()?'<button class="btn ghost" style="text-align:start;padding:10px 12px;font-weight:400" data-pvopen="1"><strong>'+pvStreak('a')+'</strong><span>'+esc(pv().a.e)+' streak</span></button><div><strong>'+pvStreak('b')+'</strong><span>'+esc(pv().b.e)+' streak</span></div>':'')+'</div>'+
+    [[S.avgSleep?Math.floor(S.avgSleep/60)+'h '+pad(Math.round(S.avgSleep%60)):'–','avg sleep, 7 days'],[S.prot7+'/7','protein days this week'],[S.pages7,'pages this week'],[S.med7,'meditation min this week'],[S.vdStreak,'🌻 vitamin D streak'],[S.jStreak,'journal streak'],[S.perfect,'Perfect Days'],[S.mStreak,'meditation streak'],[S.pStreak,'protein streak'],[S.books,'books finished']].map(t=>'<div><strong>'+t[0]+'</strong><span>'+t[1]+'</span></div>').join('')+(pv()?'<button class="btn ghost" style="text-align:start;padding:10px 12px;font-weight:400" data-pvopen="a"><strong>'+pvStreak('a')+'</strong><span>'+esc(pv().a.e)+' streak</span></button><button class="btn ghost" style="text-align:start;padding:10px 12px;font-weight:400" data-pvopen="b"><strong>'+pvStreak('b')+'</strong><span>'+esc(pv().b.e)+' streak</span></button>':'')+'</div>'+
     '<details><summary>How My Day XP works</summary><ul class="note" style="font-size:14px;padding-inline-start:18px"><li>Prep dinner +'+DX.dinner+', smoothie +'+DX.smoothie+', vitamin D +'+DX.vitd+', lunch +'+DX.lunch+', each egg +'+DX.egg+' (up to 3)</li><li>Each Streaks button +'+DX.mark+' a day</li><li>Protein target +'+DX.protein+', landing in your calorie budget +'+DX.budget+', a workout +'+DX.workout+'</li><li>Sleep logged +'+DX.sleepLog+', 7+ hours +'+DX.sleep7+'</li><li>Journal +'+DX.journal+', read +'+DX.read+' (+1 per 5 pages, up to 20), meditate +'+DX.med+' (+1 a minute, up to 20)</li><li>Mid-book check-in +'+DX.mid+', finishing a book +'+DX.book+'</li><li>Perfect Day (protein, 7+ hours sleep, journal, read and meditate) +'+DX.perfect+'</li><li>Levels: '+DAYRANKS.map(r=>r.n+' '+r0(r.x)).join(' · ')+'</li></ul></details>';
   const sets=[...new Set(DBADGES.map(b=>b.set))];st.dayBadges=st.dayBadges||{};
   h+='<h2 class="sec">Badges<span class="note">'+Object.keys(st.dayBadges).length+' of '+DBADGES.length+'</span></h2>';
