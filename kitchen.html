@@ -870,7 +870,7 @@ async function saveSmoothie(){const t=($('#smtx')||{}).value?.trim();if(!t){toas
   catch(e){toast(e&&e.code==='rate_limited'?'Too many at once. Try again in a minute':'Could not reach Claude right now');if(e&&e.code==='not_granted')SMP=null}
   busy=false;save();acted=true;render()}
 /* coffee: dd.cof=[{ts,oz,dec,add,k,p,c,f,s,caf}], favourites st.cofFav=[{name,oz,dec,add,k,p,c,f,s}] */
-const CSZ=[['Office mug',12],['Small',8],['Medium',16],['Large',20]];let cofOpen=false,cofForm={oz:12,dec:false};
+const CSZ=[['Office mug',12],['Small',8],['Medium',16],['Large',20]];const COFDEF={oz:12,dec:true,add:'splash of ID vanilla creamer'},CREAM={k:35,p:0,c:5,f:1.5,s:5};let cofOpen=false,cofForm=Object.assign({},COFDEF);
 const cafOf=(oz,dec)=>Math.round((dec?2:95)*oz/8);
 function usualBed(){const t=(st.ev||[]).filter(e=>(e.t==='bed'||e.t==='est'||e.t==='car')&&Date.now()-e.ts<14*864e5).map(e=>{const d=new Date(e.ts);let m=d.getHours()*60+d.getMinutes();if(m<12*60)m+=1440;return m});return t.length?t.reduce((a,b)=>a+b,0)/t.length:22.5*60}
 function coffeeBox(key,dd){const L=dd.cof||[],caf=L.reduce((a,x)=>a+(+x.caf||0),0),fav=st.cofFav||[];
@@ -888,16 +888,17 @@ function coffeeForm(key,dd){if(!cofOpen)return '';const fav=st.cofFav||[];
 function pushCof(key,x){const d=DD(key);d.cof=d.cof||[];const ts=logOff===0?Date.now():timeToTs('09:00',key,false);d.cof.push(Object.assign({ts,caf:cafOf(x.oz,x.dec)},x));
   cofOpen=false;save();acted=true;render();checkDayBadges();const late=!x.dec&&(()=>{const t=new Date(ts),m=t.getHours()*60+t.getMinutes();return usualBed()-m<8*60})();
   toast('☕ Logged · '+cafOf(x.oz,x.dec)+' mg caffeine'+(late?'. Late one: caffeine lingers 6 to 8 h':''))}
-async function logCoffee(){const key=ymd(logDate()),add=expandShort((($('#cofAdd')||{}).value||'').trim()).slice(0,120),fav=($('#cofSave')||{}).checked;
+async function logCoffee(){const raw=(($('#cofAdd')||{}).value||'').trim(),dflt=raw.toLowerCase()===COFDEF.add.toLowerCase();const key=ymd(logDate()),add=expandShort((($('#cofAdd')||{}).value||'').trim()).slice(0,120),fav=($('#cofSave')||{}).checked;
   let m={k:Math.round(2*cofForm.oz/8),p:0,c:0,f:0,s:0};
-  if(add&&!/^(black|nothing|none)$/i.test(add)){if(SMP){if(busy)return;busy='cof';acted=true;render();
+  if(dflt){m.k+=CREAM.k;m.c+=CREAM.c;m.f+=CREAM.f;m.s+=CREAM.s}
+  else if(add&&!/^(black|nothing|none)$/i.test(add)){if(SMP){if(busy)return;busy='cof';acted=true;render();
       try{const its=(await askItems('You estimate calories and macros for what someone added to a coffee. '+who()+' Cup size: '+cofForm.oz+' oz. Added: +add.replace(/"""/g,)+\nCount only the add-ins, not the coffee itself. '+RULES)).filter(x=>x.kind==='food');
         const S=k=>its.reduce((a,x)=>a+(+x[k]||0),0);m={k:m.k+Math.round(S('kcal')),p:Math.round(S('p')),c:Math.round(S('c')),f:Math.round(S('f')),s:Math.round(S('s')*10)/10}}
       catch(e){toast('Could not reach Claude, logged as black coffee')}busy=false}
     else{m.k+=Math.max(0,Math.round(+($('#cofK')||{}).value||0))}}
   const x=Object.assign({oz:cofForm.oz,dec:!!cofForm.dec,add},m);
   if(fav){st.cofFav=st.cofFav||[];st.cofFav.push(Object.assign({name:(CSZ.find(z=>z[1]===x.oz)||['Cup'])[0]+(x.dec?' decaf':'')+(add?', '+add:', black')},x));st.cofFav=st.cofFav.slice(-8)}
-  cofForm.add='';pushCof(key,x)}
+  cofForm=Object.assign({},COFDEF);pushCof(key,x)}
 const typedLunch=key=>entries(key).some(e=>e.lunch);
 const DD=key=>st.day[key]=st.day[key]||{};
 const peekD=key=>st.day[key]||{};
@@ -1216,7 +1217,7 @@ function dayClick(d){
   if(d.qdin){const x=dinnerOf(key);if(!x.ok)return true;const w=W(sunday(parseD(key)));w.eaten[x.dow]=w.eaten[x.dow]?null:Date.now();done();if(w.eaten[x.dow])toast('Dinner logged · counts toward Clean 5 too');return true}
   if(d.qsm){dd().sm=!dd().sm;done();return true}
   if(d.vd){if(dd().vd){toast('Already logged at '+fmtT2(dd().vd));return true}dd().vd=logOff===0?Date.now():timeToTs('08:00',key,false);done();const b=$('[data-vd]');if(b)sunBurst(b);toast('🌻 Vitamin D logged');return true}
-  if(d.cofopen){cofOpen=!cofOpen;acted=true;render();return true}
+  if(d.cofopen){cofOpen=!cofOpen;if(cofOpen)cofForm=Object.assign({},COFDEF);acted=true;render();return true}
   if(d.cofsz){cofForm.add=(($('#cofAdd')||{}).value||'');cofForm.oz=+d.cofsz;acted=true;render();return true}
   if(d.cofdec!=null){cofForm.add=(($('#cofAdd')||{}).value||'');cofForm.dec=d.cofdec==='1';acted=true;render();return true}
   if(d.coflog){logCoffee();return true}
