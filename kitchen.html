@@ -571,6 +571,7 @@ function norm(){for(const [k,v] of Object.entries(fresh()))if(st[k]==null)st[k]=
   st.cfg=st.cfg||{};
   if(!st.cfg.sm4){(st.smHist||[]).forEach(x=>{if(!x.at&&x.s==null)x.s=x.from==='2026-12-12'?10:8.5});st.cfg.sm4=1}
   if(!st.cfg.lw2){const sk=sunday(new Date()),L=lunchRecMacros('soup');if(L){st.lunchWk=st.lunchWk||{};(st.lunchWk[sk]=st.lunchWk[sk]||{}).soup=Object.assign({at:Date.now()},L)}st.cfg.lw2=1}
+  if(st.priv&&st.priv.b&&!st.priv.em1){if(st.priv.b.e==='🌵')st.priv.b.e='🧭';st.priv.em1=1} /* one-time emoji swap */
   if(!st.cfg||!st.cfg.v2){st.cfg=st.cfg||{};if(!st.cfg.kcal||st.cfg.kcal===2400)st.cfg.kcal=2000;st.cfg.v2=1}
   st.cfg=Object.assign({kcal:2000,lb:180,prot:160,smk:400,smp:35,egk:72,egp:6,sak:500,sap:22,suk:350,sup:18,smc:45,smf:10,sac:30,saf:32,suc:40,suf:12,fat:70,sug:36,lunch:'salad',start:'15:00',staples:DEF_STAPLES,useStaples:true},st.cfg)}
 norm();if(!st.firstUse&&hasDataEarly())st.firstUse=Date.now()-4*864e5;else if(!st.firstUse)st.firstUse=Date.now();
