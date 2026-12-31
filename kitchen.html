@@ -199,6 +199,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 #savedflash.bad{background:var(--acc);color:#2a0d05}#savedflash.show{animation:sflash 1.6s ease forwards}
 @keyframes sflash{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,0)}}
 .pvb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;position:relative}
+.pvb.soon{background:var(--bg);border-style:dashed}.pvb.soon span{color:var(--ink)}
 .pvc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pvc strong{display:block;font:800 30px/1 "Barlow Condensed"}.pvc span{font-size:13px;color:var(--mut)}
 .pvl{margin:0;padding-inline-start:18px;display:grid;gap:8px;font-size:15px}.pvt{text-align:center}.pvt strong{display:block;font:800 52px/1 "Barlow Condensed";color:var(--veg)}
 .pvm{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;background:var(--bg2);border-radius:12px;padding:10px 12px}.pvm p{margin:2px 0 0;font-size:14.5px;color:var(--mut)}
@@ -1008,7 +1009,7 @@ function pvBox(key){
   const p=pv();if(!p)return '<h2 class="sec">Streaks</h2><button class="btn ghost sm" data-pvedit="1">Set up two daily buttons and a day counter</button>';
   let h='<h2 class="sec">Streaks<button class="note" style="min-height:32px;padding:0 4px" data-pvedit="1">Edit</button></h2><div class="qgrid">';
   ['a','b'].forEach(w=>{const x=p[w];if(!x||!x.n)return;const on=pvOn(w,key),n=pvStreak(w),soon=x.from&&key<x.from;
-    h+='<button class="qb pvb'+(on?' on':'')+(soon?' dis':'')+'" data-pv="'+w+'" aria-pressed="'+on+'"><b>'+esc(x.e)+' '+esc(x.n)+'</b><span>'+(soon?'Starts '+pvD(x.from).toLocaleDateString(undefined,{month:'short',day:'numeric'}):on?pl(n,'day')+' in a row':n?pl(n,'day')+' · tap to add this one':'Tap when the day is done')+'</span></button>'});
+    h+='<button class="qb pvb'+(on?' on':'')+(soon?' soon':'')+'" data-pv="'+w+'" aria-pressed="'+on+'"><b>'+esc(x.e)+' '+esc(x.n)+'</b><span>'+(soon?'Starts '+pvD(x.from).toLocaleDateString(undefined,{month:'short',day:'numeric'}):on?pl(n,'day')+' in a row':n?pl(n,'day')+' · tap to add this one':'Tap when the day is done')+'</span></button>'});
   h+='</div>';const c=p.c,f=c&&pvD(c.d);
   if(f&&f<=new Date()){const s=pvSpan(f,new Date());h+='<div class="totals" style="margin-top:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font:700 18px \'Barlow Condensed\'">'+esc(c.e)+' '+esc(c.n)+'</b><span class="note">'+s.tot.toLocaleString()+' days</span></div><div class="pvc">'+
     [[s.y,'year'],[s.m,'month'],[s.w,'week'],[s.d,'day']].map(t=>'<div><strong>'+t[0]+'</strong><span>'+t[1]+(t[0]===1?'':'s')+'</span></div>').join('')+'</div><p class="note" style="margin:0">Or '+s.wk.toLocaleString()+' weeks, or '+s.mo+' months in total</p></div>'}
@@ -1077,7 +1078,6 @@ function dayView(){
   let h='<div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><h1 style="font-size:38px;margin:4px 0 0">My Day</h1><span style="display:flex;align-items:center;gap:4px"><button class="x" style="width:40px;min-height:40px;font-size:18px" data-logday="-1" aria-label="Previous day">‹</button><b style="font:700 18px \'Barlow Condensed\'">'+esc(label)+'</b>'+(logOff<0?'<button class="x" style="width:40px;min-height:40px;font-size:18px" data-logday="1" aria-label="Next day">›</button>':'')+'</span></div>';
   h+='<div class="lvl"><span><b style="color:'+R.c+'">'+R.n+'</b> · '+r0(S.xp)+' XP</span><span>+'+I.xp+' XP '+(logOff===0?'today':'that day')+'</span></div><div class="bar"><i style="width:'+pct+'%;background:linear-gradient(90deg,'+R.c+',#eaf7f6)"></i></div>';
   h+=wrapEntry();
-  h+=pvBox(key);
   /* belly */
   h+='<div class="totals" style="margin-top:14px"><div class="sumrow" style="grid-template-columns:minmax(0,1fr) auto"><div><span class="note">In the belly</span><strong>'+r0(I.k)+' <span>/ '+r0(I.budget)+' kcal</span></strong></div><div style="text-align:end"><span class="note">Burned</span><strong style="color:var(--veg)">'+r0(I.burn)+'</strong></div></div><div class="bar thick"><i style="width:'+Math.min(100,I.k/I.budget*100)+'%"></i></div>'+
     mbar('Protein',I.p,c.prot,'var(--veg)')+mbar('Carbs',I.c,I.carbT,'#f7d046')+mbar('Fat',I.f,I.fatT,'#a99bff')+mbar('Added sugar',I.sg,I.sugT,I.sg>I.sugT?'var(--acc)':'#ff9ec4')+
@@ -1107,6 +1107,7 @@ function dayView(){
     (medOpen?'<div class="evedit"><span class="note">How long?</span><div class="chips" style="flex-wrap:wrap;overflow:visible">'+[5,10,15,20,30].map(m=>'<button class="chip" data-medset="'+m+'" aria-pressed="'+(I.med===m)+'">'+m+' min</button>').join('')+(I.med?'<button class="chip" data-medset="0">Clear</button>':'')+'</div><label class="note" style="display:grid;gap:4px">Other<input type="number" id="medN" inputmode="numeric" min="1" max="300" placeholder="minutes"></label><button class="btn sm" data-medcustom="1">Save</button></div>':'');
   /* book */
   h+='<h2 class="sec">Reading</h2>'+bookCard(key);
+  h+=pvBox(key);
   /* stats */
   h+='<h2 class="sec">Stats</h2><div class="tiles">'+
     [[S.avgSleep?Math.floor(S.avgSleep/60)+'h '+pad(Math.round(S.avgSleep%60)):'–','avg sleep, 7 days'],[S.prot7+'/7','protein days this week'],[S.pages7,'pages this week'],[S.med7,'meditation min this week'],[S.vdStreak,'🌻 vitamin D streak'],[S.jStreak,'journal streak'],[S.perfect,'Perfect Days'],[S.mStreak,'meditation streak'],[S.pStreak,'protein streak'],[S.books,'books finished']].map(t=>'<div><strong>'+t[0]+'</strong><span>'+t[1]+'</span></div>').join('')+(pv()&&pv().a.n?'<button class="btn ghost" style="text-align:start;padding:10px 12px;font-weight:400" data-pvopen="1"><strong>'+pvStreak('a')+'</strong><span>'+esc(pv().a.e+' '+pv().a.n)+' streak</span></button>':'')+'</div>'+
