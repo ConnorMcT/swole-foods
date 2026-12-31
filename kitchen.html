@@ -826,8 +826,8 @@ async function askItems(prompt){
 const MKEYS=['fib','fe','mg','k','zn','vc','vd','vk','va','b12','fol','o3'];
 function microsOf(o){if(!o||typeof o!=='object')return undefined;const m={};MKEYS.forEach(k=>{const v=+o[k];if(isFinite(v)&&v>=0&&v<1e5)m[k]=v});return Object.keys(m).length?m:undefined}
 const MICROS_ASK=' Also give "micros" for the same amount: {"fib":g fibre,"fe":mg iron,"mg":mg magnesium,"k":mg potassium,"zn":mg zinc,"vc":mg vitamin C,"vd":µg vitamin D,"vk":µg vitamin K,"va":µg RAE vitamin A,"b12":µg B12,"fol":µg DFE folate,"o3":g omega-3 (ALA+EPA+DHA)}.';
-const SHORT={ID:'International Delight',IC:'Irish Cream',FV:'French Vanilla'};
-function expandShort(t){return (t||'').replace(/\b(ID|IC|FV)\b/gi,m=>SHORT[m.toUpperCase()])}
+const SHORT={ID:'International Delight',IC:'Irish Cream',FV:'French Vanilla',PP:'Vega Protein & Greens vanilla protein powder'};
+function expandShort(t){return (t||'').replace(/\b(ID|IC|FV|PP)\b/gi,m=>SHORT[m.toUpperCase()])}
 const RULES='For food give kcal, protein_g, carbs_g, fat_g and added_sugar_g (sugar added as table sugar, syrup, honey, sweets or sweetened drinks; not the natural sugar in whole fruit, plain milk or plain yogurt) for the amount described; if vague, assume a typical serving and say it in the label (e.g. "2 chocolate chip cookies, medium"). If a brand is named, use that product’s typical label values. For exercise give kcal burned above resting (net), using his weight, and account for speed, incline, duration and effort if given. Round kcal to the nearest 10. Labels under 60 characters, plain English. If it is not food or exercise, return no items. Reply with JSON only: {"items":[{"label":"...","kind":"food"|"exercise","kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0,"added_sugar_g":0}]}';
 const who=()=>'The person weighs about '+bodyLb(tdState())+' lb.';
 async function addLog(){
@@ -1198,7 +1198,7 @@ let starVal={};
 const stars=n=>'<div class="stars" role="group" aria-label="Rating">'+[1,2,3,4,5].map(i=>'<button data-star="'+n+'" data-v="'+i+'" class="'+(i<=(starVal[n]||0)?'on':'')+'" aria-label="'+i+' stars">★</button>').join('')+'</div>';
 function plusMinus(key,label){
   const E=entries(key),sign=x=>(x.kind==='food'?'+':'−')+r0(x.kcal)+' kcal';
-  let h='<form id="logf" style="display:grid;gap:8px"><textarea id="lx" rows="2" maxlength="300" placeholder="ate 2 cookies today&#10;walked 30 min on the treadmill" aria-label="+/− Calories" style="min-height:76px;font-size:17px"></textarea>'+
+  let h='<form id="logf" style="display:grid;gap:8px"><textarea id="lx" rows="2" maxlength="300" placeholder="ate 2 cookies today&#10;walked 30 min on the treadmill" aria-label="+/− Calories" style="min-height:76px;font-size:17px"></textarea><span class="note" style="font-size:12px">Shortcut: PP = Vega Protein &amp; Greens vanilla protein powder</span>'+
   (SMP?'':'<div class="row2"><label class="note" style="display:grid;gap:4px">Type<select id="lk"><option value="food">Ate (+)</option><option value="move">Burned (−)</option></select></label><label class="note" style="display:grid;gap:4px">Calories<input id="lkc" type="number" inputmode="numeric" placeholder="e.g. 300"></label></div>')+
   '<button class="btn" type="submit"'+(busy?' disabled':'')+'>'+(busy==='new'?'Estimating…':SMP?'Estimate':'Add')+'</button></form>';
   h+='<div style="display:grid;gap:10px;margin-top:12px">'+E.slice().reverse().map(e=>{const op=openFix===e.id;
