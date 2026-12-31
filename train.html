@@ -832,14 +832,36 @@ function parseCSV(txt,mi){
     return {src:'CSV',sport,ts:Date.parse(String(r[cD]).replace(' ','T'))||Date.now(),min:isNaN(t)?null:t/60,km:d||0,hr:num(r[cHr]),mx:cMx>=0?num(r[cMx]):null,pw:cPw>=0?num(r[cPw]):null,title:r[col(/^title$/)]||''}}).filter(a=>a.sport);
 }
 let impList=[],impCsv=null,impMi=false;
+/* Garmin Connect exports come as a .zip holding the .fit: open it here, in the browser */
+function pickInput(){document.querySelectorAll('input.pick').forEach(x=>x.remove());const i=document.createElement('input');i.type='file';i.className='pick';i.style.cssText='position:fixed;left:-999px;top:0;opacity:0';document.body.appendChild(i);return i}
+async function unzipFirst(buf){
+  const v=new DataView(buf),u=new Uint8Array(buf);let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65600);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('That zip looks damaged');
+  let o=v.getUint32(e+16,true);const n=v.getUint16(e+10,true);const found=[];
+  for(let k=0;k<n&&v.getUint32(o,true)===0x02014b50;k++){
+    const m=v.getUint16(o+10,true),cs=v.getUint32(o+20,true),nl=v.getUint16(o+28,true),xl=v.getUint16(o+30,true),cl=v.getUint16(o+32,true),lo=v.getUint32(o+42,true);
+    const name=new TextDecoder().decode(u.slice(o+46,o+46+nl));o+=46+nl+xl+cl;
+    if(/\.(fit|gpx|tcx)$/i.test(name))found.push({name,m,cs,lo})}
+  if(!found.length)throw new Error('No .fit, .gpx or .tcx file inside that zip');
+  const f=found.find(x=>/\.fit$/i.test(x.name))||found[0];
+  const start=f.lo+30+v.getUint16(f.lo+26,true)+v.getUint16(f.lo+28,true),data=u.slice(start,start+f.cs);
+  let out;
+  if(f.m===0)out=data.buffer;
+  else if(f.m===8){if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot open zips. Tap the zip in Files to unzip it, then pick the .fit');
+    out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()}
+  else throw new Error('Unsupported zip. Tap it in Files to unzip, then pick the .fit');
+  return new File([out],f.name.split('/').pop());
+}
 async function readImport(file){
   try{
     let name=file.name.toLowerCase();let list;
+    {const b=new Uint8Array(await file.slice(0,4).arrayBuffer());if(b[0]===0x50&&b[1]===0x4b&&b[2]===3&&b[3]===4){file=await unzipFirst(await file.arrayBuffer());name=file.name.toLowerCase()}}
     if(!/\.(fit|gpx|tcx|csv)$/.test(name)){const b=new Uint8Array(await file.slice(0,400).arrayBuffer());const sig=String.fromCharCode(...b.slice(8,12));const head=new TextDecoder().decode(b);
       name+=sig==='.FIT'?'.fit':/<gpx/i.test(head)?'.gpx':/TrainingCenterDatabase/i.test(head)?'.tcx':/,/.test(head)?'.csv':''}
     if(name.endsWith('.fit')){list=parseFIT(await file.arrayBuffer())}
     else{const txt=await file.text();
-      if(name.endsWith('.gpx'))list=parseGPX(txt);else if(name.endsWith('.tcx'))list=parseTCX(txt);else if(name.endsWith('.csv')){impCsv=txt;list=parseCSV(txt,impMi)}else throw new Error('Use a .fit, .gpx, .tcx or .csv file')}
+      if(name.endsWith('.gpx'))list=parseGPX(txt);else if(name.endsWith('.tcx'))list=parseTCX(txt);else if(name.endsWith('.csv')){impCsv=txt;list=parseCSV(txt,impMi)}else throw new Error('Use a .fit, .gpx, .tcx, .csv or the .zip from Garmin Connect')}
     if(!name.endsWith('.csv'))impCsv=null;
     prepImport(list);
   }catch(e){toast('Could not read that file: '+(e.message||e))}
@@ -1268,11 +1290,11 @@ document.addEventListener('click',e=>{
   if(d.popclose!==undefined){$('#pop').remove();return}
   {const p=$('#pop');if(p)p.remove()}
   if(d.tab){view=d.tab;try{sessionStorage.setItem('td.tab',view)}catch(x){}history.replaceState(null,'','#'+view);closeSheet();render();scrollTo(0,0);return}
-  if(d.imp!==undefined){const i=document.createElement('input');i.type='file';i.addEventListener('change',()=>{if(i.files[0])readImport(i.files[0])});i.click();return}
+  if(d.imp!==undefined){const i=pickInput();i.addEventListener('change',()=>{const f=i.files&&i.files[0];i.remove();if(f){toast('Reading '+f.name+'…');readImport(f)}else toast('No file picked')});i.click();return}
   if(d.impmi!==undefined){impMi=d.impmi==='1';try{prepImport(parseCSV(impCsv,impMi))}catch(x){}return}
   if(d.impsave!==undefined){saveImport();return}
   if(d.export!==undefined){exportBackup();return}
-  if(d.restore!==undefined){const i=document.createElement('input');i.type='file';i.accept='.json,application/json,text/plain';i.addEventListener('change',async()=>{if(i.files[0])restoreFrom(await i.files[0].text())});i.click();return}
+  if(d.restore!==undefined){const i=pickInput();i.accept='.json,application/json,text/plain';i.addEventListener('change',async()=>{const f=i.files[0];i.remove();if(f)restoreFrom(await f.text())});i.click();return}
   if(d.xopen!==undefined){extraSheet(d.xopen);return}
   if(d.nsave!==undefined){const o=noteObj(d.nsave);if(!o)return;const t=($('#ntx').value||'').trim().slice(0,600);o.note=Object.assign({},o.note,{t});if(!t)delete o.note.ai;save();render();reopenNote(d.nsave);toast('Note saved');return}
   if(d.nsort!==undefined){const ref=d.nsort,o=noteObj(ref);if(!o)return;const t=($('#ntx').value||'').trim().slice(0,600);if(!t){toast('Write a note first');return}o.note=Object.assign({},o.note,{t});save();t.disabled=true;t.textContent='Claude is reading…';sortNote(ref).then(ok=>{render();reopenNote(ref);if(ok)toast('Sorted out')});return}
