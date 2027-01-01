@@ -708,6 +708,33 @@ function kAmt(id,g){
   return '';
 }
 function packHint(g,pk,u){const n=Math.max(1,Math.round(g/pk*2)/2);return 'about '+fracS(n)+' '+(n<=1?u.replace(/^(\w+?)s\b/,'$1'):u)}
+/* rough counts for produce: [match, skip, grams each, one, many, big item (round to quarters)] */
+const QTY=[[/garlic/i,/powder|granul|sauce|grinder|salt|ginger/i,5,'clove','cloves'],
+ [/green onion|spring onion|scallion/i,0,15,'stalk','stalks'],[/shallot/i,0,30,'shallot','shallots'],
+ [/\bonions?\b/i,/powder|pickled|granul|fried|crispy|flake|pepper/i,150,'medium onion','medium onions'],
+ [/bell pepper|capsicum|\b(red|green|yellow|orange) peppers?\b/i,/flake|powder|paste|roasted/i,120,'medium pepper','medium peppers'],
+ [/jalape/i,/pickled/i,15,'jalapeño','jalapeños'],[/carrot/i,/frozen|mixed/i,60,'medium carrot','medium carrots'],
+ [/celery/i,/salt|seed/i,60,'large stalk','large stalks'],[/sweet potato/i,0,150,'medium sweet potato','medium sweet potatoes'],
+ [/potato/i,/(^|[^n])cooked|starch|flake/i,200,'medium potato','medium potatoes'],[/cherry tomato/i,0,17,'cherry tomato','cherry tomatoes'],
+ [/tomato/i,/paste|sauce|can|tin|dried|ketchup|puree|passata/i,120,'medium tomato','medium tomatoes'],
+ [/zucchini|courgette/i,0,200,'medium zucchini','medium zucchini'],[/mini cucumber/i,0,100,'mini cucumber','mini cucumbers'],
+ [/cucumber/i,0,300,'cucumber','cucumbers'],[/mushroom/i,/dried/i,18,'mushroom','mushrooms'],
+ [/cauliflower/i,/rice/i,600,'medium head','medium heads',1],[/broccoli/i,/broccolini/i,300,'head','heads',1],
+ [/avocado/i,/mash/i,150,'avocado','avocados'],[/lime/i,/leaf|leaves/i,30,'lime','limes'],[/lemon/i,/zest|grass/i,45,'lemon','lemons'],
+ [/ginger/i,/paste|powder|ground|garlic/i,15,'thumb-size piece','thumb-size pieces'],[/leek/i,0,90,'leek','leeks'],
+ [/eggplant|aubergine/i,0,450,'medium eggplant','medium eggplants'],[/cabbage/i,0,900,'medium head','medium heads',1],
+ [/lettuce/i,/leaf|leaves/i,500,'head','heads',1],[/mango/i,/juice|dressing/i,200,'mango','mangoes'],
+ [/pineapple/i,/juice|can/i,900,'pineapple','pineapples',1],[/parsley|coriander|cilantro/i,/dried|seed|ground|tbsp|tsp/i,50,'bunch','bunches',1],
+ [/\bcorn\b|sweetcorn/i,/frozen|can|starch|flour|mixed/i,100,'ear','ears'],[/asparagus/i,0,16,'spear','spears']];
+function qtyHint(text,g,aisle){if(!g||aisle!=='Produce')return '';
+  const t=String(text||'').replace(/^[🎷\s]*[\d.,½¼¾\/ ]+\s*(g|kg|ml)\b/i,'').replace(/\([^)]*\)/g,' ');
+  if(/\d\s*(medium|large|small)\b/i.test(t))return '';
+  if(/\b(cloves?|whole|stalks?|heads?|bunch|juice of|handful|slices?|pieces?|spinach|frozen|mixed)\b/i.test(t))return '';
+  if(/^\s*[\d½¼¾⅓⅔.\/]+\s+(?!g\b|kg\b|ml\b|tbsp|tsp|cups?\b|oz\b)[a-z]/i.test(t))return '';
+  for(const [m,sk,w,one,many,big] of QTY){if(!m.test(t)||(sk&&sk.test(t)))continue;
+    let n=g/w;if(n<0.2)return '';n=big||n<3?Math.max(big?0.25:0.5,Math.round(n*(big?4:2))/(big?4:2)):Math.round(n);
+    return 'about '+fracS(n)+' '+(n>1?many:one)}
+  return ''}
 function spiceList(rid){return (SPICES[rid]||[]).map(([n,a])=>a+' '+n.toLowerCase())}
 /* ---------- shopping ---------- */
 function shopItems(r){
@@ -1294,10 +1321,10 @@ let sheetSlow=false;
 function recipeSheet(id,keep){
   const r=byId(id);if(!r)return;if(!keep)sheetSlow=useSlow(r,curWeek);const p=portion(r),hs=hits(r),w=peekW(curWeek),cur=w.rid===r.id,locked=w.rid&&w.prepped&&!cur;
   const bars=NUT.map((n,i)=>{const pct=nv(p,n)/n[4]*100;return '<div><span>'+gl(n[2])+'</span><span class="hb"><i class="'+(hs[i]?'ok':'')+'" style="width:'+Math.min(100,pct)+'%"></i><em></em></span><b>'+r0(pct)+'%</b></div>'}).join('');
-  const ings=r.pk?r.ing.map(x=>'<li><span>'+esc(x[2])+'</span></li>').join(''):r.ing.filter(x=>x[1]).map(([iid,g,note])=>{const row=ING[iid];const nm=row?row[0]:(note||iid);const nt=row&&iid==='spice'?note:note&&row?note:'';
+  const ings=r.pk?r.ing.map(x=>{const q=qtyHint(x[2],x[1],x[3]);return '<li><span>'+esc(x[2])+(q?' <span class="note">('+esc(q)+')</span>':'')+'</span></li>'}).join(''):r.ing.filter(x=>x[1]).map(([iid,g,note])=>{const row=ING[iid];const nm=row?row[0]:(note||iid);const nt=row&&iid==='spice'?note:note&&row?note:'';
     if(iid==='spice'&&SPICES[r.id])return SPICES[r.id].map(([n,am])=>'<li><span>'+esc(n)+'</span><b>'+esc(am)+'</b></li>').join('');
-    const ka=row?kAmt(iid,g):'';
-    return '<li><span>'+esc(iid==='spice'&&note?'Spices':nm)+'</span><b>'+(ka?esc(ka)+' <span class="note">· '+fmtG(g)+'</span>':fmtG(g)+' <span class="note">· '+fmtG(g/5)+' each</span>')+'</b>'+(nt?'<span class="note">'+esc(nt)+'</span>':'')+(row?'':'<span class="note">Not in the nutrition table, so not counted</span>')+'</li>'}).join('');
+    const ka=row?kAmt(iid,g):'',q=row&&!ka?qtyHint(nm+' '+(note||''),g,row[1]):'';
+    return '<li><span>'+esc(iid==='spice'&&note?'Spices':nm)+(q?' <span class="note">('+esc(q)+')</span>':'')+'</span><b>'+(ka?esc(ka)+' <span class="note">· '+fmtG(g)+'</span>':fmtG(g)+' <span class="note">· '+fmtG(g/5)+' each</span>')+'</b>'+(nt?'<span class="note">'+esc(nt)+'</span>':'')+(row?'':'<span class="note">Not in the nutrition table, so not counted</span>')+'</li>'}).join('');
   const rt=st.rated[r.id]||0;
   sheet('<div class="sheethead"><div><span class="tag" style="--c:'+TCOL[typeOf(r)]+'">'+esc(typeOf(r))+' · about '+r.m+' min · 5 portions</span><h2>'+esc(r.n)+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div>'+
   (chefWhy&&chefWhy.id===r.id&&chefWhy.text?'<div class="privacy" style="border:1.5px solid var(--veg);margin:6px 0"><p style="color:var(--ink)">🎯 '+esc(chefWhy.text)+'</p>'+(chefWhy.warn?'<p class="note" style="margin:4px 0 0">Describe '+esc(chefWhy.warn)+' in My Day (or re-estimate it) so I can count its vitamins too.</p>':'')+'</div>':'')+
@@ -1323,14 +1350,14 @@ function shopView(){
   h+='<h2 class="sec" style="margin-top:0">'+esc(r.n)+'<span class="note">'+got+' of '+items.length+'</span></h2><div class="bar"><i style="width:'+(got/items.length*100)+'%"></i></div>';
   AISLES.forEach(a=>{if(!by[a])return;h+='<h3 class="aisle">'+a+'</h3><ul class="shop">'+by[a].map(it=>{const on=w.shop&&w.shop[it.key];const u=UNIT[it.id],pk=it.id&&ING[it.id][2];
     const ka=it.id?kAmt(it.id,it.g):'',hint=ka?(CANS[it.id]?fmtG(it.g)+(CANS[it.id].dr?' drained':''):(u&&pk?packHint(it.g,pk,u):fmtG(it.g))):(u&&pk?packHint(it.g,pk,u):'');
-    return '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-shop="'+esc(it.key)+'"'+(on?' checked':'')+'><span>'+esc(it.name)+(it.notes.length?'<br><span class="note">'+esc(it.notes.join('; '))+'</span>':'')+'</span><span class="g">'+(it.pk?'':(ka||fmtG(it.g)))+(hint&&!it.pk?'<small>'+esc(hint)+'</small>':'')+'</span></label></li>'}).join('')+'</ul>'});
+    return '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-shop="'+esc(it.key)+'"'+(on?' checked':'')+'><span>'+esc(it.name)+((q=>q?' <span class="note">('+esc(q)+')</span>':'')(ka?'':qtyHint(it.name,it.g,it.aisle)))+(it.notes.length?'<br><span class="note">'+esc(it.notes.join('; '))+'</span>':'')+'</span><span class="g">'+(it.pk?'':(ka||fmtG(it.g)))+(hint&&!it.pk?'<small>'+esc(hint)+'</small>':'')+'</span></label></li>'}).join('')+'</ul>'});
   const S=staples();
   if(S.length){h+='<h3 class="aisle">Breakfast and lunch staples</h3><ul class="shop">'+S.map(it=>{const on=w.shop&&w.shop[it.key];return '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-shop="'+esc(it.key)+'"'+(on?' checked':'')+'><span>'+esc(it.name)+'</span><span class="g">'+esc(it.amt)+'</span></label></li>'}).join('')+'</ul>'}
   h+='<div class="actions"><button class="btn" data-copylist>Copy list</button><button class="btn ghost" data-staples>Edit staples</button></div><p class="note">'+gl('The staples are a starter list for your smoothie and Greek salad. Edit them to match what you buy. Only the recipe items count toward the Shop step.')+'</p>';
   return h;
 }
 function listText(){const w=peekW(curWeek),r=byId(w.rid);let t=r.n+' (5 portions)\n';const by={};shopItems(r).forEach(it=>(by[it.aisle]=by[it.aisle]||[]).push(it));
-  AISLES.forEach(a=>{if(!by[a])return;t+='\n'+a+'\n';by[a].forEach(it=>{if(!(w.shop&&w.shop[it.key]))t+='- '+it.name+(it.pk?'':': '+(it.id&&kAmt(it.id,it.g)||fmtG(it.g)))+(it.notes.length?' ('+it.notes.join('; ')+')':'')+'\n'})});
+  AISLES.forEach(a=>{if(!by[a])return;t+='\n'+a+'\n';by[a].forEach(it=>{if(!(w.shop&&w.shop[it.key]))t+='- '+it.name+((q=>q?' ('+q+')':'')(it.id&&kAmt(it.id,it.g)?'':qtyHint(it.name,it.g,it.aisle)))+(it.pk?'':': '+(it.id&&kAmt(it.id,it.g)||fmtG(it.g)))+(it.notes.length?' ('+it.notes.join('; ')+')':'')+'\n'})});
   const S=staples().filter(it=>!(w.shop&&w.shop[it.key]));if(S.length){t+='\nStaples\n';S.forEach(it=>t+='- '+it.name+(it.amt?': '+it.amt:'')+'\n')}return t}
 
 function prepSteps(r,k){
