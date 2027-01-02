@@ -189,7 +189,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .plus1{position:absolute;left:52px;bottom:22px;z-index:2;font:700 26px "Barlow Condensed";font-style:normal;color:var(--gold);text-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:none;animation:p1 .9s ease-out forwards}
 @keyframes p1{0%{opacity:0;transform:translateY(6px) scale(.7)}20%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-34px) scale(1)}}
 .qb.bump{animation:bump .25s ease-out}@keyframes bump{50%{transform:scale(1.05)}}
-.qb.sun{position:relative;overflow:visible;width:100%}.qb.sun.on{background:var(--gold);border-color:var(--gold);color:#3a2a00}.qb.sun.on span{color:#5a4300}
+.qb.pud.on{background:#e0a23a;border-color:#e0a23a;color:#3a2400}.qb.pud.on span{color:#5a3a00}.qb.sun{position:relative;overflow:visible;width:100%}.qb.sun.on{background:var(--gold);border-color:var(--gold);color:#3a2a00}.qb.sun.on span{color:#5a4300}
 .burst{position:absolute;left:28px;top:22px;width:0;height:0;pointer-events:none;z-index:3}
 .burst .ray{position:absolute;left:-3px;top:-3px;width:6px;height:18px;border-radius:3px;background:linear-gradient(#fff6c2,#ffd36b 60%,#ff9a3c);transform:rotate(var(--a)) translateY(0);opacity:0;animation:ray 1s cubic-bezier(.2,.7,.3,1) forwards}
 @keyframes ray{0%{opacity:1;transform:rotate(var(--a)) translateY(-4px) scaleY(.4)}60%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(-1 * var(--d))) scaleY(1)}}
@@ -915,6 +915,17 @@ function coffeeForm(key,dd){if(!cofOpen)return '';const fav=st.cofFav||[];
 function pushCof(key,x){const d=DD(key);d.cof=d.cof||[];const ts=logOff===0?Date.now():timeToTs('09:00',key,false);d.cof.push(Object.assign({ts,caf:cafOf(x.oz,x.dec)},x));
   cofOpen=false;save();acted=true;render();checkDayBadges();const late=!x.dec&&(()=>{const t=new Date(ts),m=t.getHours()*60+t.getMinutes();return usualBed()-m<8*60})();
   toast('☕ Logged · '+cafOf(x.oz,x.dec)+' mg caffeine'+(late?'. Late one: caffeine lingers 6 to 8 h':''))}
+/* I Like Puddin': 1 kg 0% Greek yogurt + 2 x 30 g sugar-free butterscotch pudding mix = 1060 g. Per 100 g, from the labels. */
+const PUD={k:68.1,p:9.92,c:7.81,f:0,s:0,K:151};let pudOpen=false;
+function pudToday(key){return (st.log[key]||[]).filter(e=>/^pud/.test(e.id)).reduce((a,e)=>a+(+e.g||0),0)}
+function pudBox(key){const g=pudToday(key);return '<div class="eggwrap"><button class="qb pud'+(g?' on':'')+'" data-pudopen="1" aria-expanded="'+pudOpen+'"><b>🍮 I Like Puddin’</b><span>'+(g?g+' g today · '+Math.round(g*PUD.k/100)+' kcal':'tap, then add grams')+'</span></button></div>'}
+function pudForm(){if(!pudOpen)return '';
+  return '<div class="evedit" style="grid-column:1/-1"><span class="note">How many grams did you eat? About 68 kcal and 10 g protein per 100 g.</span><div class="chips" style="flex-wrap:wrap;overflow:visible">'+[100,150,200,250].map(g=>'<button class="chip" data-pudg="'+g+'">'+g+' g</button>').join('')+'</div>'+
+  '<input id="pudG" type="number" inputmode="numeric" min="1" max="1500" placeholder="grams, e.g. 175">'+
+  '<div class="actions" style="margin-top:0"><button class="btn sm" data-pudlog="1">Log it</button><button class="btn ghost sm" data-pudopen="1">Cancel</button></div></div>'}
+function logPud(g){g=Math.round(+g||0);if(!(g>0&&g<=1500)){toast('Add the grams you ate');return}const key=ymd(logDate()),E=entries(key),x=n=>Math.round(PUD[n]*g/10)/10;
+  E.push({id:'pud'+Date.now(),g,text:'I Like Puddin’ '+g+' g',items:[{label:'I Like Puddin’ (Greek yogurt + butterscotch pudding mix), '+g+' g',kind:'food',kcal:Math.round(PUD.k*g/100),p:x('p'),c:x('c'),f:0,s:0,m:{k:Math.round(PUD.K*g/100)}}],fixes:[]});
+  pudOpen=false;save();acted=true;render();checkDayBadges();toast('🍮 '+g+' g logged')}
 async function logCoffee(){const raw=(($('#cofAdd')||{}).value||'').trim(),dflt=raw.toLowerCase()===COFDEF.add.toLowerCase();const key=ymd(logDate()),add=expandShort((($('#cofAdd')||{}).value||'').trim()).slice(0,120),fav=($('#cofSave')||{}).checked;
   let m={k:Math.round(2*cofForm.oz/8),p:0,c:0,f:0,s:0};
   if(dflt){m.k+=CREAM.k;m.c+=CREAM.c;m.f+=CREAM.f;m.s+=CREAM.s}
@@ -1134,7 +1145,7 @@ function dayView(){
     (din.ok?tb('data-qdin="1"',din.ate,din.left?'Leftover prep dinner':'Prep dinner',esc(dn)):'<div class="qb dis"><b>Prep dinner</b><span>'+(din.dow>4?'Free night: use +/− Calories':'No recipe this week')+'</span></div>')+
     tb('data-qsm="1"',dd.sm,'Smoothie',r0(smoothieFor(key).k)+' kcal · '+r0(smoothieFor(key).p)+' g protein')+
     '<div class="eggwrap"><button class="qb egg'+(dd.eggs?' on':'')+'" data-egg="1" aria-label="Add an egg, '+(dd.eggs||0)+' so far"><b>🐣 Eggs</b><span><em>'+(dd.eggs||0)+'</em> · tap to add one</span></button>'+(dd.eggs?'<button class="undo" data-egg="-1" aria-label="Undo one egg">Undo</button>':'')+'</div>'+
-    coffeeBox(key,dd)+'<div class="eggwrap"><button class="qb sun'+(dd.vd?' on':'')+'" data-vd="1" aria-pressed="'+!!dd.vd+'" aria-label="'+(dd.vd?'Vitamin D taken':'Log vitamin D, 1000 IU')+'"><b>🌻 Vitamin D</b><span>'+(dd.vd?'Taken '+fmtT2(dd.vd):'1000 IU · tap when taken')+'</span></button>'+(dd.vd?'<button class="undo" data-vdundo="1" aria-label="Undo vitamin D">Undo</button>':'')+'</div>'+coffeeForm(key,dd)+'</div>'+smoothieBox(key)+lunchBox(key,dd);
+    coffeeBox(key,dd)+'<div class="eggwrap"><button class="qb sun'+(dd.vd?' on':'')+'" data-vd="1" aria-pressed="'+!!dd.vd+'" aria-label="'+(dd.vd?'Vitamin D taken':'Log vitamin D, 1000 IU')+'"><b>🌻 Vitamin D</b><span>'+(dd.vd?'Taken '+fmtT2(dd.vd):'1000 IU · tap when taken')+'</span></button>'+(dd.vd?'<button class="undo" data-vdundo="1" aria-label="Undo vitamin D">Undo</button>':'')+'</div>'+pudBox(key)+coffeeForm(key,dd)+pudForm()+'</div>'+smoothieBox(key)+lunchBox(key,dd);
   /* +/- calories */
   h+='<h2 class="sec">+/− Calories</h2>'+plusMinus(key,label);
   /* workouts */
@@ -1250,6 +1261,9 @@ function dayClick(d){
   if(d.coflog){logCoffee();return true}
   if(d.coffav!=null){const f=(st.cofFav||[])[+d.coffav];if(f){const x=Object.assign({},f);delete x.name;pushCof(key,x)}return true}
   if(d.cofundo){const L=dd().cof||[];L.pop();done();return true}
+  if(d.pudopen){pudOpen=!pudOpen;acted=true;render();return true}
+  if(d.pudg){logPud(d.pudg);return true}
+  if(d.pudlog){logPud(($('#pudG')||{}).value);return true}
   if(d.vdundo){dd().vd=null;done();return true}
   if(d.egg){const up=+d.egg>0;dd().eggs=Math.max(0,(dd().eggs||0)+ +d.egg);done();const b=$('[data-egg="1"]');if(b){const s=document.createElement('i');s.className='plus1';s.textContent=up?'+1':'−1';s.setAttribute('aria-hidden','true');b.appendChild(s);if(up)b.classList.add('bump');setTimeout(()=>s.remove(),900)}return true}
   if(d.qlunch){dd().lunch=dd().lunch===d.qlunch?null:d.qlunch;done();return true}
