@@ -1387,7 +1387,7 @@ function wxData(mode,start){
     dawn:ses.filter(s=>new Date(s.ts).getHours()<7).length,brick:days.filter(k=>ses.some(s=>s.k===k&&s.sp==='bike')&&ses.some(s=>s.k===k&&s.sp==='run')).length};
   D.badges=badges;
   /* dinners: a prep week (Sunday key) belongs to the period holding its Thursday */
-  const kWeeks=Object.keys(st.weeks||{}).filter(k=>inR(addDays(k,4))).sort();
+  const kWeeks=Object.keys(st.weeks||{}).filter(k=>inR(addDays(k,wStart(st.weeks[k])+4))).sort();
   let kXp=0,clean=0,lines=0,black=0;const stamps=new Set(),recs=[];
   let left=0;kWeeks.forEach(k=>{const i=weekInfo(k);if(!i.r)return;const E=(st.weeks[k].eaten||[]),e5=E.slice(0,5).filter(Boolean).length;left+=E.slice(5).filter(Boolean).length;kXp+=i.xp;if(e5===5)clean++;lines+=i.lines;if(i.black)black++;i.stamps.forEach((s,j)=>{if(s)stamps.add(j)});recs.push({r:i.r,eaten:e5,rate:st.rated&&st.rated[i.r.id]||0})});
   const ate={};let dinners=0;recs.forEach(x=>{dinners+=x.eaten;if(x.eaten)ate[x.r.n]=(ate[x.r.n]||0)+x.eaten});
