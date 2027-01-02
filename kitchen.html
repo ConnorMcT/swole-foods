@@ -513,16 +513,19 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const sunday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-x.getDay());return ymd(x)};
 const addDays=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return ymd(d)};
+const dayDiff=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
+/* prep day: w.start = prep day as days from the week's Sunday (-6 to 6, old weeks 0). The batch covers that night and the next 4; eaten[j] = j nights after prep day. */
+const wStart=w=>Math.max(-6,Math.min(6,+(w&&w.start)||0));const dname=(k,i)=>DAYN[parseD(addDays(k,i)).getDay()];
 const fmtWeek=k=>{const o={month:'short',day:'numeric'};return parseD(k).toLocaleDateString(undefined,o)+' – '+parseD(addDays(k,6)).toLocaleDateString(undefined,o)};
 const fmtG=g=>{g=Math.round(g);return g>=1000?(Math.round(g/10)/100).toLocaleString()+' kg':g.toLocaleString()+' g'};
 const r0=v=>Math.round(v).toLocaleString();
 
 /* ---------- glossary ---------- */
 const GLOSS=[
-['Batch cook',['batch cook','batch cooking'],'Cook once, eat five times','One big cook on Sunday makes exactly 5 dinner portions, Sunday to Thursday.','Kitchen'],
+['Batch cook',['batch cook','batch cooking'],'Cook once, eat five times','One big cook on your prep day makes exactly 5 dinner portions: that night and the next four.','Kitchen'],
 ['Portion',['portion','portions'],'One dinner','One-fifth of the batch, packed in its own container.','Kitchen'],
 ['Free night',['free night','free nights'],'Friday and Saturday','Dinner is up to you. No points lost, no guilt.','Game'],
-['Freezer rule',['freezer rule'],'Keeping day 4 and 5 safe','Cooked food keeps 3 to 4 days in the fridge. So Thursday’s box goes in the freezer on Sunday (fish: Wednesday’s too). Move it to the fridge the night before you eat it.','Kitchen'],
+['Freezer rule',['freezer rule'],'Keeping day 4 and 5 safe','Cooked food keeps 3 to 4 days in the fridge. So the 5th box goes in the freezer on prep day (fish: the 4th too). Move it to the fridge the night before you eat it.','Kitchen'],
 ['Dry weight',['dry weight','dry-weight'],'Weighed before cooking','Rice, pasta, quinoa, barley and lentils are listed by their raw, dry weight. They roughly double or triple when cooked.','Kitchen'],
 ['Drained',['drained'],'Without the liquid','Canned beans and fish are weighed after you pour off the liquid.','Kitchen'],
 ['Danger zone',['danger zone','cool fast'],'4 to 60°C (40 to 140°F)','Bacteria grow fastest in this range. Get cooked food into the fridge within 2 hours: spread it in shallow containers so it cools quickly.','Kitchen'],
@@ -548,7 +551,7 @@ const GLOSS=[
 ['Stamp',['stamp','stamps','stamped'],'A filled Bingo square','The square turns gold when this week’s eaten dinners have covered that nutrient.','Game'],
 ['Line',['bingo line','bingo lines'],'A Bingo line','A full row of 4 or column of 3 stamps. Each one is worth 40 XP.','Game'],
 ['Blackout',['blackout'],'Every square stamped','All 12 nutrients in one week. Worth 150 XP.','Game'],
-['Clean 5',['clean 5'],'All five dinners eaten','Check off Sunday to Thursday’s dinners. Get all five for a 100 XP bonus and +1 on your streak.','Game'],
+['Clean 5',['clean 5'],'All five dinners eaten','Check off the five dinners from your prep day on. Get all five for a 100 XP bonus and +1 on your streak.','Game'],
 ['Streak',['streak'],'Clean 5 streak','How many weeks in a row you have eaten all five prepped dinners.','Game'],
 ['XP',['xp'],'Experience points','Points for picking, shopping, prepping, eating and Bingo. They move you up the chef ranks.','Game'],
 ['Rank',['rank','ranks','chef ranks'],'Chef rank','Line Cook, Sous Chef (1,500 XP), Head Chef (4,000 XP), Executive Chef (8,000 XP).','Game'],
@@ -577,7 +580,7 @@ function norm(){for(const [k,v] of Object.entries(fresh()))if(st[k]==null)st[k]=
 norm();if(!st.firstUse&&hasDataEarly())st.firstUse=Date.now()-4*864e5;else if(!st.firstUse)st.firstUse=Date.now();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 const VIEWS=['week','recipes','shop','prep','trophies','glossary'];
-let view='week',curWeek=(()=>{const d=new Date();return d.getDay()>=5?addDays(sunday(d),7):sunday(d)})(),filt={t:'all',sort:'bingo'},saveMsg=canStore?'Saved on this phone only':'This browser is not letting the app save. Export a backup after each session.',DL=null,pendingRestore=null,pendingTD=null,acted=false;
+let view='week',curWeek=sunday(new Date()),filt={t:'all',sort:'bingo'},saveMsg=canStore?'Saved on this phone only':'This browser is not letting the app save. Export a backup after each session.',DL=null,pendingRestore=null,pendingTD=null,acted=false;
 try{const t=sessionStorage.getItem('pk.tab');if(VIEWS.includes(t))view=t}catch(e){}
 if(VIEWS.includes(location.hash.slice(1)))view=location.hash.slice(1);
 const LOGONLY=location.hash==='#log',PWA=/[?&]pwa=1/.test(location.search);let shellRestore=false,lastFlash=0;if(LOGONLY)view='log';
@@ -585,7 +588,10 @@ if(window.claude&&claude.use){claude.use('downloads').then(d=>{DL=d;if(view==='t
 function save(){st.savedAt=Date.now();let ok=true;try{localStorage.setItem(KEY,JSON.stringify(st));saveMsg='Saved on this phone only'}catch(e){ok=false;saveMsg='Could not save on this phone. Export a backup now.'}const e=$('#save');if(e)e.textContent=saveMsg;savedFlash(ok)}
 function savedFlash(ok){const now=Date.now();if(now-lastFlash<600&&ok)return;lastFlash=now;let f=document.getElementById('savedflash');if(!f){f=document.createElement('div');f.id='savedflash';f.setAttribute('role','status');document.body.appendChild(f)}
   f.className=ok?'':'bad';f.textContent=ok?'Saved ✓ '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'Not saved! Export a backup';f.classList.remove('show');void f.offsetWidth;f.classList.add('show')}
-const W=k=>st.weeks[k]=st.weeks[k]||{rid:null,shop:{},steps:{},prepped:null,eaten:[null,null,null,null,null]};
+const W=k=>st.weeks[k]=st.weeks[k]||{rid:null,shop:{},steps:{},prepped:null,eaten:[null,null,null,null,null],start:wStart(st.weeks[addDays(k,-7)])};
+/* which week to open: this week, unless its prepped batch (or the usual Friday cut-off with nothing planned) is over */
+function defaultWeek(){const t=new Date(),k=sunday(t),n=addDays(k,7),w=st.weeks[k],x=st.weeks[n],off=t.getDay();
+  if(x&&x.rid&&x.prepped&&off>=7+wStart(x))return n;if(w&&w.rid)return off>wStart(w)+4?n:k;return off>=5?n:k}
 const peekW=k=>st.weeks[k]||{shop:{},steps:{},eaten:[]};
 
 /* ---------- recipes & nutrition ---------- */
@@ -647,7 +653,7 @@ function stats(){
   for(const k of keys){const w=st.weeks[k],i=weekInfo(k);if(!i.r)continue;
     xp+=i.xp;dinners+=i.eaten;if(i.eaten===5)clean.push(k);lines+=i.lines;maxLines=Math.max(maxLines,i.lines);if(i.black)black++;
     i.stamps.forEach((s,j)=>{if(s)stampCount[j]++});
-    if(w.prepped){if(!cookedIds.has(w.rid)){cookedIds.add(w.rid);first++}if(i.r.t==='Fish')fishWeeks++;const d=new Date(w.prepped);if(d.getDay()===0&&d.getHours()<12)early++}
+    if(w.prepped){if(!cookedIds.has(w.rid)){cookedIds.add(w.rid);first++}if(i.r.t==='Fish')fishWeeks++;const d=new Date(w.prepped);if(d.getHours()<12)early++}
     if(i.eaten)prot.push(portion(i.r)[1]);
   }
   xp+=first*XP.first+Object.keys(st.rated).length*XP.rate+(st.custom||[]).length*XP.own;
@@ -661,7 +667,7 @@ const homeWeek=()=>{const d=new Date();return d.getDay()>=5?addDays(sunday(d),7)
 const BADGES=[
 ['Getting started','pick','Menu Set','Pick your first weekly recipe',s=>Object.values(st.weeks).some(w=>w.rid),'#3cc8e8'],
 ['Getting started','cart','Cart Captain','Tick off a whole shopping list',s=>Object.keys(st.weeks).some(k=>weekInfo(k).shopDone),'#3cc8e8'],
-['Getting started','prep1','Sunday Chef','Finish your first Sunday prep',s=>s.cooked.size>=1,'#ff6b4a'],
+['Getting started','prep1','Sunday Chef','Finish your first batch prep',s=>s.cooked.size>=1,'#ff6b4a'],
 ['Getting started','bite','First Bite','Check off your first dinner',s=>s.dinners>=1,'#8fe08a'],
 ['Consistency','clean1','Clean 5','Eat all five dinners in a week',s=>s.clean.length>=1,'#ff6b4a'],
 ['Consistency','hat','Hat Trick','Three Clean 5 weeks in a row',s=>s.best>=3,'#ff6b4a'],
@@ -669,7 +675,7 @@ const BADGES=[
 ['Consistency','season','Season of Clean','Twelve Clean 5 weeks in total',s=>s.clean.length>=12,'#ff6b4a'],
 ['Consistency','fifty','Half Century','Fifty prepped dinners eaten',s=>s.dinners>=50,'#a99bff'],
 ['Consistency','hundred','Centurion','One hundred prepped dinners eaten',s=>s.dinners>=100,'#a99bff'],
-['Consistency','early','Early Bird','Finish Sunday prep before noon',s=>s.early>=1,'#f7d046'],
+['Consistency','early','Early Bird','Finish a prep before noon',s=>s.early>=1,'#f7d046'],
 ['Bingo','bingo','Bingo!','Complete your first Bingo line',s=>s.lines>=1,'#ffd36b'],
 ['Bingo','triple','Triple Line','Three Bingo lines in one week',s=>s.maxLines>=3,'#ffd36b'],
 ['Bingo','black','Blackout','Stamp all 12 nutrients in one week',s=>s.black>=1,'#ffd36b'],
@@ -764,27 +770,32 @@ function bingoGrid(info,r,big){
 }
 
 /* ---------- views ---------- */
+/* prep done today: the batch starts tonight (moves the plan to this week if it sat on next week) */
+function markPrep(){const w=st.weeks[curWeek],off=dayDiff(curWeek,ymd(new Date()));if(!w||w.prepped||(w.eaten||[]).some(Boolean))return;if(off>=-6&&off<=6)w.start=off}
+function prepDayPick(w){if(w&&w.prepped)return '';const s0=wStart(w),tk=ymd(new Date());
+  return '<div class="prepday"><span class="note">Prep day</span><div class="chips" style="flex-wrap:wrap;overflow:visible">'+[-2,-1,0,1,2,3,4,5,6].filter(i=>i===s0||addDays(curWeek,i)>=tk).map(i=>{const date=addDays(curWeek,i);return '<button class="chip" data-prepday="'+i+'" aria-pressed="'+(i===s0)+'">'+(date===tk?'Today':dname(curWeek,i))+' '+parseD(date).getDate()+'</button>'}).join('')+'</div><span class="note">Dinners run '+dname(curWeek,s0)+' to '+dname(curWeek,s0+4)+'. Marking prep done on another day moves it to that day.</span></div>'}
 function weekView(s){
   const w=peekW(curWeek),info=weekInfo(curWeek),r=info.r,todayK=ymd(new Date()),isCur=curWeek===curWeekKey();
   let h=weekNav();
   if(!r){
-    h+='<div class="empty"><h2>What are we cooking Sunday?</h2><p class="note" style="margin:0">Pick one batch recipe. It makes 5 dinners, Sunday to Thursday.</p><button class="btn spin" data-chef>Chef’s pick</button>'+(hasJazz()?'<button class="btn spin" data-chefjazz>🎷 Chef’s Jazzy Pick</button>':'')+'<button class="btn ghost" data-tab="recipes">Browse '+allRec().length+' recipes</button></div>';
+    h+='<div class="empty"><h2>What’s the next batch?</h2><p class="note" style="margin:0">Pick one batch recipe. It makes 5 dinners: prep night and the 4 nights after.</p>'+prepDayPick(w)+'<button class="btn spin" data-chef>Chef’s pick</button>'+(hasJazz()?'<button class="btn spin" data-chefjazz>🎷 Chef’s Jazzy Pick</button>':'')+'<button class="btn ghost" data-tab="recipes">Browse '+allRec().length+' recipes</button></div>';
   }else{
     const p=portion(r);
-    h+='<button class="hero" data-rec="'+r.id+'" style="--c:'+TCOL[typeOf(r)]+'">'+art(r)+'<div class="in"><span class="tag">'+esc(typeOf(r))+' · about '+r.m+' min Sunday</span><h2>'+esc(r.n)+'</h2><div class="macros"><span><strong>'+r0(p[0])+'</strong> kcal</span><span><strong>'+r0(p[1])+' g</strong> protein</span><span><strong>'+r0(p[2])+' g</strong> carbs</span><span><strong>'+r0(p[3])+' g</strong> fat</span></div></div></button>';
+    h+='<button class="hero" data-rec="'+r.id+'" style="--c:'+TCOL[typeOf(r)]+'">'+art(r)+'<div class="in"><span class="tag">'+esc(typeOf(r))+' · about '+r.m+' min on prep day</span><h2>'+esc(r.n)+'</h2><div class="macros"><span><strong>'+r0(p[0])+'</strong> kcal</span><span><strong>'+r0(p[1])+' g</strong> protein</span><span><strong>'+r0(p[2])+' g</strong> carbs</span><span><strong>'+r0(p[3])+' g</strong> fat</span></div></div></button>';
     if(jzOf(r)&&!w.prepped)h+='<div class="actions" style="margin:8px 0 0"><button class="btn ghost" data-jazzup="'+r.id+'">🎷 Jazz it up: '+esc(jzOf(r).n)+'</button></div>';
     const items=shopItems(r),got=items.filter(it=>w.shop&&w.shop[it.key]).length,steps=prepSteps(r),sd=steps.filter((x,i)=>w.steps&&w.steps[i]).length;
     h+='<div class="stages"><button class="stage'+(info.shopDone?' done':'')+'" data-tab="shop"><b>1 · Shop</b><span>'+got+' of '+items.length+' items</span></button><button class="stage'+(info.prepDone?' done':'')+'" data-tab="prep"><b>2 · Prep</b><span>'+(info.prepDone?'Done':sd+' of '+steps.length+' steps')+'</span></button><div class="stage'+(info.eaten===5?' done':'')+'"><b>3 · Eat</b><span>'+info.eaten+' of 5 dinners</span></div></div>';
-    h+='<div class="days">'+DAYN.map((d,i)=>{const date=addDays(curWeek,i),tod=date===todayK?' today':'';const dn=parseD(date).getDate();
-      if(i>4)return '<div class="day free'+tod+'" title="Free night"><b>'+d+'</b>'+dn+'<span>Free</span></div>';
+    const s0=wStart(w);if(!w.prepped)h+=prepDayPick(w);
+    h+='<div class="days">'+[0,1,2,3,4,5,6].map(j=>{const i=j,date=addDays(curWeek,s0+j),d=dname(curWeek,s0+j),tod=date===todayK?' today':'';const dn=parseD(date).getDate();
+      if(j>4)return '<div class="day free'+tod+'" title="Free night"><b>'+d+'</b>'+dn+'<span>Free</span></div>';
       const ate=w.eaten&&w.eaten[i];
       return '<button class="day'+(ate?' ate':'')+tod+'" data-eat="'+i+'" aria-pressed="'+!!ate+'" aria-label="'+d+' dinner '+(ate?'eaten':'not eaten yet')+'"><b>'+d+'</b>'+dn+(ate?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>')+'</button>'}).join('')+'</div>';
-    if(isCur){const dow=new Date().getDay(),rem=[];
-      if(r.keep==='fish'&&dow===2)rem.push('Move Wednesday’s box from the freezer to the fridge tonight.');
-      if(dow===3)rem.push('Move Thursday’s box from the freezer to the fridge tonight.');
-      if(dow===0&&!info.prepDone)rem.push(r.keep==='fish'?'After portioning, put Wednesday’s and Thursday’s boxes in the freezer.':'After portioning, put Thursday’s box in the freezer.');
+    {const off=dayDiff(curWeek,todayK),rem=[],n3=dname(curWeek,s0+3),n4=dname(curWeek,s0+4);
+      if(r.keep==='fish'&&off===s0+2)rem.push('Move '+n3+'’s box from the freezer to the fridge tonight.');
+      if(off===s0+3)rem.push('Move '+n4+'’s box from the freezer to the fridge tonight.');
+      if(off===s0&&!info.prepDone)rem.push(r.keep==='fish'?'After portioning, put '+n3+'’s and '+n4+'’s boxes in the freezer.':'After portioning, put '+n4+'’s box in the freezer.');
       rem.forEach(t=>h+='<div class="remind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M4 6l16 12M20 6L4 18"/></svg><span>'+gl(t)+'</span></div>')}
-    h+='<div class="clean"><span class="n">'+info.eaten+'/5</span><span>'+(info.eaten===5?'<strong>Clean 5!</strong> +'+XP.clean+' XP bonus and your streak goes up.':gl('Tap each dinner as you eat it. All five makes a Clean 5 (+'+XP.clean+' XP). Friday and Saturday are free nights.'))+'</span></div>';
+    h+='<div class="clean"><span class="n">'+info.eaten+'/5</span><span>'+(info.eaten===5?'<strong>Clean 5!</strong> +'+XP.clean+' XP bonus and your streak goes up.':gl('Tap each dinner as you eat it. All five makes a Clean 5 (+'+XP.clean+' XP). The two nights after are free, and any leftover portion can still be logged.'))+'</span></div>';
   }
   h+='<h2 class="sec">'+gl('Nutrient Bingo')+'<span class="note">'+(r?info.lines+' line'+(info.lines===1?'':'s')+(info.black?' · BLACKOUT':''):'')+'</span></h2>'+bingoGrid(r?info:null,r)+'<p class="note">'+gl(r?'Squares stamp as you eat. Tap a square for what it does.':'Pick a recipe to fill your card.')+'</p>';
   h+='<p class="save" id="save">'+esc(saveMsg)+'</p>';
@@ -956,9 +967,13 @@ const DD=key=>st.day[key]=st.day[key]||{};
 const peekD=key=>st.day[key]||{};
 const fmtT2=ts=>new Date(ts).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 const evOn=key=>(st.ev||[]).filter(e=>ymd(new Date(e.ts))===key).sort((a,b)=>a.ts-b.ts);
-function dinnerOf(key){const d=parseD(key),dow=d.getDay(),w=peekW(sunday(d)),rb=w.ridBefore,old=rb&&dow<rb.to,rid=old?rb.rid:w.rid,r=rid&&byId(rid),E=w.eaten||[];
-  /* Fri/Sat: a leftover portion of a prepped batch can still be tapped */
-  const left=dow>4&&r&&!old&&w.prepped&&E.filter((x,i)=>x&&i!==dow&&(!rb||i>=rb.to)).length<(r.serves||5),ok=!!r&&(dow<=4||!!left);return {dow,r,ok,left:!!left,ate:!!(ok&&E[dow])}}
+function dinnerOf(key){const d=parseD(key),k0=sunday(d);
+  /* a batch covers its prep night and the next 4 (w.start = prep day, days after Sunday); 2 nights after that can use a leftover portion */
+  const cand=[k0,addDays(k0,7),addDays(k0,-7)].map(k=>{const w=peekW(k),i=dayDiff(addDays(k,wStart(w)),key),rb=w.ridBefore,old=rb&&i<rb.to,rid=old?rb.rid:w.rid,r=rid&&byId(rid);return {k,w,i,rb,old,r,slot:!!r&&i>=0&&i<5,after:!!r&&i>=5&&i<7}});
+  const pick=cand.find(c=>c.slot&&c.w.prepped)||cand.find(c=>c.slot&&c.k===k0)||cand.find(c=>c.slot)||cand.find(c=>c.after&&c.w.prepped);
+  if(!pick)return {dow:d.getDay(),wk:k0,r:null,ok:false,left:false,ate:false};
+  const {k,w,i,rb,old,r}=pick,E=w.eaten||[];
+  const left=pick.after&&!old&&E.filter((x,j)=>x&&j!==i&&(!rb||j>=rb.to)).length<(r.serves||5),ok=pick.slot||!!left;return {dow:i,wk:k,r,ok,left:!!left,ate:!!(ok&&E[i])}}
 function sleepFor(key){
   const ev=st.ev||[],dayEv=evOn(key);
   let wake=dayEv.find(e=>e.t==='wake')||dayEv.find(e=>e.t==='estw')||dayEv.find(e=>e.t==='back'&&new Date(e.ts).getHours()<12);
@@ -997,7 +1012,7 @@ const bookPage=b=>b&&b.log&&b.log.length?b.log[b.log.length-1].p:0;
 function pagesOn(key){let n=0;(st.books||[]).forEach(b=>{const L=b.log||[];L.forEach((e,i)=>{if(e.d===key){const prev=i?L[i-1].p:0;n+=Math.max(0,e.p-prev)}})});return n}
 /* stats */
 function dayKeys(){const s=new Set(Object.keys(st.day||{}));Object.keys(st.log||{}).forEach(k=>{if((st.log[k]||[]).length)s.add(k)});(st.ev||[]).forEach(e=>s.add(ymd(new Date(e.ts))));(st.books||[]).forEach(b=>(b.log||[]).forEach(e=>s.add(e.d)));
-  Object.entries(st.weeks).forEach(([wk,w])=>(w.eaten||[]).forEach((t,i)=>{if(t)s.add(addDays(wk,i))}));return [...s].sort()}
+  Object.entries(st.weeks).forEach(([wk,w])=>(w.eaten||[]).forEach((t,i)=>{if(t)s.add(addDays(wk,wStart(w)+i))}));return [...s].sort()}
 function streakOf(pred){let k=ymd(new Date()),n=0;if(!pred(k))k=addDays(k,-1);while(pred(k)){n++;k=addDays(k,-1);if(n>999)break}return n}
 function bestStreak(keys,pred){let best=0,run=0,prev=null;keys.forEach(k=>{if(pred(k)){run=(prev&&addDays(prev,1)===k)?run+1:1;best=Math.max(best,run);prev=k}else{run=0;prev=null}});return best}
 function dayStats(){
@@ -1156,7 +1171,7 @@ function dayView(){
   /* eat */
   const din=I.din,dn=din.r?din.r.n:'';
   h+='<h2 class="sec">Ate</h2><div class="qgrid">'+
-    (din.ok?tb('data-qdin="1"',din.ate,din.left?'Leftover prep dinner':'Prep dinner',esc(dn)):'<div class="qb dis"><b>Prep dinner</b><span>'+(din.dow>4?'Free night: use +/− Calories':'No recipe this week')+'</span></div>')+
+    (din.ok?tb('data-qdin="1"',din.ate,din.left?'Leftover prep dinner':'Prep dinner',esc(dn)):'<div class="qb dis"><b>Prep dinner</b><span>'+'Free night: use +/− Calories'+'</span></div>')+
     tb('data-qsm="1"',dd.sm,'Smoothie',r0(smoothieFor(key).k)+' kcal · '+r0(smoothieFor(key).p)+' g protein')+
     '<div class="eggwrap"><button class="qb egg'+(dd.eggs?' on':'')+'" data-egg="1" aria-label="Add an egg, '+(dd.eggs||0)+' so far"><b>🐣 Eggs</b><span><em>'+(dd.eggs||0)+'</em> · tap to add one</span></button>'+(dd.eggs?'<button class="undo" data-egg="-1" aria-label="Undo one egg">Undo</button>':'')+'</div>'+
     coffeeBox(key,dd)+'<div class="eggwrap"><button class="qb sun'+(dd.vd?' on':'')+'" data-vd="1" aria-pressed="'+!!dd.vd+'" aria-label="'+(dd.vd?'Vitamin D taken':'Log vitamin D, 1000 IU')+'"><b>🌻 Vitamin D</b><span>'+(dd.vd?'Taken '+fmtT2(dd.vd):'1000 IU · tap when taken')+'</span></button>'+(dd.vd?'<button class="undo" data-vdundo="1" aria-label="Undo vitamin D">Undo</button>':'')+'</div>'+pudBox(key)+coffeeForm(key,dd)+pudForm()+'</div>'+smoothieBox(key)+lunchBox(key,dd);
@@ -1267,7 +1282,7 @@ function timeToTs(v,key,mustBePast){const [H,M]=String(v).split(':').map(Number)
 function dayClick(d){
   if(wrapClick(d)||pvClick(d))return true;
   const key=ymd(logDate()),dd=()=>DD(key);const done=()=>{save();acted=true;render();checkDayBadges()};
-  if(d.qdin){const x=dinnerOf(key);if(!x.ok)return true;const w=W(sunday(parseD(key)));w.eaten[x.dow]=w.eaten[x.dow]?null:Date.now();done();if(w.eaten[x.dow])toast('Dinner logged · counts toward Clean 5 too');return true}
+  if(d.qdin){const x=dinnerOf(key);if(!x.ok)return true;const w=W(x.wk);w.eaten[x.dow]=w.eaten[x.dow]?null:Date.now();done();if(w.eaten[x.dow])toast('Dinner logged · counts toward Clean 5 too');return true}
   if(d.qsm){dd().sm=!dd().sm;done();return true}
   if(d.vd){if(dd().vd){toast('Already logged at '+fmtT2(dd().vd));return true}dd().vd=logOff===0?Date.now():timeToTs('08:00',key,false);done();const b=$('[data-vd]');if(b)sunBurst(b);toast('🌻 Vitamin D logged');return true}
   if(d.cofopen){cofOpen=!cofOpen;if(cofOpen)cofForm=Object.assign({},COFDEF);acted=true;render();return true}
@@ -1369,7 +1384,7 @@ function recipeSheet(id,keep){
   (r.pk?'<h3 class="sec" style="font-size:22px">Ingredients<span class="note">'+(r.serves===5?'for 5 portions':'makes '+r.serves)+'</span></h3>'+(r.top||r.jtop?'<div class="privacy" style="border:1.5px solid var(--gold);margin:6px 0"><p style="color:var(--ink)">'+(r.jtop?'🎷 #'+r.jtop+' in the Nutritional Jazz Top 10: ':'🏅 #'+r.top+' in your Top 10: ')+esc(r.why)+'.</p></div>':'')+'<ul class="ings">'+ings+'</ul><p class="note">'+esc(r.scale?r.scale+' ':'')+''+(r.jz?'Macros are the book’s numbers plus the 🎷 add-ons (USDA values). Vitamins and Bingo are my estimates from the ingredients.':'Macros per portion are the book’s numbers. Vitamins and Bingo are my estimates from the ingredients.')+' Rice and pasta are uncooked unless it says cooked.</p>':'<h3 class="sec" style="font-size:22px">Ingredients<span class="note">for 5 portions, by weight</span></h3><ul class="ings">'+ings+'</ul><p class="note">'+gl('Grains, pasta and lentils are dry weight; canned beans and fish are drained. Salt and pepper to taste.')+'</p>')+
   gearBox(r)+
   '<h3 class="sec" style="font-size:22px">Method'+(r.slow&&hasG('crock')?'<span class="seg" role="group" aria-label="Method"><button data-smode="'+r.id+'" data-v="stove" aria-pressed="'+!sheetSlow+'">Stovetop</button><button data-smode="'+r.id+'" data-v="slow" aria-pressed="'+sheetSlow+'">Crockpot</button></span>':'')+'</h3><ol class="steps">'+((sheetSlow&&r.slow)?r.slow:(r.steps||[])).map(([m,t])=>'<li class="step" style="grid-template-columns:minmax(0,1fr) auto"><p>'+gl(t)+'</p><span class="t">'+(m>=120?Math.round(m/60)+' h':m+' min')+'</span></li>').join('')+'</ol>'+
-  '<p class="note">'+gl(r.keep==='fish'?'Freezer rule: cooked fish keeps 3 days, so Wednesday’s and Thursday’s boxes go in the freezer on Sunday.':'Freezer rule: Thursday’s box goes in the freezer on Sunday, then into the fridge Wednesday night.')+(r.note?' '+esc(r.note):'')+'</p>'+
+  '<p class="note">'+gl(r.keep==='fish'?'Freezer rule: cooked fish keeps 3 days, so the 4th and 5th boxes go in the freezer on prep day.':'Freezer rule: the 5th box goes in the freezer on prep day, then into the fridge the night before you eat it.')+(r.note?' '+esc(r.note):'')+'</p>'+
   (r.src&&/^https:\/\//.test(r.src[1])?'<p class="note">Source: <a href="'+esc(r.src[1])+'" target="_blank" rel="noopener">'+esc(r.src[0])+'</a></p>':(r.src&&r.src[0]?'<p class="note">Source: '+esc(r.src[0])+'</p>':''))+
   '<h3 class="sec" style="font-size:22px">Your rating</h3><div class="stars" role="group" aria-label="Rate this recipe">'+[1,2,3,4,5].map(i=>'<button data-rate="'+r.id+'" data-v="'+i+'" class="'+(i<=rt?'on':'')+'" aria-label="'+i+' star'+(i>1?'s':'')+'">★</button>').join('')+'</div>'+
   (r.own?'<div class="actions"><button class="btn ghost sm" data-editown="'+r.id+'">Edit</button><button class="btn ghost sm" data-delown="'+r.id+'">Delete</button></div>':''),TCOL[typeOf(r)]);
@@ -1395,9 +1410,9 @@ function listText(){const w=peekW(curWeek),r=byId(w.rid);let t=r.n+' (5 portions
   const S=staples().filter(it=>!(w.shop&&w.shop[it.key]));if(S.length){t+='\nStaples\n';S.forEach(it=>t+='- '+it.name+(it.amt?': '+it.amt:'')+'\n')}return t}
 
 function prepSteps(r,k){
-  const s=[[3,'Clear a fridge shelf and lay out 5 containers. Label them Sun, Mon, Tue, Wed, Thu.',1]].concat(((useSlow(r,k==null?curWeek:k))?r.slow:(r.steps||[])).map(x=>[x[0],x[1],0]));
+  const kk=k==null?curWeek:k,s0=wStart(peekW(kk)),nm=i=>dname(kk,s0+i);const s=[[3,'Clear a fridge shelf and lay out 5 containers. Label them '+[0,1,2,3,4].map(nm).join(', ')+'.',1]].concat(((useSlow(r,k==null?curWeek:k))?r.slow:(r.steps||[])).map(x=>[x[0],x[1],0]));
   s.push([10,'Cool fast: spread food in the open containers, then lid and refrigerate within 2 hours of cooking (out of the danger zone).',1]);
-  s.push([2,r.keep==='fish'?'Freezer rule: Wednesday’s and Thursday’s boxes go in the freezer. Eat Sunday’s tonight.':'Freezer rule: Thursday’s box goes in the freezer. Eat Sunday’s tonight.',1]);
+  s.push([2,r.keep==='fish'?'Freezer rule: '+nm(3)+'’s and '+nm(4)+'’s boxes go in the freezer. Eat '+nm(0)+'’s tonight.':'Freezer rule: '+nm(4)+'’s box goes in the freezer. Eat '+nm(0)+'’s tonight.',1]);
   return s;
 }
 function prepView(){
@@ -1407,7 +1422,7 @@ function prepView(){
   const steps=prepSteps(r),total=steps.reduce((a,x)=>a+x[0],0),done=steps.filter((x,i)=>w.steps&&w.steps[i]).length;
   const SK=useSlow(r,curWeek)?'slowStart':'start',SD=SK==='start'?'15:00':'08:00';const [hh,mm]=String(st.cfg[SK]||SD).split(':').map(Number);let t=hh*60+mm;
   const clock=m=>{const d=new Date(2000,0,1,Math.floor(m/60)%24,m%60);return d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
-  h+='<h2 class="sec" style="margin-top:0">Sunday prep<span class="note">about '+Math.floor(total/60)+' h '+pad(total%60)+' min if done in order</span></h2>'+
+  h+='<h2 class="sec" style="margin-top:0">Prep day<span class="note">about '+Math.floor(total/60)+' h '+pad(total%60)+' min if done in order</span></h2>'+
   '<div class="row2" style="align-items:end"><label class="note" style="display:grid;gap:4px">Start time<input type="time" id="pstart" data-sk="'+SK+'" value="'+esc(st.cfg[SK]||SD)+'"></label><div class="note">Done at about <b style="color:var(--ink)">'+clock(t+total)+'</b>. Some steps overlap, so it is often quicker.</div></div>'+
   (r.slow&&hasG('crock')?'<div class="actions"><span class="seg" role="group" aria-label="Method"><button data-wmode="stove" aria-pressed="'+(w.mode!=='slow')+'">Stovetop</button><button data-wmode="slow" aria-pressed="'+(w.mode==='slow')+'">Crockpot</button></span><span class="note">'+(w.mode==='slow'?'Start it in the morning and go surf.':'Crockpot version available.')+'</span></div>':'')+gearBox(r,1)+'<ol class="steps" style="margin-top:12px">'+steps.map(([m,txt,auto],i)=>{const on=w.steps&&w.steps[i];const at=clock(t);t+=m;return '<li class="step'+(on?' done':'')+(auto?' auto':'')+'"><input type="checkbox" data-step="'+i+'"'+(on?' checked':'')+' aria-label="Step '+(i+1)+' done"><p>'+gl(txt)+'</p><span class="t">'+at+'</span></li>'}).join('')+'</ol>'+
   '<div class="actions">'+(w.prepped?'<span class="note">Prepped '+new Date(w.prepped).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})+'. +'+XP.prep+' XP</span><button class="btn ghost sm" data-unprep>Undo</button>':'<button class="btn" data-prepped'+(done<steps.length?' title="You can mark it done any time"':'')+'>Prep done · +'+XP.prep+' XP</button>')+'</div>'+
@@ -1607,7 +1622,7 @@ document.addEventListener('click',e=>{
   if(d.wk){curWeek=addDays(curWeek,+d.wk);render();return}
   if(d.rec){recipeSheet(d.rec);return}
   if(d.pick){pick(d.pick);return}
-  if(d.unpick!=null){const w=W(curWeek);w.rid=null;w.shop={};w.steps={};w.prepped=null;w.eaten=[null,null,null,null,null];save();closeSheet();acted=true;render();return}
+  if(d.unpick!=null){const w=W(curWeek);w.rid=null;w.shop={};w.steps={};w.prepped=null;w.eaten=[null,null,null,null,null];delete w.ridBefore;save();closeSheet();acted=true;render();return}
   if(d.chef!=null){chefPick();return}
   if(d.chefjazz!=null){chefPick(1);return}
   if(d.jazzup){const r=byId(d.jazzup),j=jzOf(r);if(!j)return;const w=peekW(curWeek);
@@ -1641,7 +1656,8 @@ document.addEventListener('click',e=>{
   if(d.staples!=null){staplesSheet();return}
   if(d.stsave!=null){st.cfg.staples=$('#stx').value;st.cfg.useStaples=$('#stuse').checked;save();closeSheet();acted=true;render();return}
   if(d.stdef!=null){$('#stx').value=DEF_STAPLES;return}
-  if(d.prepped!=null){const w=W(curWeek);w.prepped=Date.now();save();acted=true;render();toast('Prep done · +'+XP.prep+' XP'+(timesCooked(w.rid)===1?' · new recipe +'+XP.first:''));checkBadges();return}
+  if(d.prepday!=null){const w=W(curWeek);if(w.prepped||(w.eaten||[]).some(Boolean))return;w.start=+d.prepday;save();acted=true;render();return}
+  if(d.prepped!=null){markPrep();const w=W(curWeek);w.prepped=Date.now();save();acted=true;render();toast('Prep done · +'+XP.prep+' XP'+(timesCooked(w.rid)===1?' · new recipe +'+XP.first:''));checkBadges();return}
   if(d.unprep!=null){W(curWeek).prepped=null;save();acted=true;render();return}
   if(d.export!=null){exportBackup();return}
   if(d.bksnooze!=null){st.bkSnooze=Date.now();save();acted=true;render();return}
@@ -1656,7 +1672,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(d.shop){const w=W(curWeek),before=weekInfo(curWeek).shopDone;w.shop[d.shop]=t.checked||undefined;if(!t.checked)delete w.shop[d.shop];save();acted=true;render();if(!before&&weekInfo(curWeek).shopDone){toast('Shopping done · +'+XP.shop+' XP');checkBadges()}return}
-  if(d.step){const w=W(curWeek);w.steps[d.step]=t.checked||undefined;if(!t.checked)delete w.steps[d.step];const r=byId(w.rid),all=prepSteps(r).every((x,i)=>w.steps[i]);if(all&&!w.prepped){w.prepped=Date.now();save();acted=true;render();toast('Prep done · +'+XP.prep+' XP');checkBadges();return}save();acted=true;render();return}
+  if(d.step){const w=W(curWeek);w.steps[d.step]=t.checked||undefined;if(!t.checked)delete w.steps[d.step];const r=byId(w.rid),all=prepSteps(r).every((x,i)=>w.steps[i]);if(all&&!w.prepped){markPrep();W(curWeek).prepped=Date.now();save();acted=true;render();toast('Prep done · +'+XP.prep+' XP');checkBadges();return}save();acted=true;render();return}
   if(t.id==='pstart'){st.cfg[t.dataset.sk||'start']=t.value||(t.dataset.sk==='slowStart'?'08:00':'15:00');save();acted=true;render();return}
   if(t.id==='rfile'&&t.files[0]){t.files[0].text().then(restoreFrom);t.value='';return}
 });
@@ -1668,7 +1684,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.inclu
 addEventListener('message',e=>{if(e.source===window.parent&&e.data&&e.data.wbrestore&&LOGONLY){closeSheet();shellRestore=true;restoreFrom(String(e.data.text||''));return}if(e.source===window.parent&&e.data&&e.data.wbshow&&(view==='week'||view==='log')){acted=true;render()}});
 addEventListener('storage',e=>{if(e.key==='trainingDeck.v1'&&(view==='week'||view==='log')){acted=true;render();return}if(e.key===KEY){try{st=JSON.parse(e.newValue)||fresh();norm();render()}catch(x){}}});
 if(LOGONLY)document.getElementById('tabs').style.display='none';
-render();if(!LOGONLY)checkBadges();
+curWeek=defaultWeek();render();if(!LOGONLY)checkBadges();
 }
 </script>
 </body>
