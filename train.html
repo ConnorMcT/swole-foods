@@ -1018,7 +1018,7 @@ function fanfare(wins){
 function hrZones(){const mx=NUMS.maxHr&&NUMS.maxHr.v,rs=NUMS.restHr&&NUMS.restHr.v;if(!mx)return null;
   const b=[.5,.6,.7,.8,.9,1];return [1,2,3,4,5].map(z=>{const f=p=>Math.round(rs?rs+(mx-rs)*p:mx*p);return [f(b[z-1]),f(b[z])]})}
 function lthrZones(l,sp){const c=sp==='bike'?[.65,.81,.9,.94,1,1.06]:[.7,.85,.9,.95,1,1.06];return [1,2,3,4,5].map(z=>[Math.round(l*c[z-1]),Math.round(l*c[z])-(z<5?1:0)])}
-function zonesFor(sp){if(sp==='bike'&&NUMS.lthrBike)return [lthrZones(NUMS.lthrBike.v,'bike'),NUMS.lthrBike.est?'estimated from your runs':'from your rides'];if(sp==='run'&&NUMS.lthrRun)return [lthrZones(NUMS.lthrRun.v,'run'),'from your runs'];const z=hrZones();return z?[z,'from your max heart rate']:null}
+function zonesFor(sp){if(st.restHr&&NUMS.maxHr&&NUMS.maxHr.v){const z=hrZones();if(z)return [z,'from your max and resting heart rate']}if(sp==='bike'&&NUMS.lthrBike)return [lthrZones(NUMS.lthrBike.v,'bike'),NUMS.lthrBike.est?'estimated from your runs':'from your rides'];if(sp==='run'&&NUMS.lthrRun)return [lthrZones(NUMS.lthrRun.v,'run'),'from your runs'];const z=hrZones();return z?[z,'from your max heart rate']:null}
 const runPaces=()=>{const t=NUMS.runThr&&NUMS.runThr.v;if(!t)return null;return {easy:[t*1.22,t*1.32],tempo:[t*1.06,t*1.1],hard:[t*.95,t*.99]}};
 const pr=([a,b])=>fmtP(a)+'–'+fmtP(b);
 /* plain words for set shorthand */
@@ -1058,12 +1058,12 @@ function numbersView(){
   return '<p class="note">These fill in by themselves as you log and import workouts. No tests needed. When one improves you get a record and +50 XP.</p>'+
   '<h3 class="sec">Heart</h3><div class="numgrid">'+numCard('maxHr','Fills in from the highest heart rate in any session')+
   '<div class="numcard"><div class="nh"><span>Resting heart rate</span></div><strong>'+(st.restHr?st.restHr+' bpm':'Not set')+'</strong><form id="restf" class="inl"><input id="resthr" type="number" inputmode="numeric" min="30" max="100" placeholder="e.g. 55" aria-label="Resting heart rate"><button class="btn sm" type="submit">Save</button></form></div></div>'+
-  (z?'<div class="zones">'+z.map((r,i)=>'<div><b>Z'+(i+1)+'</b><span>'+r[0]+(i===4?'+':'–'+r[1])+' bpm</span><em>'+['Recovery','Easy','Steady','Hard','Max'][i]+'</em></div>').join('')+'</div>':'')+
+  (z?(st.restHr?'<p class="note">Your run and bike cards use these zones.</p>':'<p class="note">Add your resting heart rate and your run and bike cards switch to these zones.</p>')+'<div class="zones">'+z.map((r,i)=>'<div><b>Z'+(i+1)+'</b><span>'+r[0]+(i===4?'+':'–'+r[1])+' bpm</span><em>'+['Recovery','Easy','Steady','Hard','Max'][i]+'</em></div>').join('')+'</div>':'')+
   '<h3 class="sec">Swim</h3><div class="numgrid">'+numCard('css','Log a swim of 800 m or more with its time, or import one from Garmin')+'</div>'+
   '<h3 class="sec">Run</h3><div class="numgrid">'+numCard('runThr','Log a run of 15+ minutes with time and distance')+numCard('lthrRun','Log a run of 20+ minutes with average heart rate')+'</div>'+
   (p?'<div class="zones">'+[['Easy',p.easy],['Tempo',p.tempo],['Hard',p.hard]].map(([n,r])=>'<div><b>'+n+'</b><span>'+pr(r)+' /km</span></div>').join('')+'</div>':'')+
   '<h3 class="sec">Bike</h3><div class="numgrid">'+numCard('lthrBike','Log a ride of 20+ minutes with average heart rate')+'</div>'+
-  (bz&&NUMS.lthrBike?'<div class="zones">'+bz[0].map((r,i)=>'<div><b>Z'+(i+1)+'</b><span>'+r[0]+(i===4?'+':'–'+r[1])+' bpm</span></div>').join('')+'</div>':'')+
+  (bz&&NUMS.lthrBike&&!st.restHr?'<div class="zones">'+bz[0].map((r,i)=>'<div><b>Z'+(i+1)+'</b><span>'+r[0]+(i===4?'+':'–'+r[1])+' bpm</span></div>').join('')+'</div>':'')+
   '<h3 class="sec">Lift</h3><div class="numgrid">'+LIFTS.map(([k])=>numCard(k,'Log a set below')).join('')+'</div>'+
   '<form class="prform" id="liftf"><label>Lift<select id="lk2">'+LIFTS.map(l=>'<option value="'+l[0]+'">'+l[1]+'</option>').join('')+'</select></label><label>Weight (lb)<input id="lw" type="number" inputmode="decimal" min="0" step="2.5" required></label><label>Reps<input id="lr" type="number" inputmode="numeric" min="1" max="15" value="5" required></label><button class="btn" type="submit">Log set</button></form><p class="note">Your max is estimated from any set of 1 to 15 reps. Cards then suggest weights for your level.</p>';
 }
