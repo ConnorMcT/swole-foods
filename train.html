@@ -1392,6 +1392,13 @@ document.addEventListener('submit',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+/* roll over to the new week when the app comes back after Monday starts, unless another week is being viewed */
+let nowWeek=wk(new Date());
+function weekRoll(){const n=wk(new Date());if(n===nowWeek||$('.sheetwrap'))return;if(curWeek===nowWeek)curWeek=n;nowWeek=n;render()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')weekRoll()});
+window.addEventListener('pageshow',weekRoll);window.addEventListener('focus',weekRoll);
+window.addEventListener('message',e=>{if(e.source===window.parent&&e.data&&e.data.wbshow)weekRoll()});
+setInterval(weekRoll,60000);
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.includes(h)&&h!==view){view=h;render()}});
 render();
 
