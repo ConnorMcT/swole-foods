@@ -185,6 +185,12 @@ select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:
 .tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.tags span{font-size:12px;color:var(--mut);border:1px solid rgba(234,247,246,.2);border-radius:999px;padding:2px 8px}
 .xlist{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:8px}.xbtn{display:grid;gap:2px;width:100%;text-align:start;background:var(--bg2);color:var(--ink);border:0;border-left:4px solid var(--c);border-radius:12px;padding:10px 14px;font:inherit;cursor:pointer;min-height:44px}
 .impnote{width:100%;font:16px inherit;font-family:inherit;color:var(--ink);background:var(--bg);border:1px solid rgba(234,247,246,.15);border-radius:10px;padding:8px 10px;margin:6px 0}
+.lens .tiles{margin-bottom:10px}.sets{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sets details{background:var(--bg2);border-radius:12px;padding:0 12px}.sets summary{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:10px 0;cursor:pointer;min-height:44px;align-items:center}
+.sets .rest{margin:2px 0 0 12px;font-size:13px;color:var(--mut)}
+.lenbars{list-style:none;margin:0 0 10px;padding:0;display:grid;gap:4px}.lenbars li{display:grid;grid-template-columns:22px minmax(0,1fr) 52px 48px;gap:8px;align-items:center;font-size:13px}
+.lenbars span{color:var(--mut);text-align:end}.lenbars b{text-align:end;font-variant-numeric:tabular-nums}.lenbars em{color:var(--mut);font-style:normal;font-size:12px}
+.lb{height:10px;background:var(--bg);border-radius:5px;overflow:hidden}.lb i{display:block;height:100%;background:#3cc8e8;border-radius:5px}.lb i.best{background:var(--acc)}
 .banner{display:block;width:100%;text-align:start;background:var(--bg2);border-radius:12px;padding:10px 14px;margin:0 0 12px;font-size:14px;color:var(--mut);line-height:1.4}
 .banner.rec{background:#1d5a4f;color:var(--ink)}
 .gymb{color:var(--ink);border:1.5px dashed var(--acc);background:transparent}
@@ -795,7 +801,7 @@ function parseTCX(txt){
 function parseFIT(buf){
   const v=new DataView(buf),hs=v.getUint8(0),end=Math.min(buf.byteLength,hs+v.getUint32(4,true));
   if(String.fromCharCode(v.getUint8(8),v.getUint8(9),v.getUint8(10),v.getUint8(11))!=='.FIT')throw new Error('Not a FIT file');
-  let o=hs;const defs={},out=[];
+  let o=hs;const defs={},out=[],lens=[];
   const rd=(sz,le,bt)=>{let n=null;if(sz===1)n=v.getUint8(o);else if(sz===2)n=v.getUint16(o,le);else if(sz===4)n=v.getUint32(o,le);o+=sz;
     const inv={1:0xFF,2:0xFFFF,4:0xFFFFFFFF}[sz];return (n===inv||((bt&0x1F)===2&&n===0xFF))?null:n};
   while(o<end-1){
@@ -810,10 +816,14 @@ function parseFIT(buf){
     if(d.g===18){const r={};const s=o;d.f.forEach(([num,sz,bt])=>{const p=o;r[num]=[1,2,4].includes(sz)?rd(sz,d.le,bt):null;o=p+sz});o=s+d.len;
       const ts=r[2]!=null?(r[2]+631065600)*1000:Date.now();
       const sp={1:'run',2:'bike',5:'swim',4:'lift',10:'lift',20:'lift'}[r[5]]||null;
-      out.push({src:'FIT',sport:sp,ts,min:r[8]!=null?r[8]/6e4:(r[7]!=null?r[7]/6e4:null),km:r[9]!=null?r[9]/1e5:0,hr:r[16],mx:r[17],pw:r[20]});
+      out.push({src:'FIT',sport:sp,ts,min:r[8]!=null?r[8]/6e4:(r[7]!=null?r[7]/6e4:null),km:r[9]!=null?r[9]/1e5:0,hr:r[16],mx:r[17],pw:r[20],pool:r[44]?r[44]/100:null});
+    }else if(d.g===101){const r={};const s=o;d.f.forEach(([num,sz,bt])=>{const p=o;r[num]=[1,2,4].includes(sz)?rd(sz,d.le,bt):null;o=p+sz});o=s+d.len;
+      const t=r[4]!=null?r[4]:r[3];if(t!=null)lens.push({ts:r[2]!=null?(r[2]+631065600)*1000:0,t:Math.round(t/100)/10,k:r[5]||0,st:r[7],a:r[12]!==0})
     }else o+=d.len;
   }
   if(!out.length)throw new Error('No session summary in this FIT file');
+  if(lens.length)out.forEach((x,i)=>{if(x.sport!=='swim')return;const nx=out.filter(y=>y.ts>x.ts).reduce((m,y)=>Math.min(m,y.ts),Infinity);
+    const mine=lens.filter(l=>out.length===1||(l.ts>=x.ts&&l.ts<nx));if(mine.length)x.len=mine.map(l=>l.a?[l.t,l.k,l.st==null?9:l.st]:[-l.t])});
   return out;
 }
 function csvRows(txt){const rows=[];let row=[],cell='',q=false;for(let i=0;i<txt.length;i++){const ch=txt[i];
@@ -832,14 +842,36 @@ function parseCSV(txt,mi){
     return {src:'CSV',sport,ts:Date.parse(String(r[cD]).replace(' ','T'))||Date.now(),min:isNaN(t)?null:t/60,km:d||0,hr:num(r[cHr]),mx:cMx>=0?num(r[cMx]):null,pw:cPw>=0?num(r[cPw]):null,title:r[col(/^title$/)]||''}}).filter(a=>a.sport);
 }
 let impList=[],impCsv=null,impMi=false;
+/* Garmin Connect exports come as a .zip holding the .fit: open it here, in the browser */
+function pickInput(){document.querySelectorAll('input.pick').forEach(x=>x.remove());const i=document.createElement('input');i.type='file';i.className='pick';i.style.cssText='position:fixed;left:-999px;top:0;opacity:0';document.body.appendChild(i);return i}
+async function unzipFirst(buf){
+  const v=new DataView(buf),u=new Uint8Array(buf);let e=-1;
+  for(let i=buf.byteLength-22;i>=Math.max(0,buf.byteLength-65600);i--)if(v.getUint32(i,true)===0x06054b50){e=i;break}
+  if(e<0)throw new Error('That zip looks damaged');
+  let o=v.getUint32(e+16,true);const n=v.getUint16(e+10,true);const found=[];
+  for(let k=0;k<n&&v.getUint32(o,true)===0x02014b50;k++){
+    const m=v.getUint16(o+10,true),cs=v.getUint32(o+20,true),nl=v.getUint16(o+28,true),xl=v.getUint16(o+30,true),cl=v.getUint16(o+32,true),lo=v.getUint32(o+42,true);
+    const name=new TextDecoder().decode(u.slice(o+46,o+46+nl));o+=46+nl+xl+cl;
+    if(/\.(fit|gpx|tcx)$/i.test(name))found.push({name,m,cs,lo})}
+  if(!found.length)throw new Error('No .fit, .gpx or .tcx file inside that zip');
+  const f=found.find(x=>/\.fit$/i.test(x.name))||found[0];
+  const start=f.lo+30+v.getUint16(f.lo+26,true)+v.getUint16(f.lo+28,true),data=u.slice(start,start+f.cs);
+  let out;
+  if(f.m===0)out=data.buffer;
+  else if(f.m===8){if(typeof DecompressionStream==='undefined')throw new Error('This browser cannot open zips. Tap the zip in Files to unzip it, then pick the .fit');
+    out=await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()}
+  else throw new Error('Unsupported zip. Tap it in Files to unzip, then pick the .fit');
+  return new File([out],f.name.split('/').pop());
+}
 async function readImport(file){
   try{
     let name=file.name.toLowerCase();let list;
+    {const b=new Uint8Array(await file.slice(0,4).arrayBuffer());if(b[0]===0x50&&b[1]===0x4b&&b[2]===3&&b[3]===4){file=await unzipFirst(await file.arrayBuffer());name=file.name.toLowerCase()}}
     if(!/\.(fit|gpx|tcx|csv)$/.test(name)){const b=new Uint8Array(await file.slice(0,400).arrayBuffer());const sig=String.fromCharCode(...b.slice(8,12));const head=new TextDecoder().decode(b);
       name+=sig==='.FIT'?'.fit':/<gpx/i.test(head)?'.gpx':/TrainingCenterDatabase/i.test(head)?'.tcx':/,/.test(head)?'.csv':''}
     if(name.endsWith('.fit')){list=parseFIT(await file.arrayBuffer())}
     else{const txt=await file.text();
-      if(name.endsWith('.gpx'))list=parseGPX(txt);else if(name.endsWith('.tcx'))list=parseTCX(txt);else if(name.endsWith('.csv')){impCsv=txt;list=parseCSV(txt,impMi)}else throw new Error('Use a .fit, .gpx, .tcx or .csv file')}
+      if(name.endsWith('.gpx'))list=parseGPX(txt);else if(name.endsWith('.tcx'))list=parseTCX(txt);else if(name.endsWith('.csv')){impCsv=txt;list=parseCSV(txt,impMi)}else throw new Error('Use a .fit, .gpx, .tcx, .csv or the .zip from Garmin Connect')}
     if(!name.endsWith('.csv'))impCsv=null;
     prepImport(list);
   }catch(e){toast('Could not read that file: '+(e.message||e))}
@@ -852,8 +884,25 @@ function prepImport(list){
     a.wk=k;a.canMatch=!!(sl&&!sl.done);a.to=a.canMatch?'slot':'extra';a.r='right';
     a.on=!a.dup&&(list.length===1||Date.now()-a.ts<15*864e5);return a});
   if(!impList.length){toast('No swim, bike, run or strength sessions found');return}
+  let added=0;impList.forEach(a=>{if(!a.dup||!a.len)return;const rec=findRec(a);if(rec&&!rec.len){rec.len=a.len;rec.pool=a.pool||25;added++}});
+  if(added){save();render();toast('Added 25 m times to '+added+' swim'+(added===1?'':'s')+' you already logged')}
+  if(impList.every(a=>a.dup)&&added)return;
   importSheet();
 }
+function findRec(a){const w=st.weeks[a.wk]||{},sl=w[a.sport];const near=t=>t&&Math.abs(t-a.ts)<6e4;
+  if(sl&&near(sl.done))return sl;return (st.extra||[]).find(e=>e.s===a.sport&&near(e.ts))||null}
+const STROKE=['Free','Back','Breast','Fly','Drill','Mixed'];
+function swimSets(len,pool){const sets=[];let cur=null;
+  len.forEach(l=>{if(l[0]<0){if(cur){sets.push(cur);cur=null}if(sets.length)sets[sets.length-1].rest=(sets[sets.length-1].rest||0)+(-l[0]);return}
+    if(!cur)cur={n:0,t:0,k:0,ls:[],st:{}};cur.n++;cur.t+=l[0];cur.k+=l[1]||0;cur.ls.push(l);cur.st[l[2]]=(cur.st[l[2]]||0)+1});
+  if(cur)sets.push(cur);return sets.map(x=>Object.assign(x,{m:x.n*pool,avg:x.t/x.n,main:STROKE[+Object.entries(x.st).sort((a,b)=>b[1]-a[1])[0][0]]||''}))}
+const fmtS=v=>v>=60?fmtT(Math.round(v)):(Math.round(v*10)/10)+'s';
+function lensBox(o){if(!o||!o.len||!o.len.length)return '';const pool=o.pool||25,act=o.len.filter(l=>l[0]>0);if(!act.length)return '';
+  const sets=swimSets(o.len,pool),best=Math.min(...act.map(l=>l[0])),mx=Math.max(...act.map(l=>l[0]));
+  const tot=act.reduce((a,l)=>a+l[0],0),strokes=act.reduce((a,l)=>a+(l[1]||0),0);
+  return '<div class="lens"><h3 class="sec">Every '+pool+' m</h3><div class="tiles"><div><strong>'+(act.length*pool).toLocaleString()+' m</strong><span>'+act.length+' lengths</span></div><div><strong>'+fmtS(tot/act.length)+'</strong><span>average per '+pool+' m</span></div><div><strong>'+fmtS(best)+'</strong><span>fastest '+pool+' m</span></div>'+(strokes?'<div><strong>'+Math.round(strokes/act.length)+'</strong><span>strokes per length</span></div>':'')+'</div>'+
+  '<ol class="sets">'+sets.map((x,i)=>'<li><details><summary><span><strong>Set '+(i+1)+'</strong> · '+(x.n>1?x.n+' × '+pool+' m':pool+' m')+(x.main?' '+x.main:'')+'</span><span class="note">'+fmtS(x.t)+' · avg '+fmtS(x.avg)+'</span></summary><ul class="lenbars">'+x.ls.map((l,j)=>'<li><span>'+(j+1)+'</span><div class="lb"><i style="width:'+Math.max(8,Math.round(best/l[0]*100))+'%"'+(l[0]===best?' class="best"':'')+'></i></div><b>'+fmtS(l[0])+'</b>'+(l[1]?'<em>'+l[1]+' str</em>':'')+'</li>').join('')+'</ul></details>'+(x.rest?'<p class="rest">Rest '+fmtS(x.rest)+'</p>':'')+'</li>').join('')+'</ol>'+
+  '<p class="note">Shorter bar means slower. Tap a set to see each length.</p></div>'}
 function impLine(a){const p=[fmtT(a.min*60)];if(a.km)p.push(n1(a.sport==='swim'?a.km*1000:a.km)+(a.sport==='swim'?' m':' km'));if(a.hr)p.push('HR '+Math.round(a.hr));if(a.pw)p.push(Math.round(a.pw)+' W');return p.join(' · ')}
 function importSheet(){
   const rows=impList.map((a,i)=>{const sl=(st.weeks[a.wk]||{})[a.sport],c=sl&&byId(sl.id);
@@ -870,9 +919,9 @@ function saveImport(){
   let xp=0,n=0;const toSort=[];st.impKeys=st.impKeys||[];st.extra=st.extra||[];
   impList.filter(a=>a.on).forEach(a=>{
     const w=st.weeks[a.wk],sl=w&&w[a.sport];
-    const sum={min:Math.round(a.min*10)/10,hr:a.hr?Math.round(a.hr):null,mx:a.mx?Math.round(a.mx):null,pw:a.pw?Math.round(a.pw):null};
-    if(a.to==='slot'&&sl&&!sl.done){sl.f=Math.round(doseOf(sl.id,a.wk)*100)/100;sl.done=a.ts;sl.r=a.r;sl.imp=sum;if((a.note||'').trim()){sl.note={t:a.note.trim().slice(0,600)};toSort.push('slot|'+a.wk+'|'+a.sport)}if(a.sport!=='lift'&&a.km)sl.km=Math.round(a.km*100)/100;xp+=slotXp(w,sl)}
-    else{const ex={ts:a.ts,s:a.sport,km:a.sport!=='lift'?Math.round(a.km*100)/100:0,...sum};if((a.note||'').trim()){ex.note={t:a.note.trim().slice(0,600)};toSort.push('extra|'+a.ts+'|'+a.sport)}st.extra.push(ex);xp+=extraXp(ex)}
+    const sum={min:Math.round(a.min*10)/10,hr:a.hr?Math.round(a.hr):null,mx:a.mx?Math.round(a.mx):null,pw:a.pw?Math.round(a.pw):null};const det=a.len?{len:a.len,pool:a.pool||25}:{};
+    if(a.to==='slot'&&sl&&!sl.done){sl.f=Math.round(doseOf(sl.id,a.wk)*100)/100;sl.done=a.ts;sl.r=a.r;sl.imp=sum;Object.assign(sl,det);if((a.note||'').trim()){sl.note={t:a.note.trim().slice(0,600)};toSort.push('slot|'+a.wk+'|'+a.sport)}if(a.sport!=='lift'&&a.km)sl.km=Math.round(a.km*100)/100;xp+=slotXp(w,sl)}
+    else{const ex={ts:a.ts,s:a.sport,km:a.sport!=='lift'?Math.round(a.km*100)/100:0,...sum,...det};if((a.note||'').trim()){ex.note={t:a.note.trim().slice(0,600)};toSort.push('extra|'+a.ts+'|'+a.sport)}st.extra.push(ex);xp+=extraXp(ex)}
     if(a.sport==='run'&&a.km>=4.95&&a.km<=5.5){const p=PRS.find(x=>x[0]==='run5k'),v=Math.round(a.min*60*5/a.km),b=bestPr(p);if(!b||v<b.v){(st.prs.run5k=st.prs.run5k||[]).push({d:ymd(new Date(a.ts)),v});toast('New 5K PR from import: '+fmtT(v))}}
     st.impKeys.push(a.key);n++;
   });
@@ -897,6 +946,7 @@ function sessFacts(o,ref){const [kind,a,b]=ref.split('|');const sp=kind==='slot'
   if(c)L.push('Planned workout card: '+c.n+' ('+LV[c.l]+')');if(min)L.push('Duration: '+Math.round(min)+' min');if(km)L.push('Distance: '+(sp==='swim'?Math.round(km*1000)+' m':n1(km)+' km'));
   if(im.hr)L.push('Average heart rate: '+im.hr+' bpm');if(im.mx)L.push('Max heart rate: '+im.mx+' bpm');
   const N=NUMS||{},th=sp==='bike'?N.lthrBike:N.lthrRun;if(th&&th.v&&!th.est)L.push('Their threshold heart rate: '+th.v+' bpm');if(N.maxHr&&N.maxHr.v&&!N.maxHr.est)L.push('Their max heart rate: '+N.maxHr.v+' bpm');
+  if(o.len&&o.len.length){const pool=o.pool||25;L.push('Sets (from the watch): '+swimSets(o.len,pool).map(x=>x.n+'×'+pool+' m in '+fmtS(x.t)+(x.rest?', rest '+fmtS(x.rest):'')).join('; '))}
   return {L,min}}
 async function sortNote(ref){
   const o=noteObj(ref);if(!o||!SMP)return false;const n=o.note||{};if(!(n.t||'').trim())return false;
@@ -914,7 +964,7 @@ function extraList(k){const xs=(st.extra||[]).filter(e=>wk(new Date(e.ts))===k).
   return '<h3 class="sec">Extra sessions</h3><ul class="xlist">'+xs.map(e=>{const a=e.note&&e.note.ai;return '<li><button class="xbtn" data-xopen="'+esc('extra|'+e.ts+'|'+e.s)+'" style="--c:'+SP[e.s].c+'"><span class="sport" style="color:'+SP[e.s].c+'">'+SP[e.s].n+' · '+new Date(e.ts).toLocaleDateString(undefined,{weekday:'short'})+'</span><strong>'+esc(a?a.title:impLine({min:e.min,km:e.km,sport:e.s,hr:e.hr}))+'</strong><span class="note">'+(a?esc(impLine({min:e.min,km:e.km,sport:e.s,hr:e.hr}))+' · ':'')+extraXp(e)+' XP'+(e.note&&e.note.t?'':' · add a note')+'</span></button></li>'}).join('')+'</ul>'}
 function extraSheet(ref){const e=noteObj(ref);if(!e)return;
   sheet('<div class="sheethead"><div><span class="sport" style="color:'+SP[e.s].c+'">Extra session · '+new Date(e.ts).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})+'</span><h2>'+esc(e.note&&e.note.ai?e.note.ai.title:SP[e.s].n)+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div>'+
-  '<p class="impbox">'+esc(impLine({min:e.min,km:e.km,sport:e.s,hr:e.hr,pw:e.pw}))+' · <strong>'+extraXp(e)+' XP</strong></p>'+noteBox(ref),SP[e.s].c)}
+  '<p class="impbox">'+esc(impLine({min:e.min,km:e.km,sport:e.s,hr:e.hr,pw:e.pw}))+' · <strong>'+extraXp(e)+' XP</strong></p>'+lensBox(e)+noteBox(ref),SP[e.s].c)}
 function reopenNote(ref){if(ref.startsWith('extra'))extraSheet(ref);else{const o=noteObj(ref);if(o)openCard(o.id)}}
 
 /* ---------- My Numbers: worked out from logged and imported sessions ---------- */
@@ -968,7 +1018,7 @@ function fanfare(wins){
 function hrZones(){const mx=NUMS.maxHr&&NUMS.maxHr.v,rs=NUMS.restHr&&NUMS.restHr.v;if(!mx)return null;
   const b=[.5,.6,.7,.8,.9,1];return [1,2,3,4,5].map(z=>{const f=p=>Math.round(rs?rs+(mx-rs)*p:mx*p);return [f(b[z-1]),f(b[z])]})}
 function lthrZones(l,sp){const c=sp==='bike'?[.65,.81,.9,.94,1,1.06]:[.7,.85,.9,.95,1,1.06];return [1,2,3,4,5].map(z=>[Math.round(l*c[z-1]),Math.round(l*c[z])-(z<5?1:0)])}
-function zonesFor(sp){if(sp==='bike'&&NUMS.lthrBike)return [lthrZones(NUMS.lthrBike.v,'bike'),NUMS.lthrBike.est?'estimated from your runs':'from your rides'];if(sp==='run'&&NUMS.lthrRun)return [lthrZones(NUMS.lthrRun.v,'run'),'from your runs'];const z=hrZones();return z?[z,'from your max heart rate']:null}
+function zonesFor(sp){if(st.restHr&&NUMS.maxHr&&NUMS.maxHr.v){const z=hrZones();if(z)return [z,'from your max and resting heart rate']}if(sp==='bike'&&NUMS.lthrBike)return [lthrZones(NUMS.lthrBike.v,'bike'),NUMS.lthrBike.est?'estimated from your runs':'from your rides'];if(sp==='run'&&NUMS.lthrRun)return [lthrZones(NUMS.lthrRun.v,'run'),'from your runs'];const z=hrZones();return z?[z,'from your max heart rate']:null}
 const runPaces=()=>{const t=NUMS.runThr&&NUMS.runThr.v;if(!t)return null;return {easy:[t*1.22,t*1.32],tempo:[t*1.06,t*1.1],hard:[t*.95,t*.99]}};
 const pr=([a,b])=>fmtP(a)+'–'+fmtP(b);
 /* plain words for set shorthand */
@@ -1008,12 +1058,12 @@ function numbersView(){
   return '<p class="note">These fill in by themselves as you log and import workouts. No tests needed. When one improves you get a record and +50 XP.</p>'+
   '<h3 class="sec">Heart</h3><div class="numgrid">'+numCard('maxHr','Fills in from the highest heart rate in any session')+
   '<div class="numcard"><div class="nh"><span>Resting heart rate</span></div><strong>'+(st.restHr?st.restHr+' bpm':'Not set')+'</strong><form id="restf" class="inl"><input id="resthr" type="number" inputmode="numeric" min="30" max="100" placeholder="e.g. 55" aria-label="Resting heart rate"><button class="btn sm" type="submit">Save</button></form></div></div>'+
-  (z?'<div class="zones">'+z.map((r,i)=>'<div><b>Z'+(i+1)+'</b><span>'+r[0]+(i===4?'+':'–'+r[1])+' bpm</span><em>'+['Recovery','Easy','Steady','Hard','Max'][i]+'</em></div>').join('')+'</div>':'')+
+  (z?(st.restHr?'<p class="note">Your run and bike cards use these zones.</p>':'<p class="note">Add your resting heart rate and your run and bike cards switch to these zones.</p>')+'<div class="zones">'+z.map((r,i)=>'<div><b>Z'+(i+1)+'</b><span>'+r[0]+(i===4?'+':'–'+r[1])+' bpm</span><em>'+['Recovery','Easy','Steady','Hard','Max'][i]+'</em></div>').join('')+'</div>':'')+
   '<h3 class="sec">Swim</h3><div class="numgrid">'+numCard('css','Log a swim of 800 m or more with its time, or import one from Garmin')+'</div>'+
   '<h3 class="sec">Run</h3><div class="numgrid">'+numCard('runThr','Log a run of 15+ minutes with time and distance')+numCard('lthrRun','Log a run of 20+ minutes with average heart rate')+'</div>'+
   (p?'<div class="zones">'+[['Easy',p.easy],['Tempo',p.tempo],['Hard',p.hard]].map(([n,r])=>'<div><b>'+n+'</b><span>'+pr(r)+' /km</span></div>').join('')+'</div>':'')+
   '<h3 class="sec">Bike</h3><div class="numgrid">'+numCard('lthrBike','Log a ride of 20+ minutes with average heart rate')+'</div>'+
-  (bz&&NUMS.lthrBike?'<div class="zones">'+bz[0].map((r,i)=>'<div><b>Z'+(i+1)+'</b><span>'+r[0]+(i===4?'+':'–'+r[1])+' bpm</span></div>').join('')+'</div>':'')+
+  (bz&&NUMS.lthrBike&&!st.restHr?'<div class="zones">'+bz[0].map((r,i)=>'<div><b>Z'+(i+1)+'</b><span>'+r[0]+(i===4?'+':'–'+r[1])+' bpm</span></div>').join('')+'</div>':'')+
   '<h3 class="sec">Lift</h3><div class="numgrid">'+LIFTS.map(([k])=>numCard(k,'Log a set below')).join('')+'</div>'+
   '<form class="prform" id="liftf"><label>Lift<select id="lk2">'+LIFTS.map(l=>'<option value="'+l[0]+'">'+l[1]+'</option>').join('')+'</select></label><label>Weight (lb)<input id="lw" type="number" inputmode="decimal" min="0" step="2.5" required></label><label>Reps<input id="lr" type="number" inputmode="numeric" min="1" max="15" value="5" required></label><button class="btn" type="submit">Log set</button></form><p class="note">Your max is estimated from any set of 1 to 15 reps. Cards then suggest weights for your level.</p>';
 }
@@ -1222,7 +1272,7 @@ function openCard(id){
   (done&&sl.imp?'<p class="impbox">From Garmin: '+esc(impLine({min:sl.imp.min,km:sl.km,sport:c.s,hr:sl.imp.hr,pw:sl.imp.pw}))+'</p>':'')+(inSlot&&sl.x2?'<p class="jackbox"><strong>Jackpot challenge, 2× XP:</strong> '+esc(sl.ch||'')+'</p>':'')+
   '<p class="why">'+gl(c.why)+'</p>'+doseBox(c,curWeek)+targetsBox(c)+swapBox(c)+'<ol class="blocks">'+sb.map(b=>{const det=b[1]||'',S=timeline(b[0],det,c.s,f);let ex='';if(S)ex=tlHtml(S,c.s);else{const pl=(c.s==='swim'&&swimCoach(det))||plain(det,c.s);if(pl!==det)ex='<span class="plain">In plain words: '+esc(pl.charAt(0).toUpperCase()+pl.slice(1))+'</span>'}return '<li><b>'+gl(b[0])+'</b>'+gl(det)+ex+'</li>'}).join('')+'</ol>'+(f<1?'<details class="full"><summary>See the full Peak version</summary><ol class="blocks">'+c.b.map(b=>'<li><b>'+gl(b[0])+'</b>'+gl(b[1]||'')+'</li>').join('')+'</ol></details>':'')+termBox(c)+
   (c.roll?'<button class="btn ghost" id="roll">Roll the dice</button><ol class="roll" id="rolled"></ol>':'')+
-  (done?noteBox('slot|'+curWeek+'|'+c.s):'')+'<div class="actions">'+btns+'</div>'+
+  (done&&c.s==='swim'?lensBox(sl):'')+(done?noteBox('slot|'+curWeek+'|'+c.s):'')+'<div class="actions">'+btns+'</div>'+
   '<p class="note" style="margin-top:12px">Built from: '+c.src.map(i=>'<a href="'+SRC[i][1]+'" target="_blank" rel="noopener">'+esc(SRC[i][0])+'</a>').join(', ')+'</p>',col);
 }
 function termBox(c){const ids=termsIn(c.why+' '+c.b.map(b=>b.join(' ')).join(' '));if(!ids.length)return '';return '<div class="termbox"><b>Terms on this card</b><ul>'+ids.map(i=>'<li><strong>'+esc(GLOSS[i][0])+'</strong>'+(GLOSS[i][2]!==GLOSS[i][0]?' ('+esc(GLOSS[i][2])+')':'')+': '+esc(GLOSS[i][3])+'</li>').join('')+'</ul></div>'}
@@ -1268,11 +1318,11 @@ document.addEventListener('click',e=>{
   if(d.popclose!==undefined){$('#pop').remove();return}
   {const p=$('#pop');if(p)p.remove()}
   if(d.tab){view=d.tab;try{sessionStorage.setItem('td.tab',view)}catch(x){}history.replaceState(null,'','#'+view);closeSheet();render();scrollTo(0,0);return}
-  if(d.imp!==undefined){const i=document.createElement('input');i.type='file';i.addEventListener('change',()=>{if(i.files[0])readImport(i.files[0])});i.click();return}
+  if(d.imp!==undefined){const i=pickInput();i.addEventListener('change',()=>{const f=i.files&&i.files[0];i.remove();if(f){toast('Reading '+f.name+'…');readImport(f)}else toast('No file picked')});i.click();return}
   if(d.impmi!==undefined){impMi=d.impmi==='1';try{prepImport(parseCSV(impCsv,impMi))}catch(x){}return}
   if(d.impsave!==undefined){saveImport();return}
   if(d.export!==undefined){exportBackup();return}
-  if(d.restore!==undefined){const i=document.createElement('input');i.type='file';i.accept='.json,application/json,text/plain';i.addEventListener('change',async()=>{if(i.files[0])restoreFrom(await i.files[0].text())});i.click();return}
+  if(d.restore!==undefined){const i=pickInput();i.accept='.json,application/json,text/plain';i.addEventListener('change',async()=>{const f=i.files[0];i.remove();if(f)restoreFrom(await f.text())});i.click();return}
   if(d.xopen!==undefined){extraSheet(d.xopen);return}
   if(d.nsave!==undefined){const o=noteObj(d.nsave);if(!o)return;const t=($('#ntx').value||'').trim().slice(0,600);o.note=Object.assign({},o.note,{t});if(!t)delete o.note.ai;save();render();reopenNote(d.nsave);toast('Note saved');return}
   if(d.nsort!==undefined){const ref=d.nsort,o=noteObj(ref);if(!o)return;const t=($('#ntx').value||'').trim().slice(0,600);if(!t){toast('Write a note first');return}o.note=Object.assign({},o.note,{t});save();t.disabled=true;t.textContent='Claude is reading…';sortNote(ref).then(ok=>{render();reopenNote(ref);if(ok)toast('Sorted out')});return}
@@ -1342,6 +1392,13 @@ document.addEventListener('submit',e=>{
   }
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+/* roll over to the new week when the app comes back after Monday starts, unless another week is being viewed */
+let nowWeek=wk(new Date());
+function weekRoll(){const n=wk(new Date());if(n===nowWeek||$('.sheetwrap'))return;if(curWeek===nowWeek)curWeek=n;nowWeek=n;render()}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')weekRoll()});
+window.addEventListener('pageshow',weekRoll);window.addEventListener('focus',weekRoll);
+window.addEventListener('message',e=>{if(e.source===window.parent&&e.data&&e.data.wbshow)weekRoll()});
+setInterval(weekRoll,60000);
 window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.includes(h)&&h!==view){view=h;render()}});
 render();
 

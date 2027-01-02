@@ -189,7 +189,7 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 .plus1{position:absolute;left:52px;bottom:22px;z-index:2;font:700 26px "Barlow Condensed";font-style:normal;color:var(--gold);text-shadow:0 1px 3px rgba(0,0,0,.4);pointer-events:none;animation:p1 .9s ease-out forwards}
 @keyframes p1{0%{opacity:0;transform:translateY(6px) scale(.7)}20%{opacity:1;transform:translateY(0) scale(1.15)}100%{opacity:0;transform:translateY(-34px) scale(1)}}
 .qb.bump{animation:bump .25s ease-out}@keyframes bump{50%{transform:scale(1.05)}}
-.qb.sun{position:relative;overflow:visible;width:100%}.qb.sun.on{background:var(--gold);border-color:var(--gold);color:#3a2a00}.qb.sun.on span{color:#5a4300}
+.qb.pud.on{background:#e0a23a;border-color:#e0a23a;color:#3a2400}.qb.pud.on span{color:#5a3a00}.qb.sun{position:relative;overflow:visible;width:100%}.qb.sun.on{background:var(--gold);border-color:var(--gold);color:#3a2a00}.qb.sun.on span{color:#5a4300}
 .burst{position:absolute;left:28px;top:22px;width:0;height:0;pointer-events:none;z-index:3}
 .burst .ray{position:absolute;left:-3px;top:-3px;width:6px;height:18px;border-radius:3px;background:linear-gradient(#fff6c2,#ffd36b 60%,#ff9a3c);transform:rotate(var(--a)) translateY(0);opacity:0;animation:ray 1s cubic-bezier(.2,.7,.3,1) forwards}
 @keyframes ray{0%{opacity:1;transform:rotate(var(--a)) translateY(-4px) scaleY(.4)}60%{opacity:1}100%{opacity:0;transform:rotate(var(--a)) translateY(calc(-1 * var(--d))) scaleY(1)}}
@@ -198,6 +198,13 @@ summary{cursor:pointer;font-weight:600;min-height:32px}
 #savedflash{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translate(-50%,8px);background:var(--veg);color:#06283a;font:700 14px system-ui,sans-serif;padding:6px 14px;border-radius:999px;opacity:0;pointer-events:none;z-index:60;box-shadow:0 4px 14px rgba(0,0,0,.35)}
 #savedflash.bad{background:var(--acc);color:#2a0d05}#savedflash.show{animation:sflash 1.6s ease forwards}
 @keyframes sflash{0%{opacity:0;transform:translate(-50%,8px)}12%{opacity:1;transform:translate(-50%,0)}75%{opacity:1}100%{opacity:0;transform:translate(-50%,0)}}
+.pvb{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;touch-action:manipulation;position:relative}
+.pve{display:flex;align-items:center;gap:10px;font-size:26px!important}.pve em{font:800 28px/1 "Barlow Condensed";font-style:normal}
+.pvb.soon{background:var(--bg);border-style:dashed}.pvb.soon span{color:var(--ink)}
+.pvc{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.pvc strong{display:block;font:800 30px/1 "Barlow Condensed"}.pvc span{font-size:13px;color:var(--mut)}
+.pvl{margin:0;padding-inline-start:18px;display:grid;gap:8px;font-size:15px}.pvt{text-align:center}.pvt strong{display:block;font:800 52px/1 "Barlow Condensed";color:var(--veg)}
+.pvm{display:grid;grid-template-columns:26px minmax(0,1fr);gap:10px;background:var(--bg2);border-radius:12px;padding:10px 12px}.pvm p{margin:2px 0 0;font-size:14.5px;color:var(--mut)}
+.pvm i{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;font-style:normal;font-weight:800;font-size:14px}.pvm.got i{background:var(--veg);border-color:var(--veg);color:#06283a}.pvm.nx i{border-color:var(--gold)}
 #cofSave{width:22px;height:22px;min-height:0;flex:none;padding:0;margin:0}
 .stars{display:flex;gap:4px}.stars button{width:44px;font-size:26px;color:var(--line)}.stars button.on{color:var(--gold)}
 .privacy{background:var(--bg2);border-radius:14px;padding:12px 14px}.privacy p{margin:0;font-size:15px}
@@ -506,16 +513,19 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
 const sunday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-x.getDay());return ymd(x)};
 const addDays=(s,n)=>{const d=parseD(s);d.setDate(d.getDate()+n);return ymd(d)};
+const dayDiff=(a,b)=>Math.round((parseD(b)-parseD(a))/864e5);
+/* prep day: w.start = prep day as days from the week's Sunday (-6 to 6, old weeks 0). The batch covers that night and the next 4; eaten[j] = j nights after prep day. */
+const wStart=w=>Math.max(-6,Math.min(6,+(w&&w.start)||0));const dname=(k,i)=>DAYN[parseD(addDays(k,i)).getDay()];
 const fmtWeek=k=>{const o={month:'short',day:'numeric'};return parseD(k).toLocaleDateString(undefined,o)+' – '+parseD(addDays(k,6)).toLocaleDateString(undefined,o)};
 const fmtG=g=>{g=Math.round(g);return g>=1000?(Math.round(g/10)/100).toLocaleString()+' kg':g.toLocaleString()+' g'};
 const r0=v=>Math.round(v).toLocaleString();
 
 /* ---------- glossary ---------- */
 const GLOSS=[
-['Batch cook',['batch cook','batch cooking'],'Cook once, eat five times','One big cook on Sunday makes exactly 5 dinner portions, Sunday to Thursday.','Kitchen'],
+['Batch cook',['batch cook','batch cooking'],'Cook once, eat five times','One big cook on your prep day makes exactly 5 dinner portions: that night and the next four.','Kitchen'],
 ['Portion',['portion','portions'],'One dinner','One-fifth of the batch, packed in its own container.','Kitchen'],
 ['Free night',['free night','free nights'],'Friday and Saturday','Dinner is up to you. No points lost, no guilt.','Game'],
-['Freezer rule',['freezer rule'],'Keeping day 4 and 5 safe','Cooked food keeps 3 to 4 days in the fridge. So Thursday’s box goes in the freezer on Sunday (fish: Wednesday’s too). Move it to the fridge the night before you eat it.','Kitchen'],
+['Freezer rule',['freezer rule'],'Keeping day 4 and 5 safe','Cooked food keeps 3 to 4 days in the fridge. So the 5th box goes in the freezer on prep day (fish: the 4th too). Move it to the fridge the night before you eat it.','Kitchen'],
 ['Dry weight',['dry weight','dry-weight'],'Weighed before cooking','Rice, pasta, quinoa, barley and lentils are listed by their raw, dry weight. They roughly double or triple when cooked.','Kitchen'],
 ['Drained',['drained'],'Without the liquid','Canned beans and fish are weighed after you pour off the liquid.','Kitchen'],
 ['Danger zone',['danger zone','cool fast'],'4 to 60°C (40 to 140°F)','Bacteria grow fastest in this range. Get cooked food into the fridge within 2 hours: spread it in shallow containers so it cools quickly.','Kitchen'],
@@ -541,7 +551,7 @@ const GLOSS=[
 ['Stamp',['stamp','stamps','stamped'],'A filled Bingo square','The square turns gold when this week’s eaten dinners have covered that nutrient.','Game'],
 ['Line',['bingo line','bingo lines'],'A Bingo line','A full row of 4 or column of 3 stamps. Each one is worth 40 XP.','Game'],
 ['Blackout',['blackout'],'Every square stamped','All 12 nutrients in one week. Worth 150 XP.','Game'],
-['Clean 5',['clean 5'],'All five dinners eaten','Check off Sunday to Thursday’s dinners. Get all five for a 100 XP bonus and +1 on your streak.','Game'],
+['Clean 5',['clean 5'],'All five dinners eaten','Check off the five dinners from your prep day on. Get all five for a 100 XP bonus and +1 on your streak.','Game'],
 ['Streak',['streak'],'Clean 5 streak','How many weeks in a row you have eaten all five prepped dinners.','Game'],
 ['XP',['xp'],'Experience points','Points for picking, shopping, prepping, eating and Bingo. They move you up the chef ranks.','Game'],
 ['Rank',['rank','ranks','chef ranks'],'Chef rank','Line Cook, Sous Chef (1,500 XP), Head Chef (4,000 XP), Executive Chef (8,000 XP).','Game'],
@@ -564,12 +574,13 @@ function norm(){for(const [k,v] of Object.entries(fresh()))if(st[k]==null)st[k]=
   st.cfg=st.cfg||{};
   if(!st.cfg.sm4){(st.smHist||[]).forEach(x=>{if(!x.at&&x.s==null)x.s=x.from==='2026-12-12'?10:8.5});st.cfg.sm4=1}
   if(!st.cfg.lw2){const sk=sunday(new Date()),L=lunchRecMacros('soup');if(L){st.lunchWk=st.lunchWk||{};(st.lunchWk[sk]=st.lunchWk[sk]||{}).soup=Object.assign({at:Date.now()},L)}st.cfg.lw2=1}
+  if(st.priv&&st.priv.b&&!st.priv.em1){if(st.priv.b.e==='🌵')st.priv.b.e='🧭';st.priv.em1=1} /* one-time emoji swap */
   if(!st.cfg||!st.cfg.v2){st.cfg=st.cfg||{};if(!st.cfg.kcal||st.cfg.kcal===2400)st.cfg.kcal=2000;st.cfg.v2=1}
   st.cfg=Object.assign({kcal:2000,lb:180,prot:160,smk:400,smp:35,egk:72,egp:6,sak:500,sap:22,suk:350,sup:18,smc:45,smf:10,sac:30,saf:32,suc:40,suf:12,fat:70,sug:36,lunch:'salad',start:'15:00',staples:DEF_STAPLES,useStaples:true},st.cfg)}
 norm();if(!st.firstUse&&hasDataEarly())st.firstUse=Date.now()-4*864e5;else if(!st.firstUse)st.firstUse=Date.now();
 try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{})}catch(e){}
 const VIEWS=['week','recipes','shop','prep','trophies','glossary'];
-let view='week',curWeek=(()=>{const d=new Date();return d.getDay()>=5?addDays(sunday(d),7):sunday(d)})(),filt={t:'all',sort:'bingo'},saveMsg=canStore?'Saved on this phone only':'This browser is not letting the app save. Export a backup after each session.',DL=null,pendingRestore=null,pendingTD=null,acted=false;
+let view='week',curWeek=sunday(new Date()),filt={t:'all',sort:'bingo'},saveMsg=canStore?'Saved on this phone only':'This browser is not letting the app save. Export a backup after each session.',DL=null,pendingRestore=null,pendingTD=null,acted=false;
 try{const t=sessionStorage.getItem('pk.tab');if(VIEWS.includes(t))view=t}catch(e){}
 if(VIEWS.includes(location.hash.slice(1)))view=location.hash.slice(1);
 const LOGONLY=location.hash==='#log',PWA=/[?&]pwa=1/.test(location.search);let shellRestore=false,lastFlash=0;if(LOGONLY)view='log';
@@ -577,7 +588,10 @@ if(window.claude&&claude.use){claude.use('downloads').then(d=>{DL=d;if(view==='t
 function save(){st.savedAt=Date.now();let ok=true;try{localStorage.setItem(KEY,JSON.stringify(st));saveMsg='Saved on this phone only'}catch(e){ok=false;saveMsg='Could not save on this phone. Export a backup now.'}const e=$('#save');if(e)e.textContent=saveMsg;savedFlash(ok)}
 function savedFlash(ok){const now=Date.now();if(now-lastFlash<600&&ok)return;lastFlash=now;let f=document.getElementById('savedflash');if(!f){f=document.createElement('div');f.id='savedflash';f.setAttribute('role','status');document.body.appendChild(f)}
   f.className=ok?'':'bad';f.textContent=ok?'Saved ✓ '+new Date().toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'Not saved! Export a backup';f.classList.remove('show');void f.offsetWidth;f.classList.add('show')}
-const W=k=>st.weeks[k]=st.weeks[k]||{rid:null,shop:{},steps:{},prepped:null,eaten:[null,null,null,null,null]};
+const W=k=>st.weeks[k]=st.weeks[k]||{rid:null,shop:{},steps:{},prepped:null,eaten:[null,null,null,null,null],start:wStart(st.weeks[addDays(k,-7)])};
+/* which week to open: this week, unless its prepped batch (or the usual Friday cut-off with nothing planned) is over */
+function defaultWeek(){const t=new Date(),k=sunday(t),n=addDays(k,7),w=st.weeks[k],x=st.weeks[n],off=t.getDay();
+  if(x&&x.rid&&x.prepped&&off>=7+wStart(x))return n;if(w&&w.rid)return off>wStart(w)+4?n:k;return off>=5?n:k}
 const peekW=k=>st.weeks[k]||{shop:{},steps:{},eaten:[]};
 
 /* ---------- recipes & nutrition ---------- */
@@ -639,7 +653,7 @@ function stats(){
   for(const k of keys){const w=st.weeks[k],i=weekInfo(k);if(!i.r)continue;
     xp+=i.xp;dinners+=i.eaten;if(i.eaten===5)clean.push(k);lines+=i.lines;maxLines=Math.max(maxLines,i.lines);if(i.black)black++;
     i.stamps.forEach((s,j)=>{if(s)stampCount[j]++});
-    if(w.prepped){if(!cookedIds.has(w.rid)){cookedIds.add(w.rid);first++}if(i.r.t==='Fish')fishWeeks++;const d=new Date(w.prepped);if(d.getDay()===0&&d.getHours()<12)early++}
+    if(w.prepped){if(!cookedIds.has(w.rid)){cookedIds.add(w.rid);first++}if(i.r.t==='Fish')fishWeeks++;const d=new Date(w.prepped);if(d.getHours()<12)early++}
     if(i.eaten)prot.push(portion(i.r)[1]);
   }
   xp+=first*XP.first+Object.keys(st.rated).length*XP.rate+(st.custom||[]).length*XP.own;
@@ -653,7 +667,7 @@ const homeWeek=()=>{const d=new Date();return d.getDay()>=5?addDays(sunday(d),7)
 const BADGES=[
 ['Getting started','pick','Menu Set','Pick your first weekly recipe',s=>Object.values(st.weeks).some(w=>w.rid),'#3cc8e8'],
 ['Getting started','cart','Cart Captain','Tick off a whole shopping list',s=>Object.keys(st.weeks).some(k=>weekInfo(k).shopDone),'#3cc8e8'],
-['Getting started','prep1','Sunday Chef','Finish your first Sunday prep',s=>s.cooked.size>=1,'#ff6b4a'],
+['Getting started','prep1','Sunday Chef','Finish your first batch prep',s=>s.cooked.size>=1,'#ff6b4a'],
 ['Getting started','bite','First Bite','Check off your first dinner',s=>s.dinners>=1,'#8fe08a'],
 ['Consistency','clean1','Clean 5','Eat all five dinners in a week',s=>s.clean.length>=1,'#ff6b4a'],
 ['Consistency','hat','Hat Trick','Three Clean 5 weeks in a row',s=>s.best>=3,'#ff6b4a'],
@@ -661,7 +675,7 @@ const BADGES=[
 ['Consistency','season','Season of Clean','Twelve Clean 5 weeks in total',s=>s.clean.length>=12,'#ff6b4a'],
 ['Consistency','fifty','Half Century','Fifty prepped dinners eaten',s=>s.dinners>=50,'#a99bff'],
 ['Consistency','hundred','Centurion','One hundred prepped dinners eaten',s=>s.dinners>=100,'#a99bff'],
-['Consistency','early','Early Bird','Finish Sunday prep before noon',s=>s.early>=1,'#f7d046'],
+['Consistency','early','Early Bird','Finish a prep before noon',s=>s.early>=1,'#f7d046'],
 ['Bingo','bingo','Bingo!','Complete your first Bingo line',s=>s.lines>=1,'#ffd36b'],
 ['Bingo','triple','Triple Line','Three Bingo lines in one week',s=>s.maxLines>=3,'#ffd36b'],
 ['Bingo','black','Blackout','Stamp all 12 nutrients in one week',s=>s.black>=1,'#ffd36b'],
@@ -700,6 +714,33 @@ function kAmt(id,g){
   return '';
 }
 function packHint(g,pk,u){const n=Math.max(1,Math.round(g/pk*2)/2);return 'about '+fracS(n)+' '+(n<=1?u.replace(/^(\w+?)s\b/,'$1'):u)}
+/* rough counts for produce: [match, skip, grams each, one, many, big item (round to quarters)] */
+const QTY=[[/garlic/i,/powder|granul|sauce|grinder|salt|ginger/i,5,'clove','cloves'],
+ [/green onion|spring onion|scallion/i,0,15,'stalk','stalks'],[/shallot/i,0,30,'shallot','shallots'],
+ [/\bonions?\b/i,/powder|pickled|granul|fried|crispy|flake|pepper/i,150,'medium onion','medium onions'],
+ [/bell pepper|capsicum|\b(red|green|yellow|orange) peppers?\b/i,/flake|powder|paste|roasted/i,120,'medium pepper','medium peppers'],
+ [/jalape/i,/pickled/i,15,'jalapeño','jalapeños'],[/carrot/i,/frozen|mixed/i,60,'medium carrot','medium carrots'],
+ [/celery/i,/salt|seed/i,60,'large stalk','large stalks'],[/sweet potato/i,0,150,'medium sweet potato','medium sweet potatoes'],
+ [/potato/i,/(^|[^n])cooked|starch|flake/i,200,'medium potato','medium potatoes'],[/cherry tomato/i,0,17,'cherry tomato','cherry tomatoes'],
+ [/tomato/i,/paste|sauce|can|tin|dried|ketchup|puree|passata/i,120,'medium tomato','medium tomatoes'],
+ [/zucchini|courgette/i,0,200,'medium zucchini','medium zucchini'],[/mini cucumber/i,0,100,'mini cucumber','mini cucumbers'],
+ [/cucumber/i,0,300,'cucumber','cucumbers'],[/mushroom/i,/dried/i,18,'mushroom','mushrooms'],
+ [/cauliflower/i,/rice/i,600,'medium head','medium heads',1],[/broccoli/i,/broccolini/i,300,'head','heads',1],
+ [/avocado/i,/mash/i,150,'avocado','avocados'],[/lime/i,/leaf|leaves/i,30,'lime','limes'],[/lemon/i,/zest|grass/i,45,'lemon','lemons'],
+ [/ginger/i,/paste|powder|ground|garlic/i,15,'thumb-size piece','thumb-size pieces'],[/leek/i,0,90,'leek','leeks'],
+ [/eggplant|aubergine/i,0,450,'medium eggplant','medium eggplants'],[/cabbage/i,0,900,'medium head','medium heads',1],
+ [/lettuce/i,/leaf|leaves/i,500,'head','heads',1],[/mango/i,/juice|dressing/i,200,'mango','mangoes'],
+ [/pineapple/i,/juice|can/i,900,'pineapple','pineapples',1],[/parsley|coriander|cilantro/i,/dried|seed|ground|tbsp|tsp/i,50,'bunch','bunches',1],
+ [/\bcorn\b|sweetcorn/i,/frozen|can|starch|flour|mixed/i,100,'ear','ears'],[/asparagus/i,0,16,'spear','spears']];
+function qtyHint(text,g,aisle){if(!g||aisle!=='Produce')return '';
+  const t=String(text||'').replace(/^[🎷\s]*[\d.,½¼¾\/ ]+\s*(g|kg|ml)\b/i,'').replace(/\([^)]*\)/g,' ');
+  if(/\d\s*(medium|large|small)\b/i.test(t))return '';
+  if(/\b(cloves?|whole|stalks?|heads?|bunch|juice of|handful|slices?|pieces?|spinach|frozen|mixed)\b/i.test(t))return '';
+  if(/^\s*[\d½¼¾⅓⅔.\/]+\s+(?!g\b|kg\b|ml\b|tbsp|tsp|cups?\b|oz\b)[a-z]/i.test(t))return '';
+  for(const [m,sk,w,one,many,big] of QTY){if(!m.test(t)||(sk&&sk.test(t)))continue;
+    let n=g/w;if(n<0.2)return '';n=big||n<3?Math.max(big?0.25:0.5,Math.round(n*(big?4:2))/(big?4:2)):Math.round(n);
+    return 'about '+fracS(n)+' '+(n>1?many:one)}
+  return ''}
 function spiceList(rid){return (SPICES[rid]||[]).map(([n,a])=>a+' '+n.toLowerCase())}
 /* ---------- shopping ---------- */
 function shopItems(r){
@@ -729,27 +770,32 @@ function bingoGrid(info,r,big){
 }
 
 /* ---------- views ---------- */
+/* prep done today: the batch starts tonight (moves the plan to this week if it sat on next week) */
+function markPrep(){const w=st.weeks[curWeek],off=dayDiff(curWeek,ymd(new Date()));if(!w||w.prepped||(w.eaten||[]).some(Boolean))return;if(off>=-6&&off<=6)w.start=off}
+function prepDayPick(w){if(w&&w.prepped)return '';const s0=wStart(w),tk=ymd(new Date());
+  return '<div class="prepday"><span class="note">Prep day</span><div class="chips" style="flex-wrap:wrap;overflow:visible">'+[-2,-1,0,1,2,3,4,5,6].filter(i=>i===s0||addDays(curWeek,i)>=tk).map(i=>{const date=addDays(curWeek,i);return '<button class="chip" data-prepday="'+i+'" aria-pressed="'+(i===s0)+'">'+(date===tk?'Today':dname(curWeek,i))+' '+parseD(date).getDate()+'</button>'}).join('')+'</div><span class="note">Dinners run '+dname(curWeek,s0)+' to '+dname(curWeek,s0+4)+'. Marking prep done on another day moves it to that day.</span></div>'}
 function weekView(s){
   const w=peekW(curWeek),info=weekInfo(curWeek),r=info.r,todayK=ymd(new Date()),isCur=curWeek===curWeekKey();
   let h=weekNav();
   if(!r){
-    h+='<div class="empty"><h2>What are we cooking Sunday?</h2><p class="note" style="margin:0">Pick one batch recipe. It makes 5 dinners, Sunday to Thursday.</p><button class="btn spin" data-chef>Chef’s pick</button>'+(hasJazz()?'<button class="btn spin" data-chefjazz>🎷 Chef’s Jazzy Pick</button>':'')+'<button class="btn ghost" data-tab="recipes">Browse '+allRec().length+' recipes</button></div>';
+    h+='<div class="empty"><h2>What’s the next batch?</h2><p class="note" style="margin:0">Pick one batch recipe. It makes 5 dinners: prep night and the 4 nights after.</p>'+prepDayPick(w)+'<button class="btn spin" data-chef>Chef’s pick</button>'+(hasJazz()?'<button class="btn spin" data-chefjazz>🎷 Chef’s Jazzy Pick</button>':'')+'<button class="btn ghost" data-tab="recipes">Browse '+allRec().length+' recipes</button></div>';
   }else{
     const p=portion(r);
-    h+='<button class="hero" data-rec="'+r.id+'" style="--c:'+TCOL[typeOf(r)]+'">'+art(r)+'<div class="in"><span class="tag">'+esc(typeOf(r))+' · about '+r.m+' min Sunday</span><h2>'+esc(r.n)+'</h2><div class="macros"><span><strong>'+r0(p[0])+'</strong> kcal</span><span><strong>'+r0(p[1])+' g</strong> protein</span><span><strong>'+r0(p[2])+' g</strong> carbs</span><span><strong>'+r0(p[3])+' g</strong> fat</span></div></div></button>';
+    h+='<button class="hero" data-rec="'+r.id+'" style="--c:'+TCOL[typeOf(r)]+'">'+art(r)+'<div class="in"><span class="tag">'+esc(typeOf(r))+' · about '+r.m+' min on prep day</span><h2>'+esc(r.n)+'</h2><div class="macros"><span><strong>'+r0(p[0])+'</strong> kcal</span><span><strong>'+r0(p[1])+' g</strong> protein</span><span><strong>'+r0(p[2])+' g</strong> carbs</span><span><strong>'+r0(p[3])+' g</strong> fat</span></div></div></button>';
     if(jzOf(r)&&!w.prepped)h+='<div class="actions" style="margin:8px 0 0"><button class="btn ghost" data-jazzup="'+r.id+'">🎷 Jazz it up: '+esc(jzOf(r).n)+'</button></div>';
     const items=shopItems(r),got=items.filter(it=>w.shop&&w.shop[it.key]).length,steps=prepSteps(r),sd=steps.filter((x,i)=>w.steps&&w.steps[i]).length;
     h+='<div class="stages"><button class="stage'+(info.shopDone?' done':'')+'" data-tab="shop"><b>1 · Shop</b><span>'+got+' of '+items.length+' items</span></button><button class="stage'+(info.prepDone?' done':'')+'" data-tab="prep"><b>2 · Prep</b><span>'+(info.prepDone?'Done':sd+' of '+steps.length+' steps')+'</span></button><div class="stage'+(info.eaten===5?' done':'')+'"><b>3 · Eat</b><span>'+info.eaten+' of 5 dinners</span></div></div>';
-    h+='<div class="days">'+DAYN.map((d,i)=>{const date=addDays(curWeek,i),tod=date===todayK?' today':'';const dn=parseD(date).getDate();
-      if(i>4)return '<div class="day free'+tod+'" title="Free night"><b>'+d+'</b>'+dn+'<span>Free</span></div>';
+    const s0=wStart(w);if(!w.prepped)h+=prepDayPick(w);
+    h+='<div class="days">'+[0,1,2,3,4,5,6].map(j=>{const i=j,date=addDays(curWeek,s0+j),d=dname(curWeek,s0+j),tod=date===todayK?' today':'';const dn=parseD(date).getDate();
+      if(j>4)return '<div class="day free'+tod+'" title="Free night"><b>'+d+'</b>'+dn+'<span>Free</span></div>';
       const ate=w.eaten&&w.eaten[i];
       return '<button class="day'+(ate?' ate':'')+tod+'" data-eat="'+i+'" aria-pressed="'+!!ate+'" aria-label="'+d+' dinner '+(ate?'eaten':'not eaten yet')+'"><b>'+d+'</b>'+dn+(ate?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>':'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/></svg>')+'</button>'}).join('')+'</div>';
-    if(isCur){const dow=new Date().getDay(),rem=[];
-      if(r.keep==='fish'&&dow===2)rem.push('Move Wednesday’s box from the freezer to the fridge tonight.');
-      if(dow===3)rem.push('Move Thursday’s box from the freezer to the fridge tonight.');
-      if(dow===0&&!info.prepDone)rem.push(r.keep==='fish'?'After portioning, put Wednesday’s and Thursday’s boxes in the freezer.':'After portioning, put Thursday’s box in the freezer.');
+    {const off=dayDiff(curWeek,todayK),rem=[],n3=dname(curWeek,s0+3),n4=dname(curWeek,s0+4);
+      if(r.keep==='fish'&&off===s0+2)rem.push('Move '+n3+'’s box from the freezer to the fridge tonight.');
+      if(off===s0+3)rem.push('Move '+n4+'’s box from the freezer to the fridge tonight.');
+      if(off===s0&&!info.prepDone)rem.push(r.keep==='fish'?'After portioning, put '+n3+'’s and '+n4+'’s boxes in the freezer.':'After portioning, put '+n4+'’s box in the freezer.');
       rem.forEach(t=>h+='<div class="remind"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 2v20M4 6l16 12M20 6L4 18"/></svg><span>'+gl(t)+'</span></div>')}
-    h+='<div class="clean"><span class="n">'+info.eaten+'/5</span><span>'+(info.eaten===5?'<strong>Clean 5!</strong> +'+XP.clean+' XP bonus and your streak goes up.':gl('Tap each dinner as you eat it. All five makes a Clean 5 (+'+XP.clean+' XP). Friday and Saturday are free nights.'))+'</span></div>';
+    h+='<div class="clean"><span class="n">'+info.eaten+'/5</span><span>'+(info.eaten===5?'<strong>Clean 5!</strong> +'+XP.clean+' XP bonus and your streak goes up.':gl('Tap each dinner as you eat it. All five makes a Clean 5 (+'+XP.clean+' XP). The two nights after are free, and any leftover portion can still be logged.'))+'</span></div>';
   }
   h+='<h2 class="sec">'+gl('Nutrient Bingo')+'<span class="note">'+(r?info.lines+' line'+(info.lines===1?'':'s')+(info.black?' · BLACKOUT':''):'')+'</span></h2>'+bingoGrid(r?info:null,r)+'<p class="note">'+gl(r?'Squares stamp as you eat. Tap a square for what it does.':'Pick a recipe to fill your card.')+'</p>';
   h+='<p class="save" id="save">'+esc(saveMsg)+'</p>';
@@ -818,8 +864,8 @@ async function askItems(prompt){
 const MKEYS=['fib','fe','mg','k','zn','vc','vd','vk','va','b12','fol','o3'];
 function microsOf(o){if(!o||typeof o!=='object')return undefined;const m={};MKEYS.forEach(k=>{const v=+o[k];if(isFinite(v)&&v>=0&&v<1e5)m[k]=v});return Object.keys(m).length?m:undefined}
 const MICROS_ASK=' Also give "micros" for the same amount: {"fib":g fibre,"fe":mg iron,"mg":mg magnesium,"k":mg potassium,"zn":mg zinc,"vc":mg vitamin C,"vd":µg vitamin D,"vk":µg vitamin K,"va":µg RAE vitamin A,"b12":µg B12,"fol":µg DFE folate,"o3":g omega-3 (ALA+EPA+DHA)}.';
-const SHORT={ID:'International Delight',IC:'Irish Cream',FV:'French Vanilla'};
-function expandShort(t){return (t||'').replace(/\b(ID|IC|FV)\b/gi,m=>SHORT[m.toUpperCase()])}
+const SHORT={ID:'International Delight',IC:'Irish Cream',FV:'French Vanilla',PP:'Vega Protein & Greens vanilla protein powder'};
+function expandShort(t){return (t||'').replace(/\b(ID|IC|FV|PP)\b/gi,m=>SHORT[m.toUpperCase()])}
 const RULES='For food give kcal, protein_g, carbs_g, fat_g and added_sugar_g (sugar added as table sugar, syrup, honey, sweets or sweetened drinks; not the natural sugar in whole fruit, plain milk or plain yogurt) for the amount described; if vague, assume a typical serving and say it in the label (e.g. "2 chocolate chip cookies, medium"). If a brand is named, use that product’s typical label values. For exercise give kcal burned above resting (net), using his weight, and account for speed, incline, duration and effort if given. Round kcal to the nearest 10. Labels under 60 characters, plain English. If it is not food or exercise, return no items. Reply with JSON only: {"items":[{"label":"...","kind":"food"|"exercise","kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0,"added_sugar_g":0}]}';
 const who=()=>'The person weighs about '+bodyLb(tdState())+' lb.';
 async function addLog(){
@@ -834,7 +880,7 @@ async function addLog(){
 /* ---------- My Day: belly meter, quick logs, sleep, habits, books, day XP ---------- */
 const EGG={k:72,p:6.3,c:0.4,f:4.8};
 const DAYRANKS=[{n:'Sleepyhead',x:0,c:'#9cc3c9'},{n:'Early Riser',x:500,c:'#3cc8e8'},{n:'Habit Builder',x:1500,c:'#8fe08a'},{n:'Daily Driver',x:3500,c:'#f7d046'},{n:'Day Master',x:7000,c:'#ff6b4a'}];
-const DX={vitd:5,dinner:15,smoothie:5,egg:2,lunch:5,protein:25,budget:15,workout:10,sleepLog:5,sleep7:15,journal:15,read:10,med:10,mid:25,book:100,perfect:50};
+const DX={mark:10,vitd:5,dinner:15,smoothie:5,egg:2,lunch:5,protein:25,budget:15,workout:10,sleepLog:5,sleep7:15,journal:15,read:10,med:10,mid:25,book:100,perfect:50};
 const EVN={bed:'Bed',wake:'Up',car:'Phone in car',back:'Back in car',est:'Est. bed',estw:'Est. wake'};
 let openEv=null,dayForm=null,medOpen=false,lunchOpen=false;
 /* weekly lunch: st.lunchWk[sundayKey]={salad:{text,k,p,c,f},soup:{...}}; carries forward until he changes it */
@@ -842,6 +888,20 @@ const LUN={salad:'Greek salad',soup:'Soup'};
 function lunchWkFor(key,type){const sk=sunday(parseD(key)),L=st.lunchWk||{};const w=Object.keys(L).filter(x=>x<=sk&&L[x][type]&&L[x][type].k!=null).sort().pop();return w?Object.assign({wk:w},L[w][type]):null}
 function lunchRecMacros(type){const R=LUNCHREC[type];if(!R)return null;const t=new Array(16).fill(0);for(const [id,g] of R.ing){const r=ING[id];if(!r)continue;for(let i=0;i<16;i++)t[i]+=r[3+i]*g/100}const q=t.map(v=>v/R.serv),m={};
   ['fib','fe','mg','k','zn','vc','vd','vk','va','b12','fol','o3'].forEach((k,i)=>m[k]=Math.round(q[4+i]*10)/10);return {text:R.text,k:Math.round(q[0]),p:Math.round(q[1]),c:Math.round(q[2]),f:Math.round(q[3]*10)/10,s:0,m}}
+/* Greek salad by weight: base batch grams in st.salBase, each bowl logs dd.sal={b,o,fe,oil,k,p,c,f,s,m} */
+const SALDEF={cucumber:600,redonion:150,redpep:300,cherrytom:456,lemon:45},SALN={cucumber:'Cucumbers',redonion:'Red onion',redpep:'Red bell peppers',cherrytom:'Cherry tomatoes',lemon:'Lemon juice'};let salOpen=false;
+function salBase(){return Object.assign({},SALDEF,st.salBase||{})}
+function sumRows(parts){const o={k:0,p:0,c:0,f:0,s:0,m:{}};MKEYS.forEach(k=>o.m[k]=0);parts.forEach(([id,g])=>{const r=ING[id];if(!r||!(g>0))return;const x=g/100;o.k+=r[3]*x;o.p+=r[4]*x;o.c+=r[5]*x;o.f+=r[6]*x;MKEYS.forEach((k,i)=>o.m[k]+=r[7+i]*x)});return o}
+function salBowl(b,o,fe,oil){const B=Object.entries(salBase()).filter(x=>x[1]>0),tot=B.reduce((a,x)=>a+x[1],0)||1;
+  const v=sumRows(B.map(([id,g])=>[id,g*b/tot]).concat([['olives',o],['feta',fe],['oil',oil*4.5]])),r=n=>Math.round(n*10)/10;
+  MKEYS.forEach(k=>v.m[k]=r(v.m[k]));return {b,o,fe,oil,k:Math.round(v.k),p:r(v.p),c:r(v.c),f:r(v.f),s:0,m:v.m}}
+function salPer100(){const B=Object.entries(salBase()).filter(x=>x[1]>0),tot=B.reduce((a,x)=>a+x[1],0)||1,v=sumRows(B.map(([id,g])=>[id,g*100/tot]));return {tot,k:Math.round(v.k),p:Math.round(v.p*10)/10,c:Math.round(v.c*10)/10,f:Math.round(v.f*10)/10}}
+function lastSal(key){for(let i=0;i<14;i++){const d=(st.day||{})[addDays(key,-i)];if(d&&d.lunch==='salad'&&d.sal)return d.sal}return null}
+function salForm(){if(!salOpen)return '';const L=st.salLast||{oil:2},P=salPer100(),v=x=>x==null||x===''?'':' value="'+esc(String(x))+'"';
+  return '<div class="evedit" style="display:grid;gap:8px"><b>🥗 Greek salad, by weight</b><span class="note">Base is about '+P.k+' kcal per 100 g. Change the batch in This week’s lunch below.</span>'+
+  '<div class="row2"><label class="note" style="display:grid;gap:4px">Salad base, g<input id="salB" type="number" inputmode="numeric" min="0"'+v(L.b)+' placeholder="e.g. 300"></label><label class="note" style="display:grid;gap:4px">Kalamata olives, g<input id="salO" type="number" inputmode="numeric" min="0"'+v(L.o)+' placeholder="e.g. 20"></label></div>'+
+  '<div class="row2"><label class="note" style="display:grid;gap:4px">Feta, g<input id="salF" type="number" inputmode="numeric" min="0"'+v(L.fe)+' placeholder="e.g. 30"></label><label class="note" style="display:grid;gap:4px">Olive oil, tsp (a splash = 2)<input id="salOil" type="number" inputmode="decimal" min="0" step="0.5"'+v(L.oil)+'></label></div>'+
+  '<div class="actions" style="margin-top:0"><button class="btn sm" data-sallog="1">Log it</button><button class="btn ghost sm" data-salx="1">Cancel</button></div></div>'}
 function lunchFor(key,type){const x=lunchWkFor(key,type),c=st.cfg;if(x)return x;return type==='soup'?{k:c.suk,p:c.sup,c:c.suc,f:c.suf,s:0}:{k:c.sak,p:c.sap,c:c.sac,f:c.saf,s:0}}
 /* smoothie recipe history: st.smHist=[{from:date,text,k,p,c,f}], newest one on or before the day counts */
 function smoothieFor(key){const H=(st.smHist||[]).filter(x=>x.from<=key&&x.k!=null).sort((a,b)=>a.from<b.from?-1:1),x=H[H.length-1],c=st.cfg;return x||{k:c.smk,p:c.smp,c:c.smc,f:c.smf,s:0}}
@@ -862,7 +922,7 @@ async function saveSmoothie(){const t=($('#smtx')||{}).value?.trim();if(!t){toas
   catch(e){toast(e&&e.code==='rate_limited'?'Too many at once. Try again in a minute':'Could not reach Claude right now');if(e&&e.code==='not_granted')SMP=null}
   busy=false;save();acted=true;render()}
 /* coffee: dd.cof=[{ts,oz,dec,add,k,p,c,f,s,caf}], favourites st.cofFav=[{name,oz,dec,add,k,p,c,f,s}] */
-const CSZ=[['Office mug',12],['Small',8],['Medium',16],['Large',20]];let cofOpen=false,cofForm={oz:12,dec:false};
+const CSZ=[['Office mug',12],['Small',8],['Medium',16],['Large',20]];const COFDEF={oz:12,dec:true,add:'splash of ID vanilla creamer'},CREAM={k:35,p:0,c:5,f:1.5,s:5};let cofOpen=false,cofForm=Object.assign({},COFDEF);
 const cafOf=(oz,dec)=>Math.round((dec?2:95)*oz/8);
 function usualBed(){const t=(st.ev||[]).filter(e=>(e.t==='bed'||e.t==='est'||e.t==='car')&&Date.now()-e.ts<14*864e5).map(e=>{const d=new Date(e.ts);let m=d.getHours()*60+d.getMinutes();if(m<12*60)m+=1440;return m});return t.length?t.reduce((a,b)=>a+b,0)/t.length:22.5*60}
 function coffeeBox(key,dd){const L=dd.cof||[],caf=L.reduce((a,x)=>a+(+x.caf||0),0),fav=st.cofFav||[];
@@ -880,24 +940,40 @@ function coffeeForm(key,dd){if(!cofOpen)return '';const fav=st.cofFav||[];
 function pushCof(key,x){const d=DD(key);d.cof=d.cof||[];const ts=logOff===0?Date.now():timeToTs('09:00',key,false);d.cof.push(Object.assign({ts,caf:cafOf(x.oz,x.dec)},x));
   cofOpen=false;save();acted=true;render();checkDayBadges();const late=!x.dec&&(()=>{const t=new Date(ts),m=t.getHours()*60+t.getMinutes();return usualBed()-m<8*60})();
   toast('☕ Logged · '+cafOf(x.oz,x.dec)+' mg caffeine'+(late?'. Late one: caffeine lingers 6 to 8 h':''))}
-async function logCoffee(){const key=ymd(logDate()),add=expandShort((($('#cofAdd')||{}).value||'').trim()).slice(0,120),fav=($('#cofSave')||{}).checked;
+/* I Like Puddin': 1 kg 0% Greek yogurt + 2 x 30 g sugar-free butterscotch pudding mix = 1060 g. Per 100 g, from the labels. */
+const PUD={k:68.1,p:9.92,c:7.81,f:0,s:0,K:151};let pudOpen=false;
+function pudToday(key){return (st.log[key]||[]).filter(e=>/^pud/.test(e.id)).reduce((a,e)=>a+(+e.g||0),0)}
+function pudBox(key){const g=pudToday(key);return '<div class="eggwrap"><button class="qb pud'+(g?' on':'')+'" data-pudopen="1" aria-expanded="'+pudOpen+'"><b>🍮 I Like Puddin’</b><span>'+(g?g+' g today · '+Math.round(g*PUD.k/100)+' kcal':'tap, then add grams')+'</span></button></div>'}
+function pudForm(){if(!pudOpen)return '';
+  return '<div class="evedit" style="grid-column:1/-1"><span class="note">How many grams did you eat? About 68 kcal and 10 g protein per 100 g.</span><div class="chips" style="flex-wrap:wrap;overflow:visible">'+[100,150,200,250].map(g=>'<button class="chip" data-pudg="'+g+'">'+g+' g</button>').join('')+'</div>'+
+  '<input id="pudG" type="number" inputmode="numeric" min="1" max="1500" placeholder="grams, e.g. 175">'+
+  '<div class="actions" style="margin-top:0"><button class="btn sm" data-pudlog="1">Log it</button><button class="btn ghost sm" data-pudopen="1">Cancel</button></div></div>'}
+function logPud(g){g=Math.round(+g||0);if(!(g>0&&g<=1500)){toast('Add the grams you ate');return}const key=ymd(logDate()),E=entries(key),x=n=>Math.round(PUD[n]*g/10)/10;
+  E.push({id:'pud'+Date.now(),g,text:'I Like Puddin’ '+g+' g',items:[{label:'I Like Puddin’ (Greek yogurt + butterscotch pudding mix), '+g+' g',kind:'food',kcal:Math.round(PUD.k*g/100),p:x('p'),c:x('c'),f:0,s:0,m:{k:Math.round(PUD.K*g/100)}}],fixes:[]});
+  pudOpen=false;save();acted=true;render();checkDayBadges();toast('🍮 '+g+' g logged')}
+async function logCoffee(){const raw=(($('#cofAdd')||{}).value||'').trim(),dflt=raw.toLowerCase()===COFDEF.add.toLowerCase();const key=ymd(logDate()),add=expandShort((($('#cofAdd')||{}).value||'').trim()).slice(0,120),fav=($('#cofSave')||{}).checked;
   let m={k:Math.round(2*cofForm.oz/8),p:0,c:0,f:0,s:0};
-  if(add&&!/^(black|nothing|none)$/i.test(add)){if(SMP){if(busy)return;busy='cof';acted=true;render();
+  if(dflt){m.k+=CREAM.k;m.c+=CREAM.c;m.f+=CREAM.f;m.s+=CREAM.s}
+  else if(add&&!/^(black|nothing|none)$/i.test(add)){if(SMP){if(busy)return;busy='cof';acted=true;render();
       try{const its=(await askItems('You estimate calories and macros for what someone added to a coffee. '+who()+' Cup size: '+cofForm.oz+' oz. Added: +add.replace(/"""/g,)+\nCount only the add-ins, not the coffee itself. '+RULES)).filter(x=>x.kind==='food');
         const S=k=>its.reduce((a,x)=>a+(+x[k]||0),0);m={k:m.k+Math.round(S('kcal')),p:Math.round(S('p')),c:Math.round(S('c')),f:Math.round(S('f')),s:Math.round(S('s')*10)/10}}
       catch(e){toast('Could not reach Claude, logged as black coffee')}busy=false}
     else{m.k+=Math.max(0,Math.round(+($('#cofK')||{}).value||0))}}
   const x=Object.assign({oz:cofForm.oz,dec:!!cofForm.dec,add},m);
   if(fav){st.cofFav=st.cofFav||[];st.cofFav.push(Object.assign({name:(CSZ.find(z=>z[1]===x.oz)||['Cup'])[0]+(x.dec?' decaf':'')+(add?', '+add:', black')},x));st.cofFav=st.cofFav.slice(-8)}
-  cofForm.add='';pushCof(key,x)}
+  cofForm=Object.assign({},COFDEF);pushCof(key,x)}
 const typedLunch=key=>entries(key).some(e=>e.lunch);
 const DD=key=>st.day[key]=st.day[key]||{};
 const peekD=key=>st.day[key]||{};
 const fmtT2=ts=>new Date(ts).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 const evOn=key=>(st.ev||[]).filter(e=>ymd(new Date(e.ts))===key).sort((a,b)=>a.ts-b.ts);
-function dinnerOf(key){const d=parseD(key),dow=d.getDay(),w=peekW(sunday(d)),rb=w.ridBefore,old=rb&&dow<rb.to,rid=old?rb.rid:w.rid,r=rid&&byId(rid),E=w.eaten||[];
-  /* Fri/Sat: a leftover portion of a prepped batch can still be tapped */
-  const left=dow>4&&r&&!old&&w.prepped&&E.filter((x,i)=>x&&i!==dow&&(!rb||i>=rb.to)).length<(r.serves||5),ok=!!r&&(dow<=4||!!left);return {dow,r,ok,left:!!left,ate:!!(ok&&E[dow])}}
+function dinnerOf(key){const d=parseD(key),k0=sunday(d);
+  /* a batch covers its prep night and the next 4 (w.start = prep day, days after Sunday); 2 nights after that can use a leftover portion */
+  const cand=[k0,addDays(k0,7),addDays(k0,-7)].map(k=>{const w=peekW(k),i=dayDiff(addDays(k,wStart(w)),key),rb=w.ridBefore,old=rb&&i<rb.to,rid=old?rb.rid:w.rid,r=rid&&byId(rid);return {k,w,i,rb,old,r,slot:!!r&&i>=0&&i<5,after:!!r&&i>=5&&i<7}});
+  const pick=cand.find(c=>c.slot&&c.w.prepped)||cand.find(c=>c.slot&&c.k===k0)||cand.find(c=>c.slot)||cand.find(c=>c.after&&c.w.prepped);
+  if(!pick)return {dow:d.getDay(),wk:k0,r:null,ok:false,left:false,ate:false};
+  const {k,w,i,rb,old,r}=pick,E=w.eaten||[];
+  const left=pick.after&&!old&&E.filter((x,j)=>x&&j!==i&&(!rb||j>=rb.to)).length<(r.serves||5),ok=pick.slot||!!left;return {dow:i,wk:k,r,ok,left:!!left,ate:!!(ok&&E[i])}}
 function sleepFor(key){
   const ev=st.ev||[],dayEv=evOn(key);
   let wake=dayEv.find(e=>e.t==='wake')||dayEv.find(e=>e.t==='estw')||dayEv.find(e=>e.t==='back'&&new Date(e.ts).getHours()<12);
@@ -913,7 +989,7 @@ function dayInfo(key){
   let k=0,p=0,cb=0,f=0,sg=0;const add=(a,b,x,y,z)=>{k+=+a||0;p+=+b||0;cb+=+x||0;f+=+y||0;sg+=+z||0};
   if(dd.sm){const S=smoothieFor(key);add(S.k,S.p,S.c,S.f,S.s)}
   if(dd.eggs)add(EGG.k*dd.eggs,EGG.p*dd.eggs,EGG.c*dd.eggs,EGG.f*dd.eggs);
-  if(dd.lunch==='salad'||dd.lunch==='soup'){const L=lunchFor(key,dd.lunch);add(L.k,L.p,L.c,L.f,L.s)}const lun=!!(dd.lunch||typedLunch(key));
+  if(dd.lunch==='salad'&&dd.sal){const L=dd.sal;add(L.k,L.p,L.c,L.f,L.s)}else if(dd.lunch==='salad'||dd.lunch==='soup'){const L=lunchFor(key,dd.lunch);add(L.k,L.p,L.c,L.f,L.s)}const lun=!!(dd.lunch||typedLunch(key));
   if(din.ate){const q=portion(din.r);add(q[0],q[1],q[2],q[3],sugarOf(din.r))}
   (dd.cof||[]).forEach(x=>add(x.k,x.p,x.c,x.f,x.s));
   items.filter(x=>x.kind==='food').forEach(x=>add(x.kcal,x.p,x.c,x.f,x.s));
@@ -924,7 +1000,7 @@ function dayInfo(key){
   const sugT=+c.sug||36;const I={k,p,c:cb,f,sg,sugT,sugOk:logged&&sg<=sugT,budget,fatT,carbT,burn,wo,din,dd,sl,pages,logged,
     lun,protein:p>=c.prot,inBudget:logged&&k>=budget*0.85&&k<=budget*1.05,sleep7:!!(sl&&sl.min>=420),j:!!dd.j,rd:!!(dd.rd||pages>0),med:+dd.med||0};
   I.perfect=I.protein&&I.sleep7&&I.j&&I.rd&&I.med>0;
-  let xp=0;if(din.ate)xp+=DX.dinner;if(dd.sm)xp+=DX.smoothie;if(dd.vd)xp+=DX.vitd;xp+=Math.min(3,dd.eggs||0)*DX.egg;if(lun)xp+=DX.lunch;
+  let xp=0;if(din.ate)xp+=DX.dinner;if(dd.sm)xp+=DX.smoothie;if(dd.vd)xp+=DX.vitd;if(dd.ma)xp+=DX.mark;if(dd.mb)xp+=DX.mark;xp+=Math.min(3,dd.eggs||0)*DX.egg;if(lun)xp+=DX.lunch;
   if(I.protein)xp+=DX.protein;if(I.inBudget)xp+=DX.budget;if(wo.length)xp+=DX.workout;if(sl)xp+=DX.sleepLog;if(I.sleep7)xp+=DX.sleep7;
   if(I.j)xp+=DX.journal;if(I.rd)xp+=DX.read+Math.min(20,Math.floor(pages/5));if(I.med)xp+=DX.med+Math.min(20,I.med);if(I.perfect)xp+=DX.perfect;
   (st.books||[]).forEach(b=>{if(b.mid&&b.mid.d===key)xp+=DX.mid;if(b.done&&b.done.d===key)xp+=DX.book});
@@ -936,7 +1012,7 @@ const bookPage=b=>b&&b.log&&b.log.length?b.log[b.log.length-1].p:0;
 function pagesOn(key){let n=0;(st.books||[]).forEach(b=>{const L=b.log||[];L.forEach((e,i)=>{if(e.d===key){const prev=i?L[i-1].p:0;n+=Math.max(0,e.p-prev)}})});return n}
 /* stats */
 function dayKeys(){const s=new Set(Object.keys(st.day||{}));Object.keys(st.log||{}).forEach(k=>{if((st.log[k]||[]).length)s.add(k)});(st.ev||[]).forEach(e=>s.add(ymd(new Date(e.ts))));(st.books||[]).forEach(b=>(b.log||[]).forEach(e=>s.add(e.d)));
-  Object.entries(st.weeks).forEach(([wk,w])=>(w.eaten||[]).forEach((t,i)=>{if(t)s.add(addDays(wk,i))}));return [...s].sort()}
+  Object.entries(st.weeks).forEach(([wk,w])=>(w.eaten||[]).forEach((t,i)=>{if(t)s.add(addDays(wk,wStart(w)+i))}));return [...s].sort()}
 function streakOf(pred){let k=ymd(new Date()),n=0;if(!pred(k))k=addDays(k,-1);while(pred(k)){n++;k=addDays(k,-1);if(n>999)break}return n}
 function bestStreak(keys,pred){let best=0,run=0,prev=null;keys.forEach(k=>{if(pred(k)){run=(prev&&addDays(prev,1)===k)?run+1:1;best=Math.max(best,run);prev=k}else{run=0;prev=null}});return best}
 function dayStats(){
@@ -989,6 +1065,95 @@ const DBADGES=[
 ].map(a=>({set:a[0],id:a[1],n:a[2],d:a[3],t:a[4],c:a[5],secret:!!a[6]}));
 function checkDayBadges(){const s=dayStats();st.dayBadges=st.dayBadges||{};let got=[];for(const b of DBADGES)if(!st.dayBadges[b.id]&&b.t(s)){st.dayBadges[b.id]=Date.now();got.push(b.n)}if(got.length){toast('Badge unlocked: '+got.join(', '));save()}}
 
+/* ---------- Streaks: two daily buttons, a day counter and a page of your own. Names, dates and the page's words live only in st.priv on this phone. ---------- */
+const PVE=['🏔️','🧭','🌲','🐺','🦅','🦈','⚓','🔑','🛡️','🧠','🔋','🎯','🪨','🌙','🌊','🌵'];
+const PV0={a:{e:'🌊',n:'Button 1',from:''},b:{e:'🌿',n:'Button 2',from:''},c:{e:'📅',n:'Counter',d:''},last:''};
+const pv=()=>st.priv||null,pvD=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?parseD(s):null;
+const pvOn=(w,k)=>!!peekD(k)['m'+w];
+const pvStreak=w=>streakOf(k=>pvOn(w,k)),pvBest=w=>bestStreak(Object.keys(st.day||{}).sort(),k=>pvOn(w,k));
+const pvDays=(a,b)=>Math.round((Date.UTC(b.getFullYear(),b.getMonth(),b.getDate())-Date.UTC(a.getFullYear(),a.getMonth(),a.getDate()))/864e5);
+const pl=(n,w)=>n+' '+w+(n===1?'':'s');
+/* calendar split: whole years, then months, weeks and days left over */
+function pvSpan(from,now){let m=(now.getFullYear()-from.getFullYear())*12+now.getMonth()-from.getMonth();const at=n=>{const x=new Date(from.getFullYear(),from.getMonth()+n,1);const last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();x.setDate(Math.min(from.getDate(),last));return x};
+  if(pvDays(at(m),now)<0)m--;const left=pvDays(at(m),now),tot=pvDays(from,now);return {y:Math.floor(m/12),m:m%12,w:Math.floor(left/7),d:left%7,tot,wk:Math.floor(tot/7),mo:m}}
+function pvBox(key){
+  const p=pv();if(!p)return '<h2 class="sec">Streaks</h2><button class="btn ghost sm" data-pvedit="1">Set up two daily buttons and a day counter</button>';
+  let h='<h2 class="sec">Streaks<button class="note" style="min-height:32px;padding:0 4px" data-pvedit="1">Edit</button></h2><div class="qgrid">';
+  ['a','b'].forEach(w=>{const x=p[w];if(!x||!x.e)return;const on=pvOn(w,key),n=pvStreak(w),soon=x.from&&key<x.from;
+    h+='<button class="qb pvb'+(on?' on':'')+(soon?' soon':'')+'" data-pv="'+w+'" aria-pressed="'+on+'"><b class="pve">'+esc(x.e)+'<em>'+n+'</em></b><span>'+(soon?'Starts '+pvD(x.from).toLocaleDateString(undefined,{month:'short',day:'numeric'}):on?(n===1?'day':'days')+' in a row':n?(n===1?'day':'days')+' · tap to add this one':'Tap when the day is done')+'</span></button>'});
+  h+='</div>';const c=p.c,f=c&&pvD(c.d);
+  if(f&&f<=new Date()){const s=pvSpan(f,new Date());h+='<div class="totals" style="margin-top:8px"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font:700 18px \'Barlow Condensed\'">'+esc(c.e)+' '+esc(c.n)+'</b><span class="note">'+s.tot.toLocaleString()+' days</span></div><div class="pvc">'+
+    [[s.y,'year'],[s.m,'month'],[s.w,'week'],[s.d,'day']].map(t=>'<div><strong>'+t[0]+'</strong><span>'+t[1]+(t[0]===1?'':'s')+'</span></div>').join('')+'</div><p class="note" style="margin:0">Or '+s.wk.toLocaleString()+' weeks, or '+s.mo+' months in total</p></div>'}
+  return h}
+function pvTap(w,key){const p=pv(),x=p&&p[w];if(!x)return;if(x.from&&key<x.from){toast(x.e+' Starts '+pvD(x.from).toLocaleDateString(undefined,{month:'long',day:'numeric'}));return}
+  const d=DD(key),k='m'+w;if(d[k]){delete d[k];if(w==='a'&&key===ymd(new Date()))d.xa=Date.now()}else{d[k]=Date.now();if(w==='a')delete d.xa}save();acted=true;render();checkDayBadges();
+  if(d[k]){const n=pvStreak(w),b=$('[data-pv="'+w+'"]');if(b)sunBurst(b);toast(x.e+' '+([7,14,30,50,60,90,100,180,365].includes(n)?n+' days in a row!':n>1?n+' in a row':'Day logged')+' · +'+DX.mark+' XP')}
+  else toast(w==='a'&&p.last?x.e+' Undone, clock restarted. Tap again to bring it back':x.e+' Undone')}
+/* The clock runs from the start time. A finished day with no tap restarts it at the midnight after that day; undoing today's tap restarts it then. Marking the day again brings the old count back. */
+function pvClock(){const p=pv(),b=p&&p.last?new Date(p.last):null;if(!b||isNaN(b))return null;const today=ymd(new Date());
+  let lo=ymd(b);if(b.getHours()>=4)lo=addDays(lo,1);let t0=b,miss=null;
+  for(let k=addDays(today,-1),i=0;k>=lo&&i<3000;k=addDays(k,-1),i++)if(!pvOn('a',k)){miss=k;t0=parseD(addDays(k,1));break}
+  const u=+peekD(today).xa||0;if(u>+t0&&!pvOn('a',today)){t0=new Date(u);miss=today}
+  return {t0,miss}}
+/* the page behind press and hold */
+const pvPct=(h,hl)=>{const v=(1-Math.pow(.5,Math.max(0,h)/hl))*100;return v>=99.9?'99.9%+':(Math.floor(v*10)/10)+'%'};
+function pvBar(l,h,hl){return '<div class="mb"><span>'+esc(l)+'</span><span class="hb"><i style="width:'+Math.min(100,(1-Math.pow(.5,Math.max(0,h)/hl))*100)+'%;background:var(--veg)"></i></span><b>'+pvPct(h,hl)+'</b></div>'}
+const pvSec=t=>'<h3 class="sec">'+esc(t)+'</h3>',pvList=(t,L)=>'<details><summary>'+esc(t)+'</summary><ul class="pvl">'+L+'</ul></details>';
+const pvNow=g=>'<div class="totals"><b style="font-size:18px">'+esc(g.h.now)+'</b><p class="note" style="margin:0;font-size:14.5px">'+esc(g.nowText)+'</p><div id="pvT" class="pvt" role="timer" hidden></div><button class="btn" data-pvtimer="1">Start '+(g.mins||5)+' minute timer</button><ul class="pvl">'+g.quick.map(q=>'<li><b>'+esc(q[0])+'</b> '+esc(q[1])+'</li>').join('')+'</ul></div>';
+/* marks are [hours, title, text] */
+function pvMarks(g,h,going){let nx=false;return pvSec(g.h.marks)+(g.marksNote?'<p class="note" style="margin:0 0 8px">'+esc(g.marksNote)+'</p>':'')+'<div style="display:grid;gap:8px">'+g.marks.map(m=>{const got=going&&h>=m[0],next=!got&&!nx;if(next)nx=true;const left=m[0]-Math.max(0,h||0);
+  return '<div class="pvm'+(got?' got':'')+(next?' nx':'')+'"><i aria-hidden="true">'+(got?'✓':'')+'</i><div><b>'+esc(m[1])+'</b><p>'+esc(m[2])+'</p>'+(next&&going?'<p style="color:var(--gold)">In about '+(left>=24?pl(Math.ceil(left/24),'day'):pl(Math.ceil(left),'hour'))+'</p>':'')+'</div></div>'}).join('')+'</div>'}
+const pvEnds=g=>pvList(g.h.watch,g.watch.map(q=>'<li>'+esc(q)+'</li>').join(''))+pvList(g.h.help,g.help.map(q=>'<li>'+esc(q[0])+(q[1]&&/^(https:|tel:)/.test(q[1])?' <a href="'+esc(q[1])+'" target="_blank" rel="noopener">'+esc(q[2])+'</a>':'')+'</li>').join(''));
+const pvSrc=g=>pvList('Sources',g.src.map(q=>'<li><a href="'+esc(/^https:/.test(q[1])?q[1]:'#')+'" target="_blank" rel="noopener">'+esc(q[0])+'</a></li>').join(''));
+const pvTiles=w=>{const n=pvStreak(w);return '<div class="tiles">'+[[n,'streak'],[Math.max(n,pvBest(w)),'best streak'],[Object.keys(st.day||{}).filter(k=>pvOn(w,k)).length,'days in total']].map(t=>'<div><strong>'+t[0]+'</strong><span>'+t[1]+'</span></div>').join('')+'</div>'};
+/* second button: goes by days tapped in a row, no clock */
+function pvPageB(){const p=pv();if(!p)return;const x=p.b,g=p.g2,n=pvStreak('b'),tdy=ymd(new Date()),soon=x.from&&tdy<x.from,dn=n+(pvOn('b',tdy)?0:1);
+  let s='<div class="sheethead"><div><span class="tag">'+(soon?'Starts '+pvD(x.from).toLocaleDateString(undefined,{month:'short',day:'numeric'}):pl(n,'day')+' in a row')+'</span><h2 aria-label="Your page">'+esc(x.e)+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div>';
+  if(g)s+=pvNow(g)+'<h3 class="sec">'+esc(g.h.tip)+(soon?'':'<span class="note">Day '+dn+'</span>')+'</h3><div class="totals"><p style="margin:0">'+esc(soon?g.pre:g.tips[(dn-1)%g.tips.length])+'</p></div>'+pvMarks(g,n*24,!soon)+pvEnds(g);
+  else s+='<p class="why">Your own page is not on this phone yet. Load its file with ⚙, then Restore.</p>';
+  s+=pvTiles('b')+(g?'<p class="note">'+esc(g.slip)+'</p>'+pvSrc(g):'');sheet(s,'var(--veg)')}
+let pvW='a';
+function pvPage(w){
+  pvW=w||'a';if(pvW==='b'){pvPageB();return}
+  const p=pv();if(!p)return;const x=p.a,g=p.g,now=new Date(),ck=pvClock(),t0=ck&&ck.t0,ok=!!ck,h=ok?(now-t0)/36e5:null,going=ok&&h>=0;
+  const H=g&&g.h||{};
+  let s='<div class="sheethead"><div><span class="tag">'+(going?pl(Math.floor(h/24),'day')+' '+Math.floor(h%24)+' h'+(g?' · '+pvPct(h,g.clear[0][1])+' cleared':''):ok?'Starts '+t0.toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'Set your start time below')+'</span><h2 aria-label="Your page">'+esc(x.e)+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div>';
+  if(ck&&ck.miss){const td=ck.miss===ymd(now),dn=td?'Today':parseD(ck.miss).toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});s+='<div class="totals" style="margin-bottom:10px;border:1.5px solid var(--gold)"><p style="margin:0">'+(td?'Today’s tap was undone, so the clock restarted.':dn+' wasn’t tapped, so the clock restarted at midnight after it.')+'</p><button class="btn gold sm" data-pvfix="'+ck.miss+'">'+(td?'Bring it back':'I just forgot, mark it')+'</button></div>'}
+  if(g){
+    s+=pvNow(g);
+    const dn=going?Math.floor(h/24)+1:0,tip=going?g.tips[(dn-1)%g.tips.length]:g.pre;
+    s+='<h3 class="sec">'+esc(H.tip)+(going?'<span class="note">Day '+dn+'</span>':'')+'</h3><div class="totals"><p style="margin:0">'+esc(tip)+'</p></div>';
+    s+='<h3 class="sec">'+esc(H.clear)+'</h3><div class="totals">'+g.clear.map(c=>pvBar(c[0],h||0,c[1])).join('')+'<p class="note" style="margin:0">'+esc(g.clearNote)+'</p><details style="margin:0;background:none;padding:0"><summary>Day by day</summary><div style="display:grid;gap:6px">'+[1,2,3,4,5,6,7].map(i=>pvBar('Day '+i,i*24,g.clear[g.clear.length-1][1])).join('')+'</div><p class="note">'+esc(g.dayNote)+'</p></details></div>';
+    s+=pvMarks(g,h,going)+pvEnds(g);
+  }else s+='<p class="why">Your own page is not on this phone yet. Load its file with ⚙, then Restore.</p>';
+  s+=pvTiles('a');
+  s+='<details'+(ok?'':' open')+'><summary>Change the start time</summary><p class="note">'+esc(g&&g.slip||'The clock on this page counts from here.')+'</p><input type="datetime-local" id="pvLast" aria-label="Start time" value="'+esc(p.last||'')+'"><div class="actions"><button class="btn sm" data-pvlast="save">Save</button><button class="btn ghost sm" data-pvlast="now">Set to now</button></div></details>';
+  if(g)s+=pvSrc(g);
+  sheet(s,'var(--veg)')}
+let pvTick=0;
+function pvTimer(){const g=pvW==='b'?pv().g2:pv().g,end=Date.now()+(g.mins||5)*6e4,el=$('#pvT'),b=$('[data-pvtimer]');clearInterval(pvTick);el.hidden=false;b.textContent='Start again';
+  const f=()=>{if(!el.isConnected){clearInterval(pvTick);return}const l=Math.max(0,Math.ceil((end-Date.now())/1000)),t=((g.mins||5)*60-l)%12;if(!l){clearInterval(pvTick);el.innerHTML='<strong>Done</strong><span>'+esc(g.done)+'</span>';return}
+    el.innerHTML='<strong>'+Math.floor(l/60)+':'+pad(l%60)+'</strong><span>'+(t<5?'Breathe in through your nose':'Breathe out slowly')+'</span>'};f();pvTick=setInterval(f,500)}
+function pvEdit(){const p=pv()||PV0;const row=(w,l,x,dk,dl)=>'<h3 style="font-size:20px;margin-top:8px">'+l+'</h3><div style="display:grid;grid-template-columns:72px minmax(0,1fr);gap:10px"><label>Emoji<input id="pv_'+w+'e" maxlength="8" value="'+esc(x.e||'')+'"></label>'+(w==='c'?'<label>Name<input id="pv_cn" maxlength="24" value="'+esc(x.n||'')+'"></label>':'<div class="chips" style="margin:0;align-items:end">'+PVE.map(e=>'<button type="button" class="chip" data-pvemo="'+w+'" data-v="'+e+'" aria-label="Use '+e+'">'+e+'</button>').join('')+'</div>')+'</div><label>'+dl+'<input type="date" id="pv_'+w+'d" value="'+esc(x[dk]||'')+'"></label>';
+  sheet('<div class="sheethead"><h2>Streaks</h2><button class="x" data-close aria-label="Close">✕</button></div><p class="why">Pick any emoji, or tap one to use it. Only the emoji shows. Press and hold a button to open its page.</p><div class="form">'+row('a','First button',p.a||PV0.a,'from','First day (optional)')+row('b','Second button',p.b||PV0.b,'from','First day (optional)')+row('c','Day counter',p.c||PV0.c,'d','Counting from')+'</div><div class="actions"><button class="btn" data-pvsave="1">Save</button></div>')}
+function pvMerge(cur,inc){if(!inc||typeof inc!=='object')return cur;const o=Object.assign({},PV0,inc,cur||{});['g','g2'].forEach(k=>{if(inc[k]&&(!cur||!cur[k]||(+inc[k].v||0)>=(+cur[k].v||0)))o[k]=inc[k]});return o}
+function pvClick(d){
+  if(d.pv){pvTap(d.pv,ymd(logDate()));return true}
+  if(d.pvopen){pvPage(d.pvopen);return true}
+  if(d.pvfix){const x=DD(d.pvfix);x.ma=Date.now();delete x.xa;save();acted=true;render();checkDayBadges();pvPage();toast('Marked. Your count is back');return true}
+  if(d.pvemo){const i=$('#pv_'+d.pvemo+'e');if(i)i.value=d.v;return true}
+  if(d.pvedit){pvEdit();return true}
+  if(d.pvtimer){pvTimer();return true}
+  if(d.pvlast){const p=pv(),z=new Date(),v=d.pvlast==='now'?ymd(z)+'T'+pad(z.getHours())+':'+pad(z.getMinutes()):($('#pvLast')||{}).value;if(!v){toast('Pick a time');return true}p.last=v;save();pvPage();toast('Start time saved');return true}
+  if(d.pvsave){const v=i=>(($('#pv_'+i)||{}).value||'').trim(),p=Object.assign({},PV0,pv()||{});['a','b'].forEach(w=>p[w]={e:v(w+'e')||p[w].e,n:p[w].n||'',from:v(w+'d')});p.c={e:v('ce'),n:v('cn'),d:v('cd')};st.priv=p;save();closeSheet();acted=true;render();return true}
+  return false}
+(function(){let t=0,x=0,y=0,held=false;const off=()=>{clearTimeout(t);t=0};
+  document.addEventListener('pointerdown',e=>{held=false;off();const b=e.target.closest&&e.target.closest('[data-pv]');if(!b)return;const w=b.dataset.pv;x=e.clientX;y=e.clientY;t=setTimeout(()=>{t=0;held=true;pvPage(w)},550)});
+  document.addEventListener('pointermove',e=>{if(t&&Math.hypot(e.clientX-x,e.clientY-y)>12)off()});
+  ['pointerup','pointercancel'].forEach(n=>document.addEventListener(n,()=>{off();if(held)setTimeout(()=>{held=false},400)}));
+  document.addEventListener('click',e=>{if(held){held=false;e.stopPropagation();e.preventDefault()}},true);
+  document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-pv]'))e.preventDefault()})})();
+
 /* view */
 const tb=(attr,on,label,sub)=>'<button class="qb'+(on?' on':'')+'" '+attr+' aria-pressed="'+!!on+'"><b>'+label+'</b>'+(sub?'<span>'+sub+'</span>':'')+'</button>';
 function mbar(lbl,v,t,col){return '<div class="mb"><span>'+lbl+'</span><span class="hb"><i style="width:'+Math.min(100,v/t*100)+'%;background:'+col+'"></i></span><b>'+r0(v)+' / '+r0(t)+' g</b></div>'}
@@ -1006,10 +1171,10 @@ function dayView(){
   /* eat */
   const din=I.din,dn=din.r?din.r.n:'';
   h+='<h2 class="sec">Ate</h2><div class="qgrid">'+
-    (din.ok?tb('data-qdin="1"',din.ate,din.left?'Leftover prep dinner':'Prep dinner',esc(dn)):'<div class="qb dis"><b>Prep dinner</b><span>'+(din.dow>4?'Free night: use +/− Calories':'No recipe this week')+'</span></div>')+
+    (din.ok?tb('data-qdin="1"',din.ate,din.left?'Leftover prep dinner':'Prep dinner',esc(dn)):'<div class="qb dis"><b>Prep dinner</b><span>'+'Free night: use +/− Calories'+'</span></div>')+
     tb('data-qsm="1"',dd.sm,'Smoothie',r0(smoothieFor(key).k)+' kcal · '+r0(smoothieFor(key).p)+' g protein')+
     '<div class="eggwrap"><button class="qb egg'+(dd.eggs?' on':'')+'" data-egg="1" aria-label="Add an egg, '+(dd.eggs||0)+' so far"><b>🐣 Eggs</b><span><em>'+(dd.eggs||0)+'</em> · tap to add one</span></button>'+(dd.eggs?'<button class="undo" data-egg="-1" aria-label="Undo one egg">Undo</button>':'')+'</div>'+
-    coffeeBox(key,dd)+'<div class="eggwrap"><button class="qb sun'+(dd.vd?' on':'')+'" data-vd="1" aria-pressed="'+!!dd.vd+'" aria-label="'+(dd.vd?'Vitamin D taken':'Log vitamin D, 1000 IU')+'"><b>🌻 Vitamin D</b><span>'+(dd.vd?'Taken '+fmtT2(dd.vd):'1000 IU · tap when taken')+'</span></button>'+(dd.vd?'<button class="undo" data-vdundo="1" aria-label="Undo vitamin D">Undo</button>':'')+'</div>'+coffeeForm(key,dd)+'</div>'+smoothieBox(key)+lunchBox(key,dd);
+    coffeeBox(key,dd)+'<div class="eggwrap"><button class="qb sun'+(dd.vd?' on':'')+'" data-vd="1" aria-pressed="'+!!dd.vd+'" aria-label="'+(dd.vd?'Vitamin D taken':'Log vitamin D, 1000 IU')+'"><b>🌻 Vitamin D</b><span>'+(dd.vd?'Taken '+fmtT2(dd.vd):'1000 IU · tap when taken')+'</span></button>'+(dd.vd?'<button class="undo" data-vdundo="1" aria-label="Undo vitamin D">Undo</button>':'')+'</div>'+pudBox(key)+coffeeForm(key,dd)+pudForm()+'</div>'+smoothieBox(key)+lunchBox(key,dd);
   /* +/- calories */
   h+='<h2 class="sec">+/− Calories</h2>'+plusMinus(key,label);
   /* workouts */
@@ -1028,10 +1193,11 @@ function dayView(){
     (medOpen?'<div class="evedit"><span class="note">How long?</span><div class="chips" style="flex-wrap:wrap;overflow:visible">'+[5,10,15,20,30].map(m=>'<button class="chip" data-medset="'+m+'" aria-pressed="'+(I.med===m)+'">'+m+' min</button>').join('')+(I.med?'<button class="chip" data-medset="0">Clear</button>':'')+'</div><label class="note" style="display:grid;gap:4px">Other<input type="number" id="medN" inputmode="numeric" min="1" max="300" placeholder="minutes"></label><button class="btn sm" data-medcustom="1">Save</button></div>':'');
   /* book */
   h+='<h2 class="sec">Reading</h2>'+bookCard(key);
+  h+=pvBox(key);
   /* stats */
   h+='<h2 class="sec">Stats</h2><div class="tiles">'+
-    [[S.avgSleep?Math.floor(S.avgSleep/60)+'h '+pad(Math.round(S.avgSleep%60)):'–','avg sleep, 7 days'],[S.prot7+'/7','protein days this week'],[S.pages7,'pages this week'],[S.med7,'meditation min this week'],[S.vdStreak,'🌻 vitamin D streak'],[S.jStreak,'journal streak'],[S.perfect,'Perfect Days'],[S.mStreak,'meditation streak'],[S.pStreak,'protein streak'],[S.books,'books finished']].map(t=>'<div><strong>'+t[0]+'</strong><span>'+t[1]+'</span></div>').join('')+'</div>'+
-    '<details><summary>How My Day XP works</summary><ul class="note" style="font-size:14px;padding-inline-start:18px"><li>Prep dinner +'+DX.dinner+', smoothie +'+DX.smoothie+', vitamin D +'+DX.vitd+', lunch +'+DX.lunch+', each egg +'+DX.egg+' (up to 3)</li><li>Protein target +'+DX.protein+', landing in your calorie budget +'+DX.budget+', a workout +'+DX.workout+'</li><li>Sleep logged +'+DX.sleepLog+', 7+ hours +'+DX.sleep7+'</li><li>Journal +'+DX.journal+', read +'+DX.read+' (+1 per 5 pages, up to 20), meditate +'+DX.med+' (+1 a minute, up to 20)</li><li>Mid-book check-in +'+DX.mid+', finishing a book +'+DX.book+'</li><li>Perfect Day (protein, 7+ hours sleep, journal, read and meditate) +'+DX.perfect+'</li><li>Levels: '+DAYRANKS.map(r=>r.n+' '+r0(r.x)).join(' · ')+'</li></ul></details>';
+    [[S.avgSleep?Math.floor(S.avgSleep/60)+'h '+pad(Math.round(S.avgSleep%60)):'–','avg sleep, 7 days'],[S.prot7+'/7','protein days this week'],[S.pages7,'pages this week'],[S.med7,'meditation min this week'],[S.vdStreak,'🌻 vitamin D streak'],[S.jStreak,'journal streak'],[S.perfect,'Perfect Days'],[S.mStreak,'meditation streak'],[S.pStreak,'protein streak'],[S.books,'books finished']].map(t=>'<div><strong>'+t[0]+'</strong><span>'+t[1]+'</span></div>').join('')+(pv()?'<button class="btn ghost" style="text-align:start;padding:10px 12px;font-weight:400" data-pvopen="a"><strong>'+pvStreak('a')+'</strong><span>'+esc(pv().a.e)+' streak</span></button><button class="btn ghost" style="text-align:start;padding:10px 12px;font-weight:400" data-pvopen="b"><strong>'+pvStreak('b')+'</strong><span>'+esc(pv().b.e)+' streak</span></button>':'')+'</div>'+
+    '<details><summary>How My Day XP works</summary><ul class="note" style="font-size:14px;padding-inline-start:18px"><li>Prep dinner +'+DX.dinner+', smoothie +'+DX.smoothie+', vitamin D +'+DX.vitd+', lunch +'+DX.lunch+', each egg +'+DX.egg+' (up to 3)</li><li>Each Streaks button +'+DX.mark+' a day</li><li>Protein target +'+DX.protein+', landing in your calorie budget +'+DX.budget+', a workout +'+DX.workout+'</li><li>Sleep logged +'+DX.sleepLog+', 7+ hours +'+DX.sleep7+'</li><li>Journal +'+DX.journal+', read +'+DX.read+' (+1 per 5 pages, up to 20), meditate +'+DX.med+' (+1 a minute, up to 20)</li><li>Mid-book check-in +'+DX.mid+', finishing a book +'+DX.book+'</li><li>Perfect Day (protein, 7+ hours sleep, journal, read and meditate) +'+DX.perfect+'</li><li>Levels: '+DAYRANKS.map(r=>r.n+' '+r0(r.x)).join(' · ')+'</li></ul></details>';
   const sets=[...new Set(DBADGES.map(b=>b.set))];st.dayBadges=st.dayBadges||{};
   h+='<h2 class="sec">Badges<span class="note">'+Object.keys(st.dayBadges).length+' of '+DBADGES.length+'</span></h2>';
   sets.forEach(set=>{h+='<h3 class="aisle">'+set+'</h3><div class="badges">'+DBADGES.filter(b=>b.set===set).map(b=>{const got=st.dayBadges[b.id],hid=b.secret&&!got;return '<div class="badge'+(got?'':' lock')+'">'+medal(b.c,hid?'?':b.n.split(' ').map(x=>x[0]).join('').slice(0,3))+'<h3>'+(hid?'Secret':esc(b.n))+'</h3><p>'+(hid?'Keep going to find out':esc(b.d))+'</p></div>'}).join('')+'</div>'});
@@ -1043,19 +1209,20 @@ function sunBurst(b){if(matchMedia('(prefers-reduced-motion: reduce)').matches){
   for(let i=0;i<14;i++){const r=document.createElement('i');r.className='ray';r.style.setProperty('--a',(i*360/14)+'deg');r.style.setProperty('--d',(i%2?46:66)+'px');w.appendChild(r)}
   const g=document.createElement('i');g.className='glow';w.appendChild(g);b.appendChild(w);b.classList.add('bump');setTimeout(()=>w.remove(),1100)}
 function lunchBox(key,dd){
-  const sub=t=>{const L=lunchFor(key,t);return r0(L.k)+' kcal · '+r0(L.p)+' g protein'};const tl=typedLunch(key);
-  let h='<h3 class="aisle">Lunch</h3><div class="qgrid three">'+tb('data-qlunch="salad"',dd.lunch==='salad','Greek salad',sub('salad'))+tb('data-qlunch="soup"',dd.lunch==='soup','Soup',sub('soup'))+tb('data-qlunchx="1"',tl,'Something else',tl?'logged below':'type it')+'</div>';
+  const sub=t=>{if(t==='salad'){const S=dd.lunch==='salad'&&dd.sal;return S?r0(S.k)+' kcal · '+r0(S.p)+' g protein':'tap, then add grams'}const L=lunchFor(key,t);return r0(L.k)+' kcal · '+r0(L.p)+' g protein'};const tl=typedLunch(key);
+  let h='<h3 class="aisle">Lunch</h3><div class="qgrid three">'+tb('data-qlunch="salad"',dd.lunch==='salad','Greek salad',sub('salad'))+tb('data-qlunch="soup"',dd.lunch==='soup','Soup',sub('soup'))+tb('data-qlunchx="1"',tl,'Something else',tl?'logged below':'type it')+'</div>'+salForm();
   if(lunchOpen)h+='<form id="lunchf" class="evedit"><label class="note" style="display:grid;gap:4px">What was lunch?<textarea id="lunx" rows="2" maxlength="300" placeholder="turkey sandwich and an apple from the cafe"></textarea></label>'+
     (SMP?'':'<label class="note" style="display:grid;gap:4px">Calories<input id="lunc" type="number" inputmode="numeric" placeholder="e.g. 550"></label>')+
     '<div class="actions" style="margin-top:0"><button class="btn sm" type="submit"'+(busy?' disabled':'')+'>'+(busy==='lunch'?'Estimating…':SMP?'Estimate':'Add')+'</button><button class="btn ghost sm" type="button" data-qlunchx="1">Cancel</button></div></form>';
   const sk=sunday(parseD(key));
   h+='<details class="evedit"'+(lunchWkFor(key,'salad')||lunchWkFor(key,'soup')?'':' open')+'><summary><b>This week’s lunch</b> <span class="note">what’s in the salad and soup</span></summary>'+
-    ['salad','soup'].map(t=>{const x=lunchWkFor(key,t),mine=x&&x.wk===sk;
+    (()=>{const B=salBase(),P=salPer100();return '<div style="display:grid;gap:6px;margin-top:10px"><span class="note">Greek salad base, grams in the batch · <span style="color:var(--veg)">'+P.tot+' g · '+P.k+' kcal · P '+P.p+' · C '+P.c+' · F '+P.f+' g per 100 g</span></span>'+Object.keys(SALN).map(id=>'<label class="note" style="display:grid;grid-template-columns:1fr 110px;gap:8px;align-items:center">'+SALN[id]+'<input id="salb_'+id+'" type="number" inputmode="numeric" min="0" value="'+(B[id]||0)+'"></label>').join('')+'<div style="text-align:end"><button class="btn sm" data-salbase="1">Save base</button></div><span class="note">Olives, feta and oil are added per bowl when you log it.</span></div>'})()+
+    ['soup'].map(t=>{const x=lunchWkFor(key,t),mine=x&&x.wk===sk;
       return '<div style="display:grid;gap:6px;margin-top:10px"><label class="note" style="display:grid;gap:4px">'+LUN[t]+(x?' · <span style="color:var(--veg)">'+r0(x.k)+' kcal · P '+r0(x.p)+' · C '+r0(x.c)+' · F '+r0(x.f)+' g a serving</span>'+(mine?'':' (from an earlier week)'):'')+
       '<textarea id="lw_'+t+'" rows="3" maxlength="600" placeholder="'+(t==='salad'?'cucumber, tomato, red onion, 100 g feta, kalamata olives, chickpeas, olive oil dressing, 5 servings':'red lentil soup with carrots and celery, 1 tbsp olive oil per pot, makes 5 bowls')+'">'+esc(x?x.text:'')+'</textarea></label>'+
       (SMP?'':'<div class="row2"><input id="lwk_'+t+'" type="number" inputmode="numeric" placeholder="kcal a serving"><input id="lwp_'+t+'" type="number" inputmode="numeric" placeholder="protein g"></div>')+
       '<div style="text-align:end"><button class="btn sm" data-lwsave="'+t+'"'+(busy?' disabled':'')+'>'+(busy==='lw'+t?'Estimating…':SMP?'Estimate a serving':'Save')+'</button></div></div>'}).join('')+
-    '<p class="note" style="margin:6px 0 0">Describe it once a week. Claude works out one serving, and the buttons above log that. It carries over to next week until you change it.</p></details>';
+    '<p class="note" style="margin:6px 0 0">Describe the soup once a week. Claude works out one serving, and the Soup button logs that. It carries over to next week until you change it.</p></details>';
   return h;
 }
 async function addLunch(){
@@ -1100,7 +1267,7 @@ let starVal={};
 const stars=n=>'<div class="stars" role="group" aria-label="Rating">'+[1,2,3,4,5].map(i=>'<button data-star="'+n+'" data-v="'+i+'" class="'+(i<=(starVal[n]||0)?'on':'')+'" aria-label="'+i+' stars">★</button>').join('')+'</div>';
 function plusMinus(key,label){
   const E=entries(key),sign=x=>(x.kind==='food'?'+':'−')+r0(x.kcal)+' kcal';
-  let h='<form id="logf" style="display:grid;gap:8px"><textarea id="lx" rows="2" maxlength="300" placeholder="ate 2 cookies today&#10;walked 30 min on the treadmill" aria-label="+/− Calories" style="min-height:76px;font-size:17px"></textarea>'+
+  let h='<form id="logf" style="display:grid;gap:8px"><textarea id="lx" rows="2" maxlength="300" placeholder="ate 2 cookies today&#10;walked 30 min on the treadmill" aria-label="+/− Calories" style="min-height:76px;font-size:17px"></textarea><span class="note" style="font-size:12px">Shortcut: PP = Vega Protein &amp; Greens vanilla protein powder</span>'+
   (SMP?'':'<div class="row2"><label class="note" style="display:grid;gap:4px">Type<select id="lk"><option value="food">Ate (+)</option><option value="move">Burned (−)</option></select></label><label class="note" style="display:grid;gap:4px">Calories<input id="lkc" type="number" inputmode="numeric" placeholder="e.g. 300"></label></div>')+
   '<button class="btn" type="submit"'+(busy?' disabled':'')+'>'+(busy==='new'?'Estimating…':SMP?'Estimate':'Add')+'</button></form>';
   h+='<div style="display:grid;gap:10px;margin-top:12px">'+E.slice().reverse().map(e=>{const op=openFix===e.id;
@@ -1113,19 +1280,27 @@ function plusMinus(key,label){
 /* handlers (called from the main click handler) */
 function timeToTs(v,key,mustBePast){const [H,M]=String(v).split(':').map(Number);const d=parseD(key);d.setHours(H||0,M||0,0,0);if(mustBePast&&d.getTime()>Date.now())d.setDate(d.getDate()-1);return d.getTime()}
 function dayClick(d){
-  if(wrapClick(d))return true;
+  if(wrapClick(d)||pvClick(d))return true;
   const key=ymd(logDate()),dd=()=>DD(key);const done=()=>{save();acted=true;render();checkDayBadges()};
-  if(d.qdin){const x=dinnerOf(key);if(!x.ok)return true;const w=W(sunday(parseD(key)));w.eaten[x.dow]=w.eaten[x.dow]?null:Date.now();done();if(w.eaten[x.dow])toast('Dinner logged · counts toward Clean 5 too');return true}
+  if(d.qdin){const x=dinnerOf(key);if(!x.ok)return true;const w=W(x.wk);w.eaten[x.dow]=w.eaten[x.dow]?null:Date.now();done();if(w.eaten[x.dow])toast('Dinner logged · counts toward Clean 5 too');return true}
   if(d.qsm){dd().sm=!dd().sm;done();return true}
   if(d.vd){if(dd().vd){toast('Already logged at '+fmtT2(dd().vd));return true}dd().vd=logOff===0?Date.now():timeToTs('08:00',key,false);done();const b=$('[data-vd]');if(b)sunBurst(b);toast('🌻 Vitamin D logged');return true}
-  if(d.cofopen){cofOpen=!cofOpen;acted=true;render();return true}
+  if(d.cofopen){cofOpen=!cofOpen;if(cofOpen)cofForm=Object.assign({},COFDEF);acted=true;render();return true}
   if(d.cofsz){cofForm.add=(($('#cofAdd')||{}).value||'');cofForm.oz=+d.cofsz;acted=true;render();return true}
   if(d.cofdec!=null){cofForm.add=(($('#cofAdd')||{}).value||'');cofForm.dec=d.cofdec==='1';acted=true;render();return true}
   if(d.coflog){logCoffee();return true}
   if(d.coffav!=null){const f=(st.cofFav||[])[+d.coffav];if(f){const x=Object.assign({},f);delete x.name;pushCof(key,x)}return true}
   if(d.cofundo){const L=dd().cof||[];L.pop();done();return true}
+  if(d.pudopen){pudOpen=!pudOpen;acted=true;render();return true}
+  if(d.pudg){logPud(d.pudg);return true}
+  if(d.pudlog){logPud(($('#pudG')||{}).value);return true}
   if(d.vdundo){dd().vd=null;done();return true}
   if(d.egg){const up=+d.egg>0;dd().eggs=Math.max(0,(dd().eggs||0)+ +d.egg);done();const b=$('[data-egg="1"]');if(b){const s=document.createElement('i');s.className='plus1';s.textContent=up?'+1':'−1';s.setAttribute('aria-hidden','true');b.appendChild(s);if(up)b.classList.add('bump');setTimeout(()=>s.remove(),900)}return true}
+  if(d.qlunch==='salad'){if(dd().lunch==='salad'){dd().lunch=null;delete dd().sal;salOpen=false;done()}else{salOpen=!salOpen;acted=true;render()}return true}
+  if(d.salx){salOpen=false;acted=true;render();return true}
+  if(d.sallog){const n=id=>Math.max(0,+(($('#'+id)||{}).value||0)),b=n('salB'),o=n('salO'),fe=n('salF'),oilv=($('#salOil')||{}).value,oil=oilv===''||oilv==null?2:n('salOil');if(!(b>0)){toast('Add the grams of salad base');return true}
+    const S=salBowl(b,o,fe,oil);dd().lunch='salad';dd().sal=S;st.salLast={b,o,fe,oil};salOpen=false;done();toast('🥗 Greek salad: '+S.k+' kcal · '+r0(S.p)+' g protein');return true}
+  if(d.salbase){const B={};Object.keys(SALN).forEach(id=>B[id]=Math.max(0,Math.round(+(($('#salb_'+id)||{}).value||0))));if(!Object.values(B).some(x=>x>0)){toast('Add the grams in the batch');return true}st.salBase=B;save();acted=true;render();toast('Salad base saved: '+salPer100().k+' kcal per 100 g');return true}
   if(d.qlunch){dd().lunch=dd().lunch===d.qlunch?null:d.qlunch;done();return true}
   if(d.qlunchx){lunchOpen=!lunchOpen;acted=true;render();if(lunchOpen)setTimeout(()=>{const x=$('#lunx');x&&x.focus()},30);return true}
   if(d.lwsave){saveLunchWk(d.lwsave);return true}
@@ -1417,10 +1592,10 @@ let sheetSlow=false;
 function recipeSheet(id,keep){
   const r=byId(id);if(!r)return;if(!keep)sheetSlow=useSlow(r,curWeek);const p=portion(r),hs=hits(r),w=peekW(curWeek),cur=w.rid===r.id,locked=w.rid&&w.prepped&&!cur;
   const bars=NUT.map((n,i)=>{const pct=nv(p,n)/n[4]*100;return '<div><span>'+gl(n[2])+'</span><span class="hb"><i class="'+(hs[i]?'ok':'')+'" style="width:'+Math.min(100,pct)+'%"></i><em></em></span><b>'+r0(pct)+'%</b></div>'}).join('');
-  const ings=r.pk?r.ing.map(x=>'<li><span>'+esc(x[2])+'</span></li>').join(''):r.ing.filter(x=>x[1]).map(([iid,g,note])=>{const row=ING[iid];const nm=row?row[0]:(note||iid);const nt=row&&iid==='spice'?note:note&&row?note:'';
+  const ings=r.pk?r.ing.map(x=>{const q=qtyHint(x[2],x[1],x[3]);return '<li><span>'+esc(x[2])+(q?' <span class="note">('+esc(q)+')</span>':'')+'</span></li>'}).join(''):r.ing.filter(x=>x[1]).map(([iid,g,note])=>{const row=ING[iid];const nm=row?row[0]:(note||iid);const nt=row&&iid==='spice'?note:note&&row?note:'';
     if(iid==='spice'&&SPICES[r.id])return SPICES[r.id].map(([n,am])=>'<li><span>'+esc(n)+'</span><b>'+esc(am)+'</b></li>').join('');
-    const ka=row?kAmt(iid,g):'';
-    return '<li><span>'+esc(iid==='spice'&&note?'Spices':nm)+'</span><b>'+(ka?esc(ka)+' <span class="note">· '+fmtG(g)+'</span>':fmtG(g)+' <span class="note">· '+fmtG(g/5)+' each</span>')+'</b>'+(nt?'<span class="note">'+esc(nt)+'</span>':'')+(row?'':'<span class="note">Not in the nutrition table, so not counted</span>')+'</li>'}).join('');
+    const ka=row?kAmt(iid,g):'',q=row&&!ka?qtyHint(nm+' '+(note||''),g,row[1]):'';
+    return '<li><span>'+esc(iid==='spice'&&note?'Spices':nm)+(q?' <span class="note">('+esc(q)+')</span>':'')+'</span><b>'+(ka?esc(ka)+' <span class="note">· '+fmtG(g)+'</span>':fmtG(g)+' <span class="note">· '+fmtG(g/5)+' each</span>')+'</b>'+(nt?'<span class="note">'+esc(nt)+'</span>':'')+(row?'':'<span class="note">Not in the nutrition table, so not counted</span>')+'</li>'}).join('');
   const rt=st.rated[r.id]||0;
   sheet('<div class="sheethead"><div><span class="tag" style="--c:'+TCOL[typeOf(r)]+'">'+esc(typeOf(r))+' · about '+r.m+' min · 5 portions</span><h2>'+esc(r.n)+'</h2></div><button class="x" data-close aria-label="Close">✕</button></div>'+
   (chefWhy&&chefWhy.id===r.id&&chefWhy.text?'<div class="privacy" style="border:1.5px solid var(--veg);margin:6px 0"><p style="color:var(--ink)">🎯 '+esc(chefWhy.text)+'</p>'+(chefWhy.warn?'<p class="note" style="margin:4px 0 0">Describe '+esc(chefWhy.warn)+' in My Day (or re-estimate it) so I can count its vitamins too.</p>':'')+'</div>':'')+
@@ -1431,7 +1606,7 @@ function recipeSheet(id,keep){
   (r.pk?'<h3 class="sec" style="font-size:22px">Ingredients<span class="note">'+(r.serves===5?'for 5 portions':'makes '+r.serves)+'</span></h3>'+(r.top||r.jtop?'<div class="privacy" style="border:1.5px solid var(--gold);margin:6px 0"><p style="color:var(--ink)">'+(r.jtop?'🎷 #'+r.jtop+' in the Nutritional Jazz Top 10: ':'🏅 #'+r.top+' in your Top 10: ')+esc(r.why)+'.</p></div>':'')+'<ul class="ings">'+ings+'</ul><p class="note">'+esc(r.scale?r.scale+' ':'')+''+(r.jz?'Macros are the book’s numbers plus the 🎷 add-ons (USDA values). Vitamins and Bingo are my estimates from the ingredients.':'Macros per portion are the book’s numbers. Vitamins and Bingo are my estimates from the ingredients.')+' Rice and pasta are uncooked unless it says cooked.</p>':'<h3 class="sec" style="font-size:22px">Ingredients<span class="note">for 5 portions, by weight</span></h3><ul class="ings">'+ings+'</ul><p class="note">'+gl('Grains, pasta and lentils are dry weight; canned beans and fish are drained. Salt and pepper to taste.')+'</p>')+
   gearBox(r)+
   '<h3 class="sec" style="font-size:22px">Method'+(r.slow&&hasG('crock')?'<span class="seg" role="group" aria-label="Method"><button data-smode="'+r.id+'" data-v="stove" aria-pressed="'+!sheetSlow+'">Stovetop</button><button data-smode="'+r.id+'" data-v="slow" aria-pressed="'+sheetSlow+'">Crockpot</button></span>':'')+'</h3><ol class="steps">'+((sheetSlow&&r.slow)?r.slow:(r.steps||[])).map(([m,t])=>'<li class="step" style="grid-template-columns:minmax(0,1fr) auto"><p>'+gl(t)+'</p><span class="t">'+(m>=120?Math.round(m/60)+' h':m+' min')+'</span></li>').join('')+'</ol>'+
-  '<p class="note">'+gl(r.keep==='fish'?'Freezer rule: cooked fish keeps 3 days, so Wednesday’s and Thursday’s boxes go in the freezer on Sunday.':'Freezer rule: Thursday’s box goes in the freezer on Sunday, then into the fridge Wednesday night.')+(r.note?' '+esc(r.note):'')+'</p>'+
+  '<p class="note">'+gl(r.keep==='fish'?'Freezer rule: cooked fish keeps 3 days, so the 4th and 5th boxes go in the freezer on prep day.':'Freezer rule: the 5th box goes in the freezer on prep day, then into the fridge the night before you eat it.')+(r.note?' '+esc(r.note):'')+'</p>'+
   (r.src&&/^https:\/\//.test(r.src[1])?'<p class="note">Source: <a href="'+esc(r.src[1])+'" target="_blank" rel="noopener">'+esc(r.src[0])+'</a></p>':(r.src&&r.src[0]?'<p class="note">Source: '+esc(r.src[0])+'</p>':''))+
   '<h3 class="sec" style="font-size:22px">Your rating</h3><div class="stars" role="group" aria-label="Rate this recipe">'+[1,2,3,4,5].map(i=>'<button data-rate="'+r.id+'" data-v="'+i+'" class="'+(i<=rt?'on':'')+'" aria-label="'+i+' star'+(i>1?'s':'')+'">★</button>').join('')+'</div>'+
   (r.own?'<div class="actions"><button class="btn ghost sm" data-editown="'+r.id+'">Edit</button><button class="btn ghost sm" data-delown="'+r.id+'">Delete</button></div>':''),TCOL[typeOf(r)]);
@@ -1446,20 +1621,20 @@ function shopView(){
   h+='<h2 class="sec" style="margin-top:0">'+esc(r.n)+'<span class="note">'+got+' of '+items.length+'</span></h2><div class="bar"><i style="width:'+(got/items.length*100)+'%"></i></div>';
   AISLES.forEach(a=>{if(!by[a])return;h+='<h3 class="aisle">'+a+'</h3><ul class="shop">'+by[a].map(it=>{const on=w.shop&&w.shop[it.key];const u=UNIT[it.id],pk=it.id&&ING[it.id][2];
     const ka=it.id?kAmt(it.id,it.g):'',hint=ka?(CANS[it.id]?fmtG(it.g)+(CANS[it.id].dr?' drained':''):(u&&pk?packHint(it.g,pk,u):fmtG(it.g))):(u&&pk?packHint(it.g,pk,u):'');
-    return '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-shop="'+esc(it.key)+'"'+(on?' checked':'')+'><span>'+esc(it.name)+(it.notes.length?'<br><span class="note">'+esc(it.notes.join('; '))+'</span>':'')+'</span><span class="g">'+(it.pk?'':(ka||fmtG(it.g)))+(hint&&!it.pk?'<small>'+esc(hint)+'</small>':'')+'</span></label></li>'}).join('')+'</ul>'});
+    return '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-shop="'+esc(it.key)+'"'+(on?' checked':'')+'><span>'+esc(it.name)+((q=>q?' <span class="note">('+esc(q)+')</span>':'')(ka?'':qtyHint(it.name,it.g,it.aisle)))+(it.notes.length?'<br><span class="note">'+esc(it.notes.join('; '))+'</span>':'')+'</span><span class="g">'+(it.pk?'':(ka||fmtG(it.g)))+(hint&&!it.pk?'<small>'+esc(hint)+'</small>':'')+'</span></label></li>'}).join('')+'</ul>'});
   const S=staples();
   if(S.length){h+='<h3 class="aisle">Breakfast and lunch staples</h3><ul class="shop">'+S.map(it=>{const on=w.shop&&w.shop[it.key];return '<li class="'+(on?'got':'')+'"><label><input type="checkbox" data-shop="'+esc(it.key)+'"'+(on?' checked':'')+'><span>'+esc(it.name)+'</span><span class="g">'+esc(it.amt)+'</span></label></li>'}).join('')+'</ul>'}
   h+='<div class="actions"><button class="btn" data-copylist>Copy list</button><button class="btn ghost" data-staples>Edit staples</button></div><p class="note">'+gl('The staples are a starter list for your smoothie and Greek salad. Edit them to match what you buy. Only the recipe items count toward the Shop step.')+'</p>';
   return h;
 }
 function listText(){const w=peekW(curWeek),r=byId(w.rid);let t=r.n+' (5 portions)\n';const by={};shopItems(r).forEach(it=>(by[it.aisle]=by[it.aisle]||[]).push(it));
-  AISLES.forEach(a=>{if(!by[a])return;t+='\n'+a+'\n';by[a].forEach(it=>{if(!(w.shop&&w.shop[it.key]))t+='- '+it.name+(it.pk?'':': '+(it.id&&kAmt(it.id,it.g)||fmtG(it.g)))+(it.notes.length?' ('+it.notes.join('; ')+')':'')+'\n'})});
+  AISLES.forEach(a=>{if(!by[a])return;t+='\n'+a+'\n';by[a].forEach(it=>{if(!(w.shop&&w.shop[it.key]))t+='- '+it.name+((q=>q?' ('+q+')':'')(it.id&&kAmt(it.id,it.g)?'':qtyHint(it.name,it.g,it.aisle)))+(it.pk?'':': '+(it.id&&kAmt(it.id,it.g)||fmtG(it.g)))+(it.notes.length?' ('+it.notes.join('; ')+')':'')+'\n'})});
   const S=staples().filter(it=>!(w.shop&&w.shop[it.key]));if(S.length){t+='\nStaples\n';S.forEach(it=>t+='- '+it.name+(it.amt?': '+it.amt:'')+'\n')}return t}
 
 function prepSteps(r,k){
-  const s=[[3,'Clear a fridge shelf and lay out 5 containers. Label them Sun, Mon, Tue, Wed, Thu.',1]].concat(((useSlow(r,k==null?curWeek:k))?r.slow:(r.steps||[])).map(x=>[x[0],x[1],0]));
+  const kk=k==null?curWeek:k,s0=wStart(peekW(kk)),nm=i=>dname(kk,s0+i);const s=[[3,'Clear a fridge shelf and lay out 5 containers. Label them '+[0,1,2,3,4].map(nm).join(', ')+'.',1]].concat(((useSlow(r,k==null?curWeek:k))?r.slow:(r.steps||[])).map(x=>[x[0],x[1],0]));
   s.push([10,'Cool fast: spread food in the open containers, then lid and refrigerate within 2 hours of cooking (out of the danger zone).',1]);
-  s.push([2,r.keep==='fish'?'Freezer rule: Wednesday’s and Thursday’s boxes go in the freezer. Eat Sunday’s tonight.':'Freezer rule: Thursday’s box goes in the freezer. Eat Sunday’s tonight.',1]);
+  s.push([2,r.keep==='fish'?'Freezer rule: '+nm(3)+'’s and '+nm(4)+'’s boxes go in the freezer. Eat '+nm(0)+'’s tonight.':'Freezer rule: '+nm(4)+'’s box goes in the freezer. Eat '+nm(0)+'’s tonight.',1]);
   return s;
 }
 function prepView(){
@@ -1469,7 +1644,7 @@ function prepView(){
   const steps=prepSteps(r),total=steps.reduce((a,x)=>a+x[0],0),done=steps.filter((x,i)=>w.steps&&w.steps[i]).length;
   const SK=useSlow(r,curWeek)?'slowStart':'start',SD=SK==='start'?'15:00':'08:00';const [hh,mm]=String(st.cfg[SK]||SD).split(':').map(Number);let t=hh*60+mm;
   const clock=m=>{const d=new Date(2000,0,1,Math.floor(m/60)%24,m%60);return d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})};
-  h+='<h2 class="sec" style="margin-top:0">Sunday prep<span class="note">about '+Math.floor(total/60)+' h '+pad(total%60)+' min if done in order</span></h2>'+
+  h+='<h2 class="sec" style="margin-top:0">Prep day<span class="note">about '+Math.floor(total/60)+' h '+pad(total%60)+' min if done in order</span></h2>'+
   '<div class="row2" style="align-items:end"><label class="note" style="display:grid;gap:4px">Start time<input type="time" id="pstart" data-sk="'+SK+'" value="'+esc(st.cfg[SK]||SD)+'"></label><div class="note">Done at about <b style="color:var(--ink)">'+clock(t+total)+'</b>. Some steps overlap, so it is often quicker.</div></div>'+
   (r.slow&&hasG('crock')?'<div class="actions"><span class="seg" role="group" aria-label="Method"><button data-wmode="stove" aria-pressed="'+(w.mode!=='slow')+'">Stovetop</button><button data-wmode="slow" aria-pressed="'+(w.mode==='slow')+'">Crockpot</button></span><span class="note">'+(w.mode==='slow'?'Start it in the morning and go surf.':'Crockpot version available.')+'</span></div>':'')+gearBox(r,1)+'<ol class="steps" style="margin-top:12px">'+steps.map(([m,txt,auto],i)=>{const on=w.steps&&w.steps[i];const at=clock(t);t+=m;return '<li class="step'+(on?' done':'')+(auto?' auto':'')+'"><input type="checkbox" data-step="'+i+'"'+(on?' checked':'')+' aria-label="Step '+(i+1)+' done"><p>'+gl(txt)+'</p><span class="t">'+at+'</span></li>'}).join('')+'</ol>'+
   '<div class="actions">'+(w.prepped?'<span class="note">Prepped '+new Date(w.prepped).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'})+'. +'+XP.prep+' XP</span><button class="btn ghost sm" data-unprep>Undo</button>':'<button class="btn" data-prepped'+(done<steps.length?' title="You can mark it done any time"':'')+'>Prep done · +'+XP.prep+' XP</button>')+'</div>'+
@@ -1586,9 +1761,10 @@ function mergeSt(cur,bk){
   o.books=o.books||[];(bk.books||[]).forEach(b=>{const i=o.books.findIndex(x=>x.id===b.id);if(i<0)o.books.push(b);else if((b.log||[]).length>(o.books[i].log||[]).length&&!o.books[i].done)o.books[i]=b});
   if(!o.curBook&&bk.curBook)o.curBook=bk.curBook;
   o.smHist=o.smHist||[];(bk.smHist||[]).forEach(x=>{if(x&&!o.smHist.some(y=>y.from===x.from))o.smHist.push(x)});
-  o.cofFav=o.cofFav||[];(bk.cofFav||[]).forEach(x=>{if(x&&!o.cofFav.some(y=>y.name===x.name))o.cofFav.push(x)});
+  if(!o.salBase&&bk.salBase)o.salBase=bk.salBase;if(!o.salLast&&bk.salLast)o.salLast=bk.salLast;o.cofFav=o.cofFav||[];(bk.cofFav||[]).forEach(x=>{if(x&&!o.cofFav.some(y=>y.name===x.name))o.cofFav.push(x)});
   o.custom=o.custom||[];(bk.custom||[]).forEach(r=>{if(r&&!o.custom.some(x=>x.id===r.id))o.custom.push(r)});
   o.lastExport=Math.max(+o.lastExport||0,+bk.lastExport||0)||undefined;
+  if(bk.priv)o.priv=pvMerge(o.priv,bk.priv);
   /* one-off fixes sent in a restore file: drop named log entries, set a week's recipe */
   const fx=bk.fix||{};(fx.dropLog||[]).forEach(id=>Object.keys(o.log).forEach(a=>{o.log[a]=(o.log[a]||[]).filter(e=>e.id!==id);if(!o.log[a].length)delete o.log[a]}));
   Object.entries(fx.weekSet||{}).forEach(([k,v])=>{if(!v||!v.rid)return;const w=o.weeks[k]=o.weeks[k]||{rid:null,shop:{},steps:{},prepped:null,eaten:[null,null,null,null,null]};w.eaten=w.eaten||[null,null,null,null,null];
@@ -1602,6 +1778,7 @@ function restoreFrom(txt){
   let o;try{o=JSON.parse(txt)}catch(e){bad('That is not a Swole Foods backup');return}
   if(o&&o.pack&&Array.isArray(o.pack.recipes)&&o.pack.recipes.length){try{localStorage.setItem(PACK_KEY,JSON.stringify(o.pack));PACK=o.pack;st.cfg.origRec=0;save()}catch(e){bad('Not enough room on this phone for the recipes');return}
     if(!o.prepKitchen&&!o.trainingDeck){toast('📚 '+o.pack.recipes.length+' cookbook recipes added');if(shellRestore){shellRestore=false;window.parent.postMessage({wbrestored:1},'*')}acted=true;render();return}}
+  if(o&&o.app==='swole-foods'&&o.priv&&!o.prepKitchen&&!o.trainingDeck){st.priv=pvMerge(st.priv,o.priv);save();toast('Streaks set up');if(shellRestore){shellRestore=false;window.parent.postMessage({wbrestored:1},'*')}acted=true;render();return}
   let td=null;if(o&&o.app==='swole-foods'){td=o.trainingDeck||null;o=o.prepKitchen}
   else if(!o||o.app!=='prep-kitchen'){bad('That is not a Swole Foods backup');return}
   if(!o||typeof o!=='object'||!o.weeks){bad('That backup has no Dinners or My Day data');return}
@@ -1637,7 +1814,7 @@ function baseDay(){const key=ymd(new Date()),c=st.cfg,tot={},src=[],miss=[];let 
   const eggs=recent.length?Math.max(1,recent.reduce((a,d)=>a+(+d.eggs||0),0)/recent.length):1;
   if(smF>0.2){add(smoothieFor(key).m,smF,'your smoothie');src.push('smoothie')}
   const er=ING.eggs;const em={};NUT.forEach(n=>em[n[0]]=er[n[1]]*0.5);add(em,eggs);src.push(Math.round(eggs*10)/10+' egg'+(eggs>=1.5?'s':''));
-  const la=lunchWkFor(key,'salad'),lb=lunchWkFor(key,'soup'),L=[la,lb].filter(Boolean);
+  const la=lastSal(key)||lunchWkFor(key,'salad'),lb=lunchWkFor(key,'soup'),L=[la,lb].filter(Boolean);
   if(L.length){L.forEach(x=>add(x.m,1/L.length,'this week’s lunch'));src.push(L.length>1?'salad or soup lunch':(la?'Greek salad':'soup')+' lunch')}else{known=false;miss.push('this week’s lunch')}
   return {tot,src,known,miss:[...new Set(miss)]}}
 function gaps(){const b=baseDay(),g={};NUT.forEach(n=>{g[n[0]]=Math.max(0,n[4]-(b.tot[n[0]]||0))/n[4]});return {g,b}}
@@ -1667,7 +1844,7 @@ document.addEventListener('click',e=>{
   if(d.wk){curWeek=addDays(curWeek,+d.wk);render();return}
   if(d.rec){recipeSheet(d.rec);return}
   if(d.pick){pick(d.pick);return}
-  if(d.unpick!=null){const w=W(curWeek);w.rid=null;w.shop={};w.steps={};w.prepped=null;w.eaten=[null,null,null,null,null];save();closeSheet();acted=true;render();return}
+  if(d.unpick!=null){const w=W(curWeek);w.rid=null;w.shop={};w.steps={};w.prepped=null;w.eaten=[null,null,null,null,null];delete w.ridBefore;save();closeSheet();acted=true;render();return}
   if(d.chef!=null){chefPick();return}
   if(d.chefjazz!=null){chefPick(1);return}
   if(d.jazzup){const r=byId(d.jazzup),j=jzOf(r);if(!j)return;const w=peekW(curWeek);
@@ -1701,7 +1878,8 @@ document.addEventListener('click',e=>{
   if(d.staples!=null){staplesSheet();return}
   if(d.stsave!=null){st.cfg.staples=$('#stx').value;st.cfg.useStaples=$('#stuse').checked;save();closeSheet();acted=true;render();return}
   if(d.stdef!=null){$('#stx').value=DEF_STAPLES;return}
-  if(d.prepped!=null){const w=W(curWeek);w.prepped=Date.now();save();acted=true;render();toast('Prep done · +'+XP.prep+' XP'+(timesCooked(w.rid)===1?' · new recipe +'+XP.first:''));checkBadges();return}
+  if(d.prepday!=null){const w=W(curWeek);if(w.prepped||(w.eaten||[]).some(Boolean))return;w.start=+d.prepday;save();acted=true;render();return}
+  if(d.prepped!=null){markPrep();const w=W(curWeek);w.prepped=Date.now();save();acted=true;render();toast('Prep done · +'+XP.prep+' XP'+(timesCooked(w.rid)===1?' · new recipe +'+XP.first:''));checkBadges();return}
   if(d.unprep!=null){W(curWeek).prepped=null;save();acted=true;render();return}
   if(d.export!=null){exportBackup();return}
   if(d.bksnooze!=null){st.bkSnooze=Date.now();save();acted=true;render();return}
@@ -1716,7 +1894,7 @@ document.addEventListener('click',e=>{
 document.addEventListener('change',e=>{
   const t=e.target,d=t.dataset;
   if(d.shop){const w=W(curWeek),before=weekInfo(curWeek).shopDone;w.shop[d.shop]=t.checked||undefined;if(!t.checked)delete w.shop[d.shop];save();acted=true;render();if(!before&&weekInfo(curWeek).shopDone){toast('Shopping done · +'+XP.shop+' XP');checkBadges()}return}
-  if(d.step){const w=W(curWeek);w.steps[d.step]=t.checked||undefined;if(!t.checked)delete w.steps[d.step];const r=byId(w.rid),all=prepSteps(r).every((x,i)=>w.steps[i]);if(all&&!w.prepped){w.prepped=Date.now();save();acted=true;render();toast('Prep done · +'+XP.prep+' XP');checkBadges();return}save();acted=true;render();return}
+  if(d.step){const w=W(curWeek);w.steps[d.step]=t.checked||undefined;if(!t.checked)delete w.steps[d.step];const r=byId(w.rid),all=prepSteps(r).every((x,i)=>w.steps[i]);if(all&&!w.prepped){markPrep();W(curWeek).prepped=Date.now();save();acted=true;render();toast('Prep done · +'+XP.prep+' XP');checkBadges();return}save();acted=true;render();return}
   if(t.id==='pstart'){st.cfg[t.dataset.sk||'start']=t.value||(t.dataset.sk==='slowStart'?'08:00':'15:00');save();acted=true;render();return}
   if(t.id==='rfile'&&t.files[0]){t.files[0].text().then(restoreFrom);t.value='';return}
 });
@@ -1728,7 +1906,7 @@ addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(VIEWS.inclu
 addEventListener('message',e=>{if(e.source===window.parent&&e.data&&e.data.wbrestore&&LOGONLY){closeSheet();shellRestore=true;restoreFrom(String(e.data.text||''));return}if(e.source===window.parent&&e.data&&e.data.wbshow&&(view==='week'||view==='log')){acted=true;render()}});
 addEventListener('storage',e=>{if(e.key==='trainingDeck.v1'&&(view==='week'||view==='log')){acted=true;render();return}if(e.key===KEY){try{st=JSON.parse(e.newValue)||fresh();norm();render()}catch(x){}}});
 if(LOGONLY)document.getElementById('tabs').style.display='none';
-render();if(!LOGONLY)checkBadges();
+curWeek=defaultWeek();render();if(!LOGONLY)checkBadges();
 }
 </script>
 </body>
